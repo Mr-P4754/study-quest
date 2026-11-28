@@ -15,6 +15,8 @@ import {
     playSE,
     playBGM,
     isGradeMatch,
+    isValidImgUrl,
+    getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
 } from './utils.js?v=10.5.0';
@@ -134,16 +136,27 @@ export async function preloadRogueAssets() {
             imgUrl = getStudyelSvgDataUri(4, formKey, true);
         }
 
-        if (imgUrl && (imgUrl.startsWith('http') || imgUrl.startsWith('data:image'))) {
+        if (isValidImgUrl(imgUrl)) {
+            const thumbUrl = getOptimizedImgUrl(imgUrl, 'thumb');
+            const rawUrl = getOptimizedImgUrl(imgUrl, 'raw');
             await new Promise((resolve) => {
                 const img = new Image();
+                img.referrerPolicy = 'no-referrer';
+                let retriedRaw = false;
                 img.onload = () => {
                     cachedOtomoImg = img;
                     otomoDrawInfo = { type: 'image', icon: '', img };
                     resolve();
                 };
-                img.onerror = () => resolve();
-                img.src = imgUrl;
+                img.onerror = () => {
+                    if (!retriedRaw && thumbUrl !== rawUrl) {
+                        retriedRaw = true;
+                        img.src = rawUrl;
+                        return;
+                    }
+                    resolve();
+                };
+                img.src = thumbUrl;
             });
         }
     } catch (e) {
@@ -1240,7 +1253,7 @@ export function triggerRogueBattle(isBoss = false, customEnemyChar = null) {
 
     let rarityText = `[${enemyChar.rarity}] `;
     let bossName = isBoss ? `${rogueData.floor}F ボス: ${rarityText}${enemyChar.name}` : `${rarityText}${enemyChar.name}`;
-    let iconUrl = (enemyChar.imageUrl && enemyChar.imageUrl.startsWith('http')) ? enemyChar.imageUrl : "👾";
+    let iconUrl = isValidImgUrl(enemyChar.imageUrl) ? enemyChar.imageUrl : "👾";
 
     playData.currentBoss = { name: bossName, hp: calculatedHp, icon: iconUrl };
     playData.isRevenge = false;
@@ -1304,8 +1317,8 @@ export function triggerRogueBattle(isBoss = false, customEnemyChar = null) {
 
     const enemyIcon = document.getElementById('ui-enemy-icon');
     if (enemyIcon) {
-        if (iconUrl.startsWith('http')) { 
-            enemyIcon.innerHTML = renderSafeImg(iconUrl, '👾'); 
+        if (isValidImgUrl(iconUrl)) { 
+            enemyIcon.innerHTML = renderSafeImg(iconUrl, '👾', '', '', { variant: 'full', eager: true }); 
         } else { 
             enemyIcon.innerHTML = iconUrl; 
         }

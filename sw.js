@@ -1,9 +1,11 @@
 // ============================================================================
 // STUDY QUEST RPG - Service Worker (sw.js)
-// Ver 10.6.0: ギフトコード機能・複数属性/ALL表示・ガチャ排出除外・各種バランス＆不具合調整
+// Ver 10.6.1: GIFアニメーション・WebP軽量化対応＆画像専用CORSキャッシュ（上限管理付き）
 // ============================================================================
 
-const CACHE_NAME = 'sq-static-v10.6.0';
+const CACHE_NAME = 'sq-static-v10.6.1';
+const IMG_CACHE_NAME = 'sq-img-v1';
+const IMG_CACHE_MAX_ENTRIES = 300;
 
 // プレキャッシュ対象静的アセット一覧 (FR-03)
 const PRECACHE_ASSETS = [
@@ -37,6 +39,64 @@ const PRECACHE_ASSETS = [
 ];
 
 /**
+ * 画像専用キャッシュのエントリ数が上限を超えた場合、古い順に削除する
+ * @param {Cache} cache
+ * @param {number} maxEntries
+ */
+async function trimImageCache(cache, maxEntries) {
+    try {
+        const keys = await cache.keys();
+        if (keys.length <= maxEntries) return;
+        const removeCount = keys.length - maxEntries;
+        for (let i = 0; i < removeCount; i++) {
+            await cache.delete(keys[i]);
+        }
+    } catch (e) {}
+}
+
+/**
+ * Google Drive CDN (lh*.googleusercontent.com) 画像専用フェッチ＆キャッシュ制御
+ * - CORS モードで取得し status===200 かつ image/* のみ実サイズでキャッシュ保存
+ *   （Chrome系の opaque 7MB 水増し計上と HTTP 429/403 誤キャッシュを防止）
+ * - CORS 取得に失敗した場合も通常フェッチへフォールバックし、表示崩れを防ぐ
+ * @param {Request} req
+ * @returns {Promise<Response>}
+ */
+async function handleDriveImageRequest(req) {
+    const cache = await caches.open(IMG_CACHE_NAME);
+    const cacheKey = req.url;
+    const cachedRes = await cache.match(cacheKey);
+    if (cachedRes) return cachedRes;
+
+    try {
+        const corsRes = await fetch(req.url, {
+            mode: 'cors',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer'
+        });
+        if (corsRes && corsRes.ok && corsRes.status === 200 && corsRes.type === 'cors') {
+            const contentType = corsRes.headers.get('content-type') || '';
+            if (contentType.startsWith('image/')) {
+                const resClone = corsRes.clone();
+                cache.put(cacheKey, resClone)
+                    .then(() => trimImageCache(cache, IMG_CACHE_MAX_ENTRIES))
+                    .catch(() => {});
+            }
+            return corsRes;
+        }
+        // 429 / 403 / 404 等はキャッシュせずそのまま返す
+        return corsRes;
+    } catch (corsErr) {
+        // 万一 CORS が無効化された場合でも表示を維持するため通常フェッチへフォールバック（非キャッシュ）
+        try {
+            return await fetch(req);
+        } catch (netErr) {
+            return new Response('', { status: 408 });
+        }
+    }
+}
+
+/**
  * Service Worker インストールイベント
  * 静的アセットを CacheStorage に事前格納し即時待機解除 (FR-03, FR-06)
  */
@@ -58,14 +118,17 @@ self.addEventListener('install', (event) => {
 
 /**
  * Service Worker アクティベートイベント
- * 旧バージョンの静的キャッシュを自動走査して完全破棄 (FR-06)
+ * 旧バージョンの静的キャッシュ・旧世代画像キャッシュを自動走査して破棄 (FR-06)
  */
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
             return Promise.all(
                 keys.map((key) => {
-                    if (key !== CACHE_NAME && key.startsWith('sq-static-')) {
+                    if (
+                        (key !== CACHE_NAME && key.startsWith('sq-static-')) ||
+                        (key !== IMG_CACHE_NAME && key.startsWith('sq-img-'))
+                    ) {
                         console.log('[SW] 旧バージョンキャッシュ破棄:', key);
                         return caches.delete(key);
                     }
@@ -78,6 +141,7 @@ self.addEventListener('activate', (event) => {
 /**
  * フェッチ制御イベント (FR-04, FR-05)
  * - GAS API 通信は完全バイパス (FR-05)
+ * - Google Drive CDN 画像は専用 CORS キャッシュ（status===200 のみ・件数上限管理）
  * - JS/CSS/ナビゲーションは Network First（最新コード優先＆フォールバックキャッシュ）
  * - その他画像・フォントは Cache First
  */
@@ -95,6 +159,12 @@ self.addEventListener('fetch', (event) => {
         url.searchParams.has('action') ||
         url.searchParams.has('grade')
     ) {
+        return;
+    }
+
+    // Google Drive CDN (lh*.googleusercontent.com) 画像専用キャッシュ
+    if (/^lh\d+\.googleusercontent\.com$/.test(url.hostname)) {
+        event.respondWith(handleDriveImageRequest(req));
         return;
     }
 

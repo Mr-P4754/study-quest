@@ -32,7 +32,8 @@ import {
     resolveCharaSkills,
     formatCharaSkillsLabel,
     playSE,
-    renderSafeImg
+    renderSafeImg,
+    applySafeImgSrc
 } from './utils.js?v=10.5.0';
 
 import {
@@ -217,7 +218,7 @@ export function showGachaResult(charas) {
     if (!container) return;
     if (charas.length === 1) {
         const c = charas[0];
-        let imgTag = renderSafeImg(c.imageUrl, '📦', '', 'width:100px;height:100px;object-fit:contain;margin:10px auto;display:block;');
+        let imgTag = renderSafeImg(c.imageUrl, '📦', '', 'width:100px;height:100px;object-fit:contain;margin:10px auto;display:block;', { variant: 'full', eager: true });
         container.innerHTML = `
             <div class="gacha-result-card">
                 <div class="rarity-${c.rarity}" style="font-size:1.5em; font-weight:bold;">${c.rarity}</div>
@@ -229,7 +230,7 @@ export function showGachaResult(charas) {
     } else {
         let gridHtml = `<div class="gr-grid">`;
         charas.forEach((c, index) => {
-            let imgTag = renderSafeImg(c.imageUrl, '📦', 'gr-mini-img');
+            let imgTag = renderSafeImg(c.imageUrl, '📦', 'gr-mini-img', '', { variant: 'full', eager: true });
             const isLast = (index === 9);
             const extraStyle = isLast ? 'border: 2px solid #f1c40f; background: #fffbe6;' : '';
             gridHtml += `
@@ -322,7 +323,7 @@ export function showHeldItemGachaResult(items) {
     if (!container) return;
     if (items.length === 1) {
         const item = items[0];
-        let imgTag = renderSafeImg(item.imageUrl, '🧰', '', 'width:100px;height:100px;object-fit:contain;margin:10px auto;display:block;');
+        let imgTag = renderSafeImg(item.imageUrl, '🧰', '', 'width:100px;height:100px;object-fit:contain;margin:10px auto;display:block;', { variant: 'full', eager: true });
         let valText = '';
         if (item.value && Number(item.value) !== 1.0) {
             const diff = Math.round((Number(item.value) - 1.0) * 100);
@@ -342,7 +343,7 @@ export function showHeldItemGachaResult(items) {
     } else {
         let gridHtml = `<div class="gr-grid">`;
         items.forEach((item, index) => {
-            let imgTag = renderSafeImg(item.imageUrl, '🧰', 'gr-mini-img');
+            let imgTag = renderSafeImg(item.imageUrl, '🧰', 'gr-mini-img', '', { variant: 'full', eager: true });
             const isLast = (index === 9);
             const extraStyle = isLast ? 'border: 2px solid #f1c40f; background: #fffbe6;' : '';
             gridHtml += `
@@ -404,7 +405,7 @@ export function renderZukan() {
         let decoName = "???"; 
         if(isOwned) {
             if (typeof data.level !== 'number' || data.level < 1) data.level = 1;
-            visual = renderSafeImg(c.imageUrl, '📦', 'char-img');
+            visual = renderSafeImg(c.imageUrl, '📦', 'char-img', '', { variant: 'thumb' });
             const currentRarity = data.currentRarity || c.rarity; 
             const typeLabel = formatCharaSkillsLabel(c, data, '・');
             decoName = getDisplayName(c, data); 
@@ -480,7 +481,7 @@ export function renderMixerSlots() {
         if (i < totalCount) {
             const item = selectedList[i];
             const c = item.chara;
-            const imgTag = c ? renderSafeImg(c.imageUrl, '📦', 'mixer-slot-img') : '<span>?</span>';
+            const imgTag = c ? renderSafeImg(c.imageUrl, '📦', 'mixer-slot-img', '', { variant: 'thumb' }) : '<span>?</span>';
             html += `
                 <div class="mixer-slot filled" title="${c ? c.name : ''}" onclick="adjustMixerMaterial('${item.charId}', -1)">
                     ${imgTag}
@@ -569,7 +570,7 @@ export function renderMixerMaterialList() {
         const card = document.createElement('div');
         card.className = `mixer-material-card ${selectedCount > 0 ? 'selected' : ''}`;
         
-        const imgTag = renderSafeImg(c.imageUrl, '📦', 'mixer-mat-img');
+        const imgTag = renderSafeImg(c.imageUrl, '📦', 'mixer-mat-img', '', { variant: 'thumb' });
 
         card.innerHTML = `
             <div class="mixer-mat-visual">
@@ -778,7 +779,7 @@ export function openCharaDetail(id) {
         if (itemData) {
             cardEl.className = 'helditem-slot-card equipped';
             let iconHtml = itemData.imageUrl 
-                ? renderSafeImg(itemData.imageUrl, '🧰', 'helditem-icon-img') 
+                ? renderSafeImg(itemData.imageUrl, '🧰', 'helditem-icon-img', '', { variant: 'thumb' }) 
                 : '🧰';
             let valText = '';
             if (itemData.value && Number(itemData.value) !== 1.0) {
@@ -893,7 +894,7 @@ export function openCharaDetail(id) {
     const cdExpBar = document.getElementById('cd-exp-bar'); 
     if(cdExpBar) cdExpBar.style.width = isMax ? '100%' : (Math.min(100, (o.exp / EXP_REQ * 100)) + '%');
     const cdImg = document.getElementById('cd-img');
-    if(cdImg) { if(c.imageUrl && (c.imageUrl.startsWith('http') || c.imageUrl.startsWith('data:image'))) cdImg.src = c.imageUrl; else cdImg.src = ''; }
+    if (cdImg) applySafeImgSrc(cdImg, c.imageUrl, 'full');
     document.getElementById('chara-detail-overlay')?.classList.remove('hidden'); 
     
     const evoContainer = document.getElementById('evo-container'); 
@@ -1137,7 +1138,7 @@ export function renderEnhanceList() {
         const selectCount = selectedMaterials[c.id] || 0; 
         const expVal = MAT_EXP[c.rarity] || 25; 
         if(selectCount > 0) totalGain += (expVal * selectCount);
-        let visual = renderSafeImg(c.imageUrl, '📦', '', 'width:40px;height:40px;');
+        let visual = renderSafeImg(c.imageUrl, '📦', '', 'width:40px;height:40px;', { variant: 'thumb' });
         let activeClass = selectCount > 0 ? 'selected' : ''; 
         let badge = selectCount > 0 ? `<div class="mat-select-badge">${selectCount}</div>` : '';
         list.innerHTML += `<div class="mat-card ${activeClass}" onclick="toggleMaterial('${c.id}', ${inv.count})">${badge}<div class="rarity-${c.rarity}">${c.rarity}</div>${visual}<div style="font-weight:bold; font-size:0.8em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${c.name}</div><div style="font-size:0.7em;">所持: ${inv.count}</div><div class="mat-exp-val">+${expVal}</div></div>`;
@@ -2045,7 +2046,7 @@ export function openHeldItemSelectModal(charaId) {
         availableItems.forEach(item => {
             const avail = getHeldItemAvailableCount(item.id);
             const isEquippedHere = String(currentEquippedId) === String(item.id);
-            const iconHtml = item.imageUrl ? renderSafeImg(item.imageUrl, '🧰', 'helditem-icon-img') : '🧰';
+            const iconHtml = item.imageUrl ? renderSafeImg(item.imageUrl, '🧰', 'helditem-icon-img', '', { variant: 'thumb' }) : '🧰';
 
             let valText = '';
             if (item.value && Number(item.value) !== 1.0) {
@@ -2211,7 +2212,7 @@ export function renderHeldItemZukan() {
         const assigned = getHeldItemAssignedCount(item.id);
 
         let iconHtml = item.imageUrl
-            ? renderSafeImg(item.imageUrl, '🧰', 'gr-mini-img', isOwned ? '' : 'filter:grayscale(100%) opacity(40%);')
+            ? renderSafeImg(item.imageUrl, '🧰', 'gr-mini-img', isOwned ? '' : 'filter:grayscale(100%) opacity(40%);', { variant: 'thumb' })
             : (isOwned ? '🧰' : '❓');
 
         let valText = '';

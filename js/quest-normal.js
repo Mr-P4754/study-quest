@@ -15,6 +15,7 @@ import {
     generateCalcQuestion,
     playSE,
     isGradeMatch,
+    isValidImgUrl,
     renderSafeImg
 } from './utils.js?v=10.5.0';
 
@@ -186,8 +187,8 @@ export function startGame() {
     const uienemyName = document.getElementById('ui-enemy-name'); 
     if(uienemyName) uienemyName.innerText = boss.name;
     if(enemyIcon) {
-        if(boss.icon && boss.icon.startsWith('http')) { 
-            enemyIcon.innerHTML = renderSafeImg(boss.icon, '👾'); 
+        if(isValidImgUrl(boss.icon)) { 
+            enemyIcon.innerHTML = renderSafeImg(boss.icon, '👾', '', '', { variant: 'full', eager: true }); 
         } else { 
             enemyIcon.innerHTML = boss.icon || '👾'; 
         }
@@ -615,8 +616,8 @@ export async function startRandomGame() {
     const uienemyName = document.getElementById('ui-enemy-name'); 
     if(uienemyName) uienemyName.innerText = "【迷宮】" + boss.name;
     if(enemyIcon) {
-        if(boss.icon && boss.icon.startsWith('http')) { 
-            enemyIcon.innerHTML = renderSafeImg(boss.icon, '👾'); 
+        if(isValidImgUrl(boss.icon)) { 
+            enemyIcon.innerHTML = renderSafeImg(boss.icon, '👾', '', '', { variant: 'full', eager: true }); 
         } else { 
             enemyIcon.innerHTML = boss.icon || "👾"; 
         }
@@ -769,8 +770,8 @@ export function startTypingGame() {
     const uiEnemyName = document.getElementById('ui-enemy-name'); 
     if(uiEnemyName) uiEnemyName.innerText = boss.name;
     if(enemyIcon) {
-        if(boss.icon && boss.icon.startsWith('http')) { 
-            enemyIcon.innerHTML = renderSafeImg(boss.icon, '👾'); 
+        if(isValidImgUrl(boss.icon)) { 
+            enemyIcon.innerHTML = renderSafeImg(boss.icon, '👾', '', '', { variant: 'full', eager: true }); 
         } else { 
             enemyIcon.innerHTML = boss.icon || "👾"; 
         }

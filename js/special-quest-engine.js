@@ -6,7 +6,7 @@
  */
 
 import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=10.5.0';
-import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, renderSafeImg } from './utils.js?v=10.5.0';
+import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=10.5.0';
 import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=10.5.0';
 import { cloudSync } from './api.js?v=10.5.0';
 import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=10.5.0';
@@ -251,8 +251,7 @@ export function renderPartyFormation() {
             const cost = getTbCharaCost(charMaster, invData);
 
             if (imgEl) {
-                if (charMaster.imageUrl && (charMaster.imageUrl.startsWith('http') || charMaster.imageUrl.startsWith('data:image'))) {
-                    imgEl.src = charMaster.imageUrl;
+                if (applySafeImgSrc(imgEl, charMaster.imageUrl, 'thumb')) {
                     imgEl.classList.remove('hidden');
                 } else {
                     imgEl.classList.add('hidden');
@@ -386,7 +385,7 @@ function renderPartyZukanGrid() {
             badgeHtml = '<div class="char-party-badge slot-2">後衛2</div>';
         }
 
-        const visual = renderSafeImg(c.imageUrl, '📦', 'char-img');
+        const visual = renderSafeImg(c.imageUrl, '📦', 'char-img', '', { variant: 'thumb' });
 
         card.innerHTML = `
             ${badgeHtml}
@@ -427,7 +426,7 @@ export function updateTeamBattleSetupPreview() {
             const lv = (typeof invData.level === 'number' && invData.level >= 1) ? invData.level : 1;
             const displayName = getDisplayName(charMaster, invData, false);
             const cost = getTbCharaCost(charMaster, invData);
-            const imgTag = renderSafeImg(charMaster.imageUrl, '📦', 'tb-mini-slot-img');
+            const imgTag = renderSafeImg(charMaster.imageUrl, '📦', 'tb-mini-slot-img', '', { variant: 'thumb' });
 
             slotsHtml += `
                 <div class="tb-mini-slot ${i === 0 ? 'main' : ''}" onclick="openPartyFormation()">
@@ -1704,12 +1703,16 @@ export function updateTbPlayerStatusUI() {
         }
     }
 
-    // グラフィック
+    // グラフィック（同一キャラのHP変動時にGIF/WebPアニメが先頭フレームへリセットされないよう変更時のみ差し替え）
     if (visualEl) {
-        if (activePlayer.imageUrl && (activePlayer.imageUrl.startsWith('http') || activePlayer.imageUrl.startsWith('data:image'))) {
-            visualEl.innerHTML = renderSafeImg(activePlayer.imageUrl, '✏️', 'tb-player-sprite');
-        } else {
-            visualEl.innerHTML = `<div class="tb-player-sprite" style="font-size:3.5rem;line-height:88px;text-align:center;">✏️</div>`;
+        const renderKey = isValidImgUrl(activePlayer.imageUrl) ? `img:${activePlayer.imageUrl}` : 'emoji:player';
+        if (visualEl.dataset.renderedKey !== renderKey || !visualEl.firstChild) {
+            visualEl.dataset.renderedKey = renderKey;
+            if (isValidImgUrl(activePlayer.imageUrl)) {
+                visualEl.innerHTML = renderSafeImg(activePlayer.imageUrl, '✏️', 'tb-player-sprite', '', { variant: 'full', eager: true });
+            } else {
+                visualEl.innerHTML = `<div class="tb-player-sprite" style="font-size:3.5rem;line-height:88px;text-align:center;">✏️</div>`;
+            }
         }
     }
 }
@@ -1747,10 +1750,14 @@ export function updateTbEnemyStatusUI() {
     }
 
     if (visualEl) {
-        if (enemy.imageUrl && enemy.imageUrl.startsWith('http')) {
-            visualEl.innerHTML = renderSafeImg(enemy.imageUrl, '👾', 'tb-enemy-sprite');
-        } else {
-            visualEl.innerHTML = `<div class="tb-enemy-sprite" style="font-size:3.2rem;line-height:80px;text-align:center;">👾</div>`;
+        const renderKey = isValidImgUrl(enemy.imageUrl) ? `img:${enemy.imageUrl}` : 'emoji:enemy';
+        if (visualEl.dataset.renderedKey !== renderKey || !visualEl.firstChild) {
+            visualEl.dataset.renderedKey = renderKey;
+            if (isValidImgUrl(enemy.imageUrl)) {
+                visualEl.innerHTML = renderSafeImg(enemy.imageUrl, '👾', 'tb-enemy-sprite', '', { variant: 'full', eager: true });
+            } else {
+                visualEl.innerHTML = `<div class="tb-enemy-sprite" style="font-size:3.2rem;line-height:80px;text-align:center;">👾</div>`;
+            }
         }
     }
 }
@@ -1767,7 +1774,7 @@ export function updateTbReserveUI() {
         if (!slotEl || !char) return;
 
         // アイコン HTML（画像がない場合はシンプルなアイコン）
-        const iconHtml = renderSafeImg(char.imageUrl, '✏️', 'tb-reserve-img');
+        const iconHtml = renderSafeImg(char.imageUrl, '✏️', 'tb-reserve-img', '', { variant: 'thumb' });
 
         if (char.isAlive) {
             // 相性判定（複数属性・ALL対応・「相性:○」「相性:△」のみ表示）

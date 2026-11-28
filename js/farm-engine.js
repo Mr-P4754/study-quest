@@ -231,7 +231,7 @@ function renderFarmPasture() {
         sprite.style.bottom = `${Math.min(70, Math.max(8, posY))}%`;
         sprite.style.animationDelay = `${(idx * 0.35).toFixed(2)}s`;
 
-        const imgHtml = renderSafeImg(item.master.imageUrl, '🐾', '', 'width:56px;height:56px;border-radius:50%;object-fit:cover;');
+        const imgHtml = renderSafeImg(item.master.imageUrl, '🐾', '', 'width:56px;height:56px;border-radius:50%;object-fit:cover;', { variant: 'thumb' });
         sprite.innerHTML = `
             <div class="farm-chara-avatar">
                 ${imgHtml}
@@ -350,7 +350,7 @@ function renderFarmSlots() {
             const expText = isMaxLv ? 'MAX (余剰EXPでストック還元)' : `${currentExpInt} / ${EXP_REQ}`;
 
             card.className = 'farm-slot-card farm-slot-active';
-            const imgHtml = renderSafeImg(master.imageUrl, '🐾', '', 'width:56px;height:56px;border-radius:10px;object-fit:cover;');
+            const imgHtml = renderSafeImg(master.imageUrl, '🐾', '', 'width:56px;height:56px;border-radius:10px;object-fit:cover;', { variant: 'thumb' });
 
             card.innerHTML = `
                 <div class="farm-slot-header">
@@ -458,7 +458,7 @@ function renderFarmSelectModal() {
         const card = document.createElement('div');
         card.className = `farm-chara-choice-card ${isAssigned ? 'assigned' : ''} ${isCurrentSlot ? 'current' : ''}`;
 
-        const imgHtml = renderSafeImg(c.imageUrl, '🐾', '', 'width:48px;height:48px;border-radius:8px;object-fit:cover;');
+        const imgHtml = renderSafeImg(c.imageUrl, '🐾', '', 'width:48px;height:48px;border-radius:8px;object-fit:cover;', { variant: 'thumb' });
 
         card.innerHTML = `
             <div class="farm-choice-visual">${imgHtml}</div>

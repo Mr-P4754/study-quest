@@ -572,27 +572,110 @@ export function playMmlBGM() {
 }
 
 /**
- * 安全な <img> HTML タグを生成（referrerpolicy="no-referrer" と onerror フォールバックを完備）
+ * 画像URLとして有効な形式（HTTP(S) / data:image / 相対パス）かを判定する
+ * @param {string} url
+ * @returns {boolean}
+ */
+export function isValidImgUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    return trimmed.startsWith('http://')
+        || trimmed.startsWith('https://')
+        || trimmed.startsWith('data:image')
+        || trimmed.startsWith('./')
+        || trimmed.startsWith('../')
+        || trimmed.startsWith('/');
+}
+
+/**
+ * Google Drive (lh3.googleusercontent.com/d/<ID>) の画像URLを用途別に最適化する
+ * - 'full': アニメーション維持＋WebP軽量化 (=s0-rw-lo-l75)
+ * - 'thumb': 160px縮小＋1フレーム目静止画WebP (=s160-k-rw-lo-l80)
+ * - 'raw': パラメータなしの元URL（フォールバック用）
+ * Google Drive 以外のURL（data:image や外部CDN・相対パス等）はそのまま返す。
+ *
+ * @param {string} url 画像URL
+ * @param {'full'|'thumb'|'raw'} [variant='full'] 出力バリアント
+ * @returns {string}
+ */
+export function getOptimizedImgUrl(url, variant = 'full') {
+    if (!isValidImgUrl(url)) return '';
+    const trimmed = url.trim();
+    const driveMatch = trimmed.match(/^(https:\/\/lh3\.googleusercontent\.com\/d\/[a-zA-Z0-9_-]+)(?:=[^?#]*)?$/);
+    if (!driveMatch) return trimmed;
+    const base = driveMatch[1];
+    if (variant === 'raw') return base;
+    if (variant === 'thumb') return `${base}=s160-k-rw-lo-l80`;
+    return `${base}=s0-rw-lo-l75`;
+}
+
+/**
+ * 既存の <img> DOM 要素に対して最適化URL・referrerPolicy・元URLフォールバックを安全に適用する
+ *
+ * @param {HTMLImageElement|null} imgEl 対象 <img> 要素
+ * @param {string} url 画像URL
+ * @param {'full'|'thumb'|'raw'} [variant='full'] 出力バリアント
+ * @returns {boolean} 有効なURLを設定できた場合は true
+ */
+export function applySafeImgSrc(imgEl, url, variant = 'full') {
+    if (!imgEl) return false;
+    imgEl.referrerPolicy = 'no-referrer';
+    imgEl.decoding = 'async';
+    delete imgEl.dataset.rawRetried;
+
+    if (!isValidImgUrl(url)) {
+        imgEl.onerror = null;
+        imgEl.removeAttribute('src');
+        return false;
+    }
+
+    const primaryUrl = getOptimizedImgUrl(url, variant);
+    const rawUrl = getOptimizedImgUrl(url, 'raw');
+
+    imgEl.onerror = () => {
+        if (primaryUrl !== rawUrl && !imgEl.dataset.rawRetried) {
+            imgEl.dataset.rawRetried = '1';
+            imgEl.src = rawUrl;
+            return;
+        }
+        imgEl.onerror = null;
+    };
+    imgEl.src = primaryUrl;
+    return true;
+}
+
+/**
+ * 安全な <img> HTML タグを生成（referrerpolicy="no-referrer"・最適化URL・元URL再試行・onerror絵文字フォールバック完備）
  * Google Drive等のCDNがRefererヘッダーによるアクセス過多（HTTP 429/403）でブロックするのを物理遮断し、
- * 通信失敗時も破れた画像アイコンにならず代替絵文字へ自動フォールバックする。
- * 
+ * アニメーションGIFのWebP軽量化（full）および一覧用静止画サムネイル化（thumb）を用途別に自動適用する。
+ *
  * @param {string} url 画像URL
  * @param {string} [altEmoji='👾'] 読み込み失敗時またはURL未指定時の代替絵文字
  * @param {string} [className=''] class属性
  * @param {string} [style=''] style属性
+ * @param {{ variant?: 'full'|'thumb'|'raw', eager?: boolean }} [options={}] 描画オプション
  * @returns {string} HTML文字列
  */
-export function renderSafeImg(url, altEmoji = '👾', className = '', style = '') {
-    if (!url || typeof url !== 'string' || (!url.startsWith('http') && !url.startsWith('data:image'))) {
+export function renderSafeImg(url, altEmoji = '👾', className = '', style = '', options = {}) {
+    if (!isValidImgUrl(url)) {
         const spanStyle = style ? `${style}; display:inline-flex; align-items:center; justify-content:center;` : 'display:inline-flex; align-items:center; justify-content:center;';
         return `<span class="${className}" style="${spanStyle}">${altEmoji}</span>`;
     }
+    const variant = options.variant || 'full';
+    const primaryUrl = getOptimizedImgUrl(url, variant);
+    const rawUrl = getOptimizedImgUrl(url, 'raw');
+    const safePrimaryAttr = primaryUrl.replace(/"/g, '&quot;');
     const classAttr = className ? ` class="${className}"` : '';
     const styleAttr = style ? ` style="${style}"` : '';
+    const loadingAttr = options.eager ? ' loading="eager"' : ' loading="lazy"';
     const safeAlt = (altEmoji || '👾').replace(/'/g, "\\'");
     const safeClass = className.replace(/'/g, "\\'");
     const safeStyle = (style ? `${style}; display:inline-flex; align-items:center; justify-content:center;` : 'display:inline-flex; align-items:center; justify-content:center;').replace(/'/g, "\\'");
-    const fallbackJs = `this.onerror=null; const s=document.createElement('span'); s.textContent='${safeAlt}'; ${safeClass ? `s.className='${safeClass}';` : ''} s.style.cssText='${safeStyle}'; this.replaceWith(s);`;
-    return `<img src="${url}" referrerpolicy="no-referrer"${classAttr}${styleAttr} onerror="${fallbackJs}">`;
+    const retryJs = (primaryUrl !== rawUrl)
+        ? `if(!this.dataset.rawRetried){this.dataset.rawRetried='1';this.src='${rawUrl.replace(/'/g, "\\'")}';return;} `
+        : '';
+    const fallbackJs = `${retryJs}this.onerror=null; const s=document.createElement('span'); s.textContent='${safeAlt}'; ${safeClass ? `s.className='${safeClass}';` : ''} s.style.cssText='${safeStyle}'; this.replaceWith(s);`;
+    return `<img src="${safePrimaryAttr}" referrerpolicy="no-referrer"${loadingAttr} decoding="async"${classAttr}${styleAttr} onerror="${fallbackJs}">`;
 }
+
 

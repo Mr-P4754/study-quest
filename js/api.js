@@ -1160,19 +1160,21 @@ export async function fetchData() {
         rawData.masterUpdatedAt = String(data.updatedAt || data.version || '');
 
         const convertDriveUrl = (url) => {
-            if (!url || typeof url !== 'string' || !url.startsWith('http')) return url || '';
-            if (url.includes('lh3.googleusercontent.com')) return url;
-            if (url.includes('drive.google.com')) {
+            if (!url || typeof url !== 'string') return '';
+            const trimmed = url.trim();
+            if (!trimmed.startsWith('http')) return trimmed;
+            if (trimmed.includes('lh3.googleusercontent.com')) return trimmed;
+            if (trimmed.includes('drive.google.com')) {
                 let id = "";
-                const match1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+                const match1 = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
                 if (match1) id = match1[1];
                 else {
-                    const match2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+                    const match2 = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
                     if (match2) id = match2[1];
                 }
                 if (id) return `https://lh3.googleusercontent.com/d/${id}`;
             }
-            return url;
+            return trimmed;
         };
 
         // 1. 問題データ・タイピングデータ（含まれている場合はマージ）

@@ -21,6 +21,7 @@ import {
     playBGM,
     stopBGM,
     isGradeMatch,
+    isValidImgUrl,
     renderSafeImg
 } from './utils.js?v=10.5.0';
 
@@ -118,8 +119,8 @@ export function togglePause() {
             if (!isUnlocked) {
                 iconsHtml += '<div style="width:30px; height:30px; border-radius:6px; background:#34495e; display:flex; align-items:center; justify-content:center; font-size:14px; opacity:0.5;" title="未解放スロット">🔒</div>';
             } else if (c) {
-                const img = (c.imageUrl && (c.imageUrl.startsWith('http') || c.imageUrl.startsWith('data:image')))
-                    ? renderSafeImg(c.imageUrl, '✏️', '', 'width:30px; height:30px; object-fit:cover; border-radius:6px; background:#fff; border:1px solid #f39c12;')
+                const img = isValidImgUrl(c.imageUrl)
+                    ? renderSafeImg(c.imageUrl, '✏️', '', 'width:30px; height:30px; object-fit:cover; border-radius:6px; background:#fff; border:1px solid #f39c12;', { variant: 'thumb' })
                     : '<div style="width:30px; height:30px; border-radius:6px; background:#fff; border:1px solid #f39c12; display:flex; align-items:center; justify-content:center; font-size:16px;">✏️</div>';
                 iconsHtml += img;
             } else {

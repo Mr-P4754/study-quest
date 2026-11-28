@@ -16,6 +16,7 @@ import {
     playSE,
     ALL_GRADES,
     isGradeMatch,
+    isValidImgUrl,
     renderSafeImg
 } from './utils.js?v=10.5.0';
 
@@ -430,8 +431,8 @@ export function updateTitleInfo() {
             if (!isUnlocked) {
                 iconsHtml += '<div class="title-slot-mini-box locked" title="未解放スロット">🔒</div>';
             } else if (c) {
-                const img = (c.imageUrl && (c.imageUrl.startsWith('http') || c.imageUrl.startsWith('data:image')))
-                    ? renderSafeImg(c.imageUrl, '✏️', '', 'width:30px;height:30px;object-fit:cover;border-radius:6px;background:#fff;')
+                const img = isValidImgUrl(c.imageUrl)
+                    ? renderSafeImg(c.imageUrl, '✏️', '', 'width:30px;height:30px;object-fit:cover;border-radius:6px;background:#fff;', { variant: 'thumb' })
                     : '<div class="title-slot-mini-fallback">✏️</div>';
                 iconsHtml += `<div class="title-slot-mini-box ${slotIdx === 0 ? 'main-slot' : 'sub-slot'}" title="${slotIdx === 0 ? 'メイン' : 'サブ' + slotIdx}: ${c.name}">${img}</div>`;
             } else {
@@ -1233,7 +1234,7 @@ function applyGiftCodeReward(reward) {
         }
 
         const imgHtml = charaObj && charaObj.imageUrl
-            ? renderSafeImg(charaObj.imageUrl, '🐾', 'gift-code-reward-img')
+            ? renderSafeImg(charaObj.imageUrl, '🐾', 'gift-code-reward-img', '', { variant: 'full', eager: true })
             : '<div class="gift-code-reward-icon">🐾</div>';
 
         visualHtml = `
@@ -1260,7 +1261,7 @@ function applyGiftCodeReward(reward) {
         }
 
         const imgHtml = heldObj && heldObj.imageUrl
-            ? renderSafeImg(heldObj.imageUrl, '🧰', 'gift-code-reward-img')
+            ? renderSafeImg(heldObj.imageUrl, '🧰', 'gift-code-reward-img', '', { variant: 'full', eager: true })
             : '<div class="gift-code-reward-icon">🧰</div>';
 
         visualHtml = `
