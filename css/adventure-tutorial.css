@@ -1,0 +1,856 @@
+/* ==========================================
+   css/adventure-tutorial.css
+   新規5アドベンチャーモード用 2層チュートリアル（図解スライド＋画面スポットライト）
+   & コンテキストヒント共通スタイル（ダーク／ライト両対応・360x640スマホ最適化）
+   ========================================== */
+
+/* ==========================================
+   Layer 1: 図解ビジュアルスライドモーダル (z-index: 750)
+   ========================================== */
+
+.adv-tut-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 750;
+    background: rgba(6, 11, 23, 0.82);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+}
+
+.adv-tut-overlay.hidden {
+    display: none !important;
+}
+
+.adv-tut-card {
+    width: min(94vw, 420px);
+    max-height: 92dvh;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    color: #f8fafc;
+    border: 2px solid #334155;
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: 'BIZ UDPGothic', sans-serif;
+}
+
+.adv-tut-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgba(15, 23, 42, 0.72);
+    border-bottom: 1.5px solid #334155;
+    flex-shrink: 0;
+}
+
+.adv-tut-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #ffffff;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adv-tut-mode-pill.mode-paint {
+    background: linear-gradient(135deg, #0284c7, #f97316);
+}
+.adv-tut-mode-pill.mode-defense {
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+}
+.adv-tut-mode-pill.mode-tycoon {
+    background: linear-gradient(135deg, #d97706, #10b981);
+}
+.adv-tut-mode-pill.mode-pocket {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+}
+.adv-tut-mode-pill.mode-craft_survival {
+    background: linear-gradient(135deg, #059669, #4338ca);
+}
+
+.adv-tut-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.adv-tut-step-chip {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #cbd5e1;
+    background: rgba(51, 65, 85, 0.7);
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+
+.adv-tut-skip-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1.5px solid #475569;
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.adv-tut-skip-btn:hover {
+    background: #334155;
+    color: #ffffff;
+}
+
+.adv-tut-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 12px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.adv-tut-stage {
+    width: 100%;
+    min-height: 156px;
+    border-radius: 14px;
+    background: radial-gradient(circle at top, #1e3a5f 0%, #0f172a 100%);
+    border: 1.5px solid #334155;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+}
+
+.adv-tut-slide-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #fde047;
+    text-align: center;
+    line-height: 1.35;
+}
+
+.adv-tut-slide-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.adv-tut-slide-points li {
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: #e2e8f0;
+    text-align: left;
+}
+
+.adv-tut-em {
+    color: #38bdf8;
+    font-weight: 800;
+}
+
+.adv-tut-em-gold {
+    color: #facc15;
+    font-weight: 800;
+}
+
+.adv-tut-em-warn {
+    color: #fb923c;
+    font-weight: 800;
+}
+
+.adv-tut-em-ok {
+    color: #4ade80;
+    font-weight: 800;
+}
+
+/* 進捗ドット＆ナビゲーション */
+.adv-tut-footer {
+    padding: 8px 14px 12px;
+    background: rgba(15, 23, 42, 0.72);
+    border-top: 1.5px solid #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.adv-tut-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.adv-tut-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    border: none;
+    padding: 0;
+    background: #475569;
+    cursor: pointer;
+    transition: width 0.2s ease, background 0.2s ease;
+}
+
+.adv-tut-dot.active {
+    width: 26px;
+    background: #38bdf8;
+}
+
+.adv-tut-nav-row {
+    display: flex;
+    gap: 8px;
+}
+
+.adv-tut-nav-btn {
+    min-height: 44px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 14px;
+    transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.adv-tut-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.adv-tut-btn-prev {
+    flex: 0 0 36%;
+    background: #334155;
+    color: #e2e8f0;
+    border: 1.5px solid #475569;
+}
+
+.adv-tut-btn-next {
+    flex: 1;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+}
+
+.adv-tut-btn-next.is-final {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    box-shadow: 0 4px 16px rgba(34, 197, 94, 0.4);
+}
+
+.adv-tut-nav-btn:not(:disabled):hover {
+    filter: brightness(1.08);
+}
+
+.adv-tut-extra-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.adv-tut-link-btn {
+    flex: 1;
+    min-height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid #334155;
+    background: rgba(30, 41, 59, 0.9);
+    color: #93c5fd;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 4px 8px;
+}
+
+.adv-tut-link-btn.is-spotlight {
+    border-color: #f59e0b;
+    color: #fde047;
+    background: rgba(120, 53, 15, 0.35);
+}
+
+/* ==========================================
+   カスタム図解ミニイラスト共通パーツ (20スライド用)
+   ========================================== */
+
+.at-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.at-arrow {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #38bdf8;
+    flex-shrink: 0;
+}
+
+.at-box {
+    background: rgba(15, 23, 42, 0.82);
+    border: 1.5px solid #475569;
+    border-radius: 10px;
+    padding: 6px 8px;
+    text-align: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.3;
+}
+
+.at-box.accent-blue {
+    border-color: #38bdf8;
+    background: rgba(14, 116, 144, 0.3);
+}
+.at-box.accent-orange {
+    border-color: #fb923c;
+    background: rgba(154, 52, 18, 0.32);
+}
+.at-box.accent-green {
+    border-color: #4ade80;
+    background: rgba(20, 83, 45, 0.35);
+}
+.at-box.accent-gold {
+    border-color: #facc15;
+    background: rgba(113, 63, 18, 0.38);
+}
+.at-box.accent-purple {
+    border-color: #c084fc;
+    background: rgba(88, 28, 135, 0.35);
+}
+.at-box.accent-red {
+    border-color: #f87171;
+    background: rgba(127, 29, 29, 0.35);
+}
+
+.at-big-ico {
+    display: block;
+    font-size: 1.35rem;
+    line-height: 1.15;
+    margin-bottom: 2px;
+}
+
+.at-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: #334155;
+    color: #f8fafc;
+}
+
+.at-pill.blue { background: #0284c7; color: #fff; }
+.at-pill.orange { background: #ea580c; color: #fff; }
+.at-pill.green { background: #16a34a; color: #fff; }
+.at-pill.gold { background: #ca8a04; color: #fff; }
+.at-pill.purple { background: #7c3aed; color: #fff; }
+.at-pill.red { background: #dc2626; color: #fff; }
+
+/* Paint ミニ盤面図解 */
+.at-pt-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 24px);
+    gap: 3px;
+    padding: 5px;
+    background: #0f172a;
+    border-radius: 9px;
+    border: 1.5px solid #475569;
+}
+
+.at-pt-cell {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 900;
+    background: #334155;
+    color: #94a3b8;
+}
+.at-pt-cell.b { background: #0ea5e9; color: #ffffff; }
+.at-pt-cell.o { background: #f97316; color: #ffffff; }
+.at-pt-cell.pin { outline: 2px solid #fde047; box-shadow: 0 0 8px #fde047; }
+
+.at-pt-weapons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+}
+
+/* Defense ミニレーン図解 */
+.at-td-lane {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    background: linear-gradient(180deg, #1e3a8a 0%, #14532d 62%, #166534 100%);
+    border: 1.5px solid #38bdf8;
+    border-radius: 12px;
+    padding: 10px 8px;
+    box-sizing: border-box;
+}
+
+.at-td-castle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.68rem;
+    font-weight: 800;
+    min-width: 52px;
+}
+
+.at-td-mid {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 1.05rem;
+    font-weight: 900;
+}
+
+/* Tycoon ミニ部屋図解 */
+.at-ty-room {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    max-width: 260px;
+}
+
+/* Pocket ミニボード図解 */
+.at-pk-board {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(30, 27, 75, 0.7);
+    border: 1.5px solid #a855f7;
+    border-radius: 12px;
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+.at-pk-slot-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.at-pk-card {
+    background: #1e293b;
+    border: 1.5px solid #64748b;
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.at-pk-card.active-card {
+    border-color: #facc15;
+    background: linear-gradient(135deg, #312e81, #1e1b4b);
+}
+
+/* Craft & Night ミニ要塞図解 */
+.at-cs-fort {
+    display: grid;
+    grid-template-columns: repeat(3, 38px);
+    gap: 4px;
+    padding: 6px;
+    background: #0f172a;
+    border: 1.5px solid #34d399;
+    border-radius: 10px;
+}
+
+.at-cs-tile {
+    width: 38px;
+    height: 34px;
+    border-radius: 7px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    line-height: 1;
+}
+
+.at-cs-tile.hq {
+    background: linear-gradient(135deg, #b45309, #ea580c);
+    border-color: #fde047;
+}
+
+.at-cs-tile small {
+    font-size: 0.52rem;
+    font-weight: 800;
+    color: #e2e8f0;
+}
+
+/* ==========================================
+   Layer 2: ライブ画面スポットライトツアー (z-index: 740)
+   ========================================== */
+
+.adv-spot-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 740;
+    pointer-events: auto;
+    overflow: hidden;
+    font-family: 'BIZ UDPGothic', sans-serif;
+}
+
+.adv-spot-overlay.hidden {
+    display: none !important;
+}
+
+/* ターゲットが無い場合の全面暗幕フォールバック */
+.adv-spot-backdrop-fallback {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 11, 23, 0.78);
+}
+
+.adv-spot-cutout {
+    position: fixed;
+    border-radius: 12px;
+    box-shadow:
+        0 0 0 9999px rgba(6, 11, 23, 0.78),
+        0 0 0 3px #38bdf8,
+        0 0 22px rgba(56, 189, 248, 0.9);
+    pointer-events: none;
+    transition: top 0.22s ease, left 0.22s ease, width 0.22s ease, height 0.22s ease;
+    animation: advSpotRingGlow 1.6s ease-in-out infinite;
+}
+
+@keyframes advSpotRingGlow {
+    0%, 100% {
+        box-shadow:
+            0 0 0 9999px rgba(6, 11, 23, 0.78),
+            0 0 0 3px #38bdf8,
+            0 0 18px rgba(56, 189, 248, 0.75);
+    }
+    50% {
+        box-shadow:
+            0 0 0 9999px rgba(6, 11, 23, 0.78),
+            0 0 0 4px #fde047,
+            0 0 26px rgba(250, 204, 21, 0.95);
+    }
+}
+
+.adv-spot-bubble {
+    position: fixed;
+    width: min(336px, calc(100vw - 20px));
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    color: #f8fafc;
+    border: 2px solid #38bdf8;
+    border-radius: 16px;
+    padding: 12px 13px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+    pointer-events: auto;
+    transition: top 0.2s ease, left 0.2s ease;
+}
+
+.adv-spot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.adv-spot-step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.adv-spot-skip-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.adv-spot-title {
+    margin: 0 0 5px;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #fde047;
+    line-height: 1.3;
+}
+
+.adv-spot-text {
+    margin: 0 0 10px;
+    font-size: 0.82rem;
+    line-height: 1.48;
+    color: #e2e8f0;
+}
+
+.adv-spot-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.adv-spot-btn {
+    min-height: 44px;
+    border-radius: 11px;
+    border: none;
+    font-weight: 800;
+    font-size: 0.86rem;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 0 12px;
+}
+
+.adv-spot-btn-prev {
+    flex: 0 0 34%;
+    background: #334155;
+    color: #e2e8f0;
+    border: 1.5px solid #475569;
+}
+
+.adv-spot-btn-prev:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.adv-spot-btn-next {
+    flex: 1;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #ffffff;
+}
+
+.adv-spot-btn-next.is-final {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+}
+
+/* ==========================================
+   Layer 3: プレイ中コンテキストヒント・セットアップ用わかりやすいガイドボタン
+   ========================================== */
+
+.adv-tut-trigger-pill {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1.5px solid #38bdf8;
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.adv-tut-trigger-pill:hover {
+    filter: brightness(1.08);
+}
+
+.cs-coach-hint {
+    background: linear-gradient(90deg, rgba(14, 116, 144, 0.45), rgba(37, 99, 235, 0.35));
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 6px 9px;
+    margin-bottom: 6px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #e0f2fe;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.td-quiz-feedback.is-coach-tip {
+    color: #fde047 !important;
+    font-weight: 800;
+}
+
+/* ==========================================
+   ライトテーマ完全対応 (body.theme-light)
+   ========================================== */
+
+body.theme-light .adv-tut-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+
+body.theme-light .adv-tut-header,
+body.theme-light .adv-tut-footer {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+body.theme-light .adv-tut-step-chip {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+body.theme-light .adv-tut-skip-btn {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+
+body.theme-light .adv-tut-stage {
+    background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 100%);
+    border-color: #bae6fd;
+}
+
+body.theme-light .adv-tut-slide-title {
+    color: #1d4ed8;
+}
+
+body.theme-light .adv-tut-slide-points li {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #1e293b;
+}
+
+body.theme-light .adv-tut-em { color: #0284c7; }
+body.theme-light .adv-tut-em-gold { color: #b45309; }
+body.theme-light .adv-tut-em-warn { color: #c2410c; }
+body.theme-light .adv-tut-em-ok { color: #15803d; }
+
+body.theme-light .at-box {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+body.theme-light .at-box.accent-blue { background: #e0f2fe; border-color: #0284c7; }
+body.theme-light .at-box.accent-orange { background: #ffedd5; border-color: #ea580c; }
+body.theme-light .at-box.accent-green { background: #dcfce7; border-color: #16a34a; }
+body.theme-light .at-box.accent-gold { background: #fef9c3; border-color: #ca8a04; }
+body.theme-light .at-box.accent-purple { background: #f3e8ff; border-color: #9333ea; }
+body.theme-light .at-box.accent-red { background: #fee2e2; border-color: #dc2626; }
+
+body.theme-light .adv-tut-btn-prev {
+    background: #e2e8f0;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+body.theme-light .adv-tut-link-btn {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #1d4ed8;
+}
+
+body.theme-light .adv-tut-link-btn.is-spotlight {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #92400e;
+}
+
+body.theme-light .adv-spot-bubble {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #0284c7;
+}
+
+body.theme-light .adv-spot-title {
+    color: #1d4ed8;
+}
+
+body.theme-light .adv-spot-text {
+    color: #1e293b;
+}
+
+body.theme-light .adv-spot-skip-btn {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+
+body.theme-light .adv-spot-btn-prev {
+    background: #e2e8f0;
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+body.theme-light .cs-coach-hint {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0c4a6e;
+}
+
+body.theme-light .td-quiz-feedback.is-coach-tip {
+    color: #b45309 !important;
+}
+
+@media (max-width: 380px) {
+    .adv-tut-body {
+        padding: 10px 11px 6px;
+        gap: 8px;
+    }
+    .adv-tut-stage {
+        min-height: 140px;
+        padding: 8px;
+    }
+    .adv-tut-slide-title {
+        font-size: 0.94rem;
+    }
+    .adv-tut-slide-points li {
+        font-size: 0.79rem;
+        padding: 6px 8px;
+    }
+}

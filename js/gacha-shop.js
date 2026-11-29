@@ -24,7 +24,7 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     getDisplayName,
@@ -34,7 +34,7 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     showAlert,
@@ -43,13 +43,13 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from './avatar-engine.js?v=11.4.0';
+} from './avatar-engine.js?v=11.5.0';
 
 let selectedMaterials = {};
 let viewingCharaId = null;

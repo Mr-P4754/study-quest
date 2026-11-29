@@ -9,7 +9,7 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     playSE,
@@ -18,7 +18,7 @@ import {
     toggleMute,
     getGradeMultiplier,
     parseSkillTypes
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     closeAllCategoryModals,
@@ -26,9 +26,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
 
 import {
     loadQuestionPool,
@@ -51,14 +51,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=11.4.0';
+} from './quiz-adapter.js?v=11.5.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.4.0';
+} from './qr-share-core.js?v=11.5.0';
+
+import {
+    openAdventureTutorial,
+    maybeShowFirstTimeTutorial,
+    startAdventureSpotlightTour,
+    maybeRunFirstTimeSpotlight
+} from './adventure-tutorial.js?v=11.5.0';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義
@@ -528,7 +535,7 @@ function ensureDomMounted() {
             <div class="pt-setup-header">
                 <h2 class="pt-setup-title">🎨 ペイント・テリトリー</h2>
                 <div class="pt-setup-header-actions">
-                    <button type="button" id="pt-setup-help-btn" class="pt-help-pill">❓ 遊び方</button>
+                    <button type="button" id="pt-setup-help-btn" class="pt-help-pill">🎓 あそびかた</button>
                     <button type="button" id="pt-setup-close-x" class="modal-close-icon" aria-label="閉じる">✕</button>
                 </div>
             </div>
@@ -757,7 +764,7 @@ function bindDomEvents() {
     // セットアップ画面イベント
     document.getElementById('pt-setup-help-btn')?.addEventListener('click', () => {
         playSE('count');
-        GuideModule.open('paint');
+        openAdventureTutorial('paint');
     });
     document.getElementById('pt-setup-close-x')?.addEventListener('click', closePaintSetup);
     document.getElementById('pt-setup-close-btn')?.addEventListener('click', closePaintSetup);
@@ -808,10 +815,26 @@ function bindDomEvents() {
 
     // バトル画面イベント
     document.getElementById('pt-battle-help-btn')?.addEventListener('click', () => {
-        if (ptState.phase === 'playing' && !ptState.isPaused) {
-            togglePause(true);
+        playSE('count');
+        const wasPlaying = (ptState.phase === 'playing' || ptState.phase === 'countdown') && !ptState.isPaused;
+        if (wasPlaying) {
+            ptState.isPaused = true;
+            runtimeState.isPaused = true;
         }
-        GuideModule.open('paint');
+        const resumeSilent = () => {
+            if (wasPlaying && (ptState.phase === 'playing' || ptState.phase === 'countdown')) {
+                ptState.isPaused = false;
+                runtimeState.isPaused = false;
+            }
+        };
+        openAdventureTutorial('paint', {
+            allowSpotlight: true,
+            onSpotlight: () => startAdventureSpotlightTour('paint', { finalLabel: '▶ バトルにもどる', onFinish: resumeSilent }),
+            onTextGuide: () => {
+                if (wasPlaying) togglePause(true);
+            },
+            onClose: resumeSilent
+        });
     });
     document.getElementById('pt-pause-btn')?.addEventListener('click', () => togglePause());
     document.getElementById('pt-pin-status')?.addEventListener('click', () => {
@@ -833,7 +856,23 @@ function bindDomEvents() {
         toggleMute();
         syncPauseMuteBtn();
     });
-    document.getElementById('pt-pause-help-btn')?.addEventListener('click', () => GuideModule.open('paint'));
+    document.getElementById('pt-pause-help-btn')?.addEventListener('click', () => {
+        playSE('count');
+        openAdventureTutorial('paint', {
+            allowSpotlight: true,
+            onSpotlight: () => {
+                document.getElementById('pt-pause-overlay')?.classList.add('hidden');
+                startAdventureSpotlightTour('paint', {
+                    finalLabel: '✨ OK！',
+                    onFinish: () => {
+                        if (ptState.isPaused) {
+                            document.getElementById('pt-pause-overlay')?.classList.remove('hidden');
+                        }
+                    }
+                });
+            }
+        });
+    });
     document.getElementById('pt-pause-escape-btn')?.addEventListener('click', escapePaintMatch);
 
     // リザルト画面イベント
@@ -906,6 +945,8 @@ export async function openPaintSetup() {
     ptState.subject = subjEl?.value || 'ALL';
     populateUnitSelect(ptState.grade, ptState.subject, unitEl, true);
     ptState.unit = unitEl?.value || 'ALL';
+
+    maybeShowFirstTimeTutorial('paint');
 }
 
 export function closePaintSetup() {
@@ -1148,7 +1189,15 @@ async function startPaintMatch() {
         const qBox = document.getElementById('pt-q-box');
         const choicesGrid = document.getElementById('pt-choices-grid');
         if (qBox) qBox.textContent = ptState.hasInitSp ? '⚡ 持ち物効果発動：開幕SP+1！ まもなくスタート！' : '🎨 インクじゅんび中...';
-        if (choicesGrid) choicesGrid.innerHTML = '';
+        if (choicesGrid) {
+            choicesGrid.innerHTML = Array.from({ length: 4 }, () =>
+                '<button type="button" class="adv-choice-btn" disabled>-</button>'
+            ).join('');
+        }
+
+        // 初回バトル時のみ実画面スポットライトツアーを実行（カウントダウン開始前に安全待機）
+        await maybeRunFirstTimeSpotlight('paint', { finalLabel: '🎨 バトルスタート！' });
+        if (ptState.phase !== 'countdown') return;
 
         // 開始カウントダウン3を表示して単一100msティックを起動
         runtimeState.isGameActive = true;

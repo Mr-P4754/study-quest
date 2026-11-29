@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
 import {
     loadQuestionPool,
@@ -48,17 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.4.0';
+} from './quiz-adapter.js?v=11.5.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.4.0';
+} from './qr-share-core.js?v=11.5.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
-import { generateStudyelSvg } from './studyel-engine.js?v=11.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
+import { generateStudyelSvg } from './studyel-engine.js?v=11.5.0';
+import {
+    openAdventureTutorial,
+    maybeShowFirstTimeTutorial,
+    startAdventureSpotlightTour,
+    maybeRunFirstTimeSpotlight
+} from './adventure-tutorial.js?v=11.5.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -661,7 +667,7 @@ function ensureDomMounted() {
                 <div class="modal-header-row-sm">
                     <h3 class="m-0">🏕️ クラフト＆ナイト・サバイバル</h3>
                     <div style="display:flex;gap:6px;align-items:center;">
-                        <button type="button" id="cs-setup-guide-btn" class="adv-icon-btn" title="遊び方">❓</button>
+                        <button type="button" id="cs-setup-guide-btn" class="adv-tut-trigger-pill" title="遊び方">🎓 あそびかた</button>
                         <button type="button" id="cs-setup-close-x" class="modal-close-icon">✕</button>
                     </div>
                 </div>
@@ -737,6 +743,7 @@ function ensureDomMounted() {
 
             <div class="cs-bottom-area">
                 <div id="cs-day-controls" class="cs-day-controls">
+                    <div id="cs-coach-hint" class="cs-coach-hint">💡 ステップ1：まずは「⛏️ 採掘クイズ」で木や石をあつめよう！</div>
                     <div class="cs-day-primary-row">
                         <button type="button" id="cs-btn-mine" class="menu-btn btn-green">⛏️ 採掘クイズ (3問)</button>
                         <button type="button" id="cs-btn-start-night" class="menu-btn btn-purple">🌙 夜をむかえる</button>
@@ -885,7 +892,8 @@ function bindStaticListeners() {
     document.getElementById('cs-setup-close-x')?.addEventListener('click', closeCraftSurvivalSetup);
     document.getElementById('cs-btn-setup-close')?.addEventListener('click', closeCraftSurvivalSetup);
     document.getElementById('cs-setup-guide-btn')?.addEventListener('click', () => {
-        GuideModule?.open?.('craft_survival');
+        playSE('count');
+        openAdventureTutorial('craft_survival');
     });
     document.getElementById('cs-btn-new-run')?.addEventListener('click', handleStartNewRunClick);
     document.getElementById('cs-btn-setup-qr')?.addEventListener('click', () => openCraftQrShare('send'));
@@ -905,7 +913,25 @@ function bindStaticListeners() {
 
     // メイン画面ヘッダー＆ボタン
     document.getElementById('cs-btn-hdr-qr')?.addEventListener('click', () => openCraftQrShare('send'));
-    document.getElementById('cs-btn-hdr-help')?.addEventListener('click', () => GuideModule?.open?.('craft_survival'));
+    document.getElementById('cs-btn-hdr-help')?.addEventListener('click', () => {
+        playSE('count');
+        const wasNightRunning = Boolean(nightState && !nightState.ended && !nightState.isPaused);
+        if (wasNightRunning) {
+            nightState.isPaused = true;
+        }
+        const resumeNight = () => {
+            if (wasNightRunning && nightState && !nightState.ended) {
+                nightState.isPaused = false;
+                nightState.lastTs = performance.now();
+            }
+        };
+        const isDay = Boolean(runState && runState.phase === 'day');
+        openAdventureTutorial('craft_survival', {
+            allowSpotlight: isDay,
+            onSpotlight: () => startAdventureSpotlightTour('craft_survival', { finalLabel: '✨ OK！拠点をつくろう！', onFinish: resumeNight }),
+            onClose: resumeNight
+        });
+    });
     document.getElementById('cs-btn-hdr-exit')?.addEventListener('click', handleHeaderExitClick);
     document.getElementById('cs-btn-mine')?.addEventListener('click', startMiningQuizSet);
     document.getElementById('cs-btn-start-night')?.addEventListener('click', startNightPhase);
@@ -1024,6 +1050,8 @@ export async function openCraftSurvivalSetup() {
     populateUnitSelect(gradeSel?.value || prefGrade, subjSel?.value || 'ALL', unitSel, true);
 
     document.getElementById('cs-setup-overlay')?.classList.remove('hidden');
+
+    maybeShowFirstTimeTutorial('craft_survival');
 }
 
 export function closeCraftSurvivalSetup() {
@@ -1074,6 +1102,7 @@ async function handleStartNewRunClick() {
     openMainScreen('day');
     playSE('start');
     showBoardToast('☀️ Day 1 開始！採掘して拠点をクラフトしよう！', 2800);
+    maybeRunFirstTimeSpotlight('craft_survival', { finalLabel: '🏕️ さあ、つくろう！' });
 }
 
 function resumeSavedRun() {
@@ -1227,11 +1256,27 @@ function renderBottomControls() {
             nightBtn.textContent = isBoss ? `🌕 ボス夜へ出撃！` : `🌙 夜をむかえる`;
             nightBtn.classList.toggle('cs-pulse-cta', runState.ap === 0 || isBoss);
         }
+        const gCount = Object.keys(runState.guards || {}).length;
+        const towerCount = countBuildingsByType(runState.tiles, 'G1');
         const gLabel = document.getElementById('cs-guard-count-label');
         if (gLabel) {
-            const gCount = Object.keys(runState.guards || {}).length;
-            const towerCount = countBuildingsByType(runState.tiles, 'G1');
             gLabel.textContent = `🗼見張り ${gCount}/${Math.max(towerCount, 4)}`;
+        }
+        const coachEl = document.getElementById('cs-coach-hint');
+        if (coachEl) {
+            const tileCount = runState.tiles ? runState.tiles.size : 0;
+            const totalRes = (runState.res?.w || 0) + (runState.res?.s || 0) + (runState.res?.m || 0);
+            if (tileCount === 0 && totalRes <= 8 && runState.ap === MAX_AP) {
+                coachEl.textContent = '💡 ステップ1：まずは「⛏️ 採掘クイズ」で木や石をあつめよう！（マスをタップしてすぐ建築もOK）';
+            } else if (tileCount === 0) {
+                coachEl.textContent = '💡 ステップ2：上の7×7マスをタップして「🪵柵」や「🗼見張り台」を建てよう！';
+            } else if (towerCount > 0 && gCount < Math.min(towerCount, 4)) {
+                coachEl.textContent = '💡 ステップ3：建てた「🗼見張り台」をタップして所持キャラを配置しよう！';
+            } else if (runState.ap > 0) {
+                coachEl.textContent = '💡 準備OK！さらに「⛏️ 採掘」で強化するか、「🌙 夜をむかえる」で防衛開始！';
+            } else {
+                coachEl.textContent = '💡 APを使い切ったよ！「🌙 夜をむかえる」をタップして夜を防衛しよう！';
+            }
         }
     }
 }
@@ -2258,7 +2303,7 @@ function nightGameLoop(now) {
     const dt = Math.min(0.05, Math.max(0, (now - nightState.lastTs) / 1000));
     nightState.lastTs = now;
 
-    if (!document.hidden) {
+    if (!document.hidden && !nightState.isPaused) {
         updateNightSimulation(dt);
         drawNightCanvas();
     }

@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getDisplayName,
     getGradeMultiplier,
     toggleMute
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +27,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,17 +54,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.4.0';
+} from './quiz-adapter.js?v=11.5.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.4.0';
+} from './qr-share-core.js?v=11.5.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.5.0';
+import {
+    openAdventureTutorial,
+    maybeShowFirstTimeTutorial,
+    startAdventureSpotlightTour,
+    maybeRunFirstTimeSpotlight
+} from './adventure-tutorial.js?v=11.5.0';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義
@@ -676,7 +682,7 @@ function ensureDomMounted() {
                 <div class="modal-header-row-sm">
                     <h2 class="m-0 text-blue">🏰 スタディ・ディフェンス</h2>
                     <div class="td-header-actions">
-                        <button type="button" id="td-setup-guide-btn" class="td-guide-btn" title="あそびかた">❓</button>
+                        <button type="button" id="td-setup-guide-btn" class="adv-tut-trigger-pill" title="あそびかた">🎓 あそびかた</button>
                         <button type="button" id="td-setup-close-x" class="modal-close-icon">✕</button>
                     </div>
                 </div>
@@ -1002,8 +1008,30 @@ function bindStaticDomEvents() {
     // Battle controls
     document.getElementById('td-pause-btn')?.addEventListener('click', () => togglePause());
     document.getElementById('td-battle-guide-btn')?.addEventListener('click', () => {
-        if (battle && battle.phase === 'playing' && !battle.isPaused) togglePause(true);
-        openGuide();
+        playSE('count');
+        const wasPlaying = Boolean(battle && battle.phase === 'playing' && !battle.isPaused);
+        if (wasPlaying) {
+            battle.isPaused = true;
+            stopBGM();
+        }
+        const resumeSilent = () => {
+            if (wasPlaying && battle && battle.phase === 'playing') {
+                battle.isPaused = false;
+                battle.lastTimestamp = performance.now();
+                playBGM('battle');
+            }
+        };
+        openAdventureTutorial('defense', {
+            allowSpotlight: true,
+            onSpotlight: () => startAdventureSpotlightTour('defense', { finalLabel: '▶ バトルにもどる', onFinish: resumeSilent }),
+            onTextGuide: () => {
+                if (wasPlaying && battle) {
+                    battle.isPaused = false;
+                    togglePause(true);
+                }
+            },
+            onClose: resumeSilent
+        });
     });
     document.getElementById('td-cannon-btn')?.addEventListener('click', () => fireCannon());
 
@@ -1079,9 +1107,8 @@ export function initDefenseEngine() {
 }
 
 function openGuide() {
-    if (GuideModule && typeof GuideModule.open === 'function') {
-        GuideModule.open('defense');
-    }
+    playSE('count');
+    openAdventureTutorial('defense');
 }
 
 // ==========================================
@@ -1122,6 +1149,8 @@ export async function openDefenseSetup(options = {}) {
     const chosenGrade = gradeSel?.value || '小3';
     await populateSubjectSelect(chosenGrade, subjSel, true);
     populateUnitSelect(chosenGrade, subjSel?.value || 'ALL', unitSel, true);
+
+    maybeShowFirstTimeTutorial('defense');
 }
 
 export function closeDefenseSetup() {
@@ -1775,6 +1804,10 @@ async function startBattle() {
     if (hasInitSp) {
         setStatusBanner('⚡ 持ち物発動: 開幕SP+1 & EN+30!', 'shield', 2.8);
     }
+
+    // 初回バトル時のみ実画面スポットライトツアーを実行（カウントダウン開始前に安全待機）
+    await maybeRunFirstTimeSpotlight('defense', { finalLabel: '🏰 バトルスタート！' });
+    if (!battle || battle.phase !== 'countdown') return;
 
     runCountdown(3);
 }
@@ -3273,6 +3306,7 @@ function updateDeployBarUI() {
 
     const atCap = battle.allies.length >= MAX_ALLIES;
     const slotBtns = bar.querySelectorAll('.td-slot-btn[data-slot]');
+    let hasReadySlot = false;
 
     slotBtns.forEach((btn, idx) => {
         const spec = battle.slots[idx];
@@ -3280,6 +3314,7 @@ function updateDeployBarUI() {
         const cooling = spec.cdLeft > 0;
         const canAfford = battle.en >= spec.enCost;
         const ready = !cooling && canAfford && !atCap && battle.phase === 'playing';
+        if (ready) hasReadySlot = true;
 
         btn.classList.toggle('ready', ready);
         btn.classList.toggle('no-en', !cooling && (!canAfford || atCap));
@@ -3298,6 +3333,18 @@ function updateDeployBarUI() {
             }
         }
     });
+
+    // Layer 3 コンテキストヒント：出撃可能なのに味方が0体のときタップを誘導
+    const fb = document.getElementById('td-quiz-feedback');
+    if (fb && !fb.classList.contains('ok') && !fb.classList.contains('ng')) {
+        if (battle.phase === 'playing' && battle.allies.length === 0 && hasReadySlot) {
+            fb.textContent = '👆 光っているキャラボタンをタップして出撃しよう！';
+            fb.classList.add('is-coach-tip');
+        } else if (fb.classList.contains('is-coach-tip')) {
+            fb.classList.remove('is-coach-tip');
+            fb.textContent = 'クイズに答えてENをためよう！';
+        }
+    }
 
     // SP拠点キャノンボタン更新
     const cannonBtn = document.getElementById('td-cannon-btn');

@@ -600,12 +600,23 @@ export const gameState = {
     defense: getDefaultDefenseState(),
     tycoon: getDefaultTycoonState(),
     pocket: getDefaultPocketState(),
-    survivalCraft: getDefaultSurvivalCraftState()
+    survivalCraft: getDefaultSurvivalCraftState(),
+    tutorialSeen: getDefaultTutorialSeenState()
 };
 
 /**
  * 新規5アドベンチャーモードの初期状態ファクトリ関数群
  */
+export function getDefaultTutorialSeenState() {
+    return {
+        paint: { slides: false, tour: false },
+        defense: { slides: false, tour: false },
+        tycoon: { slides: false, tour: false },
+        pocket: { slides: false, tour: false },
+        craft_survival: { slides: false, tour: false }
+    };
+}
+
 export function getDefaultPaintState() {
     return {
         bestAreaPct: 0,
@@ -1025,10 +1036,25 @@ export function loadSaveData() {
     gameState.tycoon = normalizeTycoonState(safeParse('sq_tycoon', backupForAdv?.tycoon || null));
     gameState.pocket = normalizePocketState(safeParse('sq_pocket', backupForAdv?.pocket || null));
     gameState.survivalCraft = normalizeSurvivalCraftState(safeParse('sq_survival_craft', backupForAdv?.survivalCraft || null));
+    gameState.tutorialSeen = normalizeTutorialSeenState(safeParse('sq_tutorial_seen', backupForAdv?.tutorialSeen || null));
 
     if (typeof window !== 'undefined' && typeof window.StudyelEngine?.restoreCharacters === 'function') {
         window.StudyelEngine.restoreCharacters();
     }
+}
+
+export function normalizeTutorialSeenState(raw) {
+    const def = getDefaultTutorialSeenState();
+    if (!raw || typeof raw !== 'object') return def;
+    const out = {};
+    Object.keys(def).forEach(modeKey => {
+        const src = raw[modeKey];
+        out[modeKey] = {
+            slides: Boolean(src && typeof src === 'object' && src.slides),
+            tour: Boolean(src && typeof src === 'object' && src.tour)
+        };
+    });
+    return out;
 }
 
 export function normalizePaintState(raw) {
@@ -1198,6 +1224,7 @@ export function saveGame() {
     safeStorageSet('sq_tycoon', JSON.stringify(gameState.tycoon || getDefaultTycoonState()));
     safeStorageSet('sq_pocket', JSON.stringify(gameState.pocket || getDefaultPocketState()));
     safeStorageSet('sq_survival_craft', JSON.stringify(gameState.survivalCraft || getDefaultSurvivalCraftState()));
+    safeStorageSet('sq_tutorial_seen', JSON.stringify(gameState.tutorialSeen || getDefaultTutorialSeenState()));
 
     // 【自動バックアップ二重保存】万一の破損時に備え、正常なセーブデータのスナップショットを別キーへ退避保存
     try {
@@ -1226,7 +1253,8 @@ export function saveGame() {
             defense: gameState.defense || getDefaultDefenseState(),
             tycoon: gameState.tycoon || getDefaultTycoonState(),
             pocket: gameState.pocket || getDefaultPocketState(),
-            survivalCraft: gameState.survivalCraft || getDefaultSurvivalCraftState()
+            survivalCraft: gameState.survivalCraft || getDefaultSurvivalCraftState(),
+            tutorialSeen: gameState.tutorialSeen || getDefaultTutorialSeenState()
         };
         safeStorageSet('sq_save_backup', JSON.stringify(backupSnapshot));
     } catch (backupErr) {

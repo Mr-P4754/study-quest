@@ -8,7 +8,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     getDisplayName,
@@ -18,10 +18,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=11.4.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=11.5.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -597,6 +597,9 @@ export function closeAllCategoryModals() {
     ['pt-setup-overlay', 'td-setup-overlay', 'pk-setup-overlay', 'cs-setup-overlay'].forEach(id => {
         document.getElementById(id)?.classList.add('hidden');
     });
+    if (typeof window !== 'undefined' && typeof window.AdventureTutorial?.closeAll === 'function') {
+        window.AdventureTutorial.closeAll();
+    }
 }
 
 export function hideCurrentCategoryOverlay() {

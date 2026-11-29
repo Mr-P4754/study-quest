@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     playSE,
@@ -22,7 +22,7 @@ import {
     getDisplayName,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     closeAllCategoryModals,
@@ -30,16 +30,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.4.0';
+} from './qr-share-core.js?v=11.5.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -62,7 +62,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.4.0';
+} from './quiz-adapter.js?v=11.5.0';
+
+import {
+    openAdventureTutorial,
+    maybeShowFirstTimeTutorial,
+    startAdventureSpotlightTour,
+    maybeRunFirstTimeSpotlight
+} from './adventure-tutorial.js?v=11.5.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -635,7 +642,7 @@ function ensurePocketDomMounted() {
                 <div class="pk-modal-header">
                     <h2 class="pk-modal-title">🃏 スタディ・ポケット</h2>
                     <div class="pk-modal-actions-top">
-                        <button type="button" id="pk-setup-help-btn" class="pk-icon-circle-btn" title="遊び方">❓</button>
+                        <button type="button" id="pk-setup-help-btn" class="adv-tut-trigger-pill" title="遊び方">🎓 あそびかた</button>
                         <button type="button" id="pk-setup-close-x" class="pk-icon-circle-btn" title="閉じる">✕</button>
                     </div>
                 </div>
@@ -935,7 +942,7 @@ function bindStaticListeners() {
     document.getElementById('pk-setup-close-btn')?.addEventListener('click', closePocketSetup);
     document.getElementById('pk-setup-help-btn')?.addEventListener('click', () => {
         playSE('type_hit');
-        GuideModule?.open?.('pocket');
+        openAdventureTutorial('pocket');
     });
 
     document.getElementById('pk-league-pills')?.addEventListener('click', (e) => {
@@ -995,7 +1002,24 @@ function bindStaticListeners() {
         updatePocketMuteBtn();
     });
     document.getElementById('pk-btn-help')?.addEventListener('click', () => {
-        GuideModule?.open?.('pocket');
+        playSE('type_hit');
+        const pausedQuiz = pausePocketQuizTimer();
+        const quizSheet = document.getElementById('pk-quiz-sheet');
+        const wasSheetVisible = Boolean(quizSheet && !quizSheet.classList.contains('hidden'));
+        const restoreAll = () => {
+            if (wasSheetVisible && _battle?.phase === 'quiz') {
+                quizSheet?.classList.remove('hidden');
+            }
+            if (pausedQuiz) resumePocketQuizTimer();
+        };
+        openAdventureTutorial('pocket', {
+            allowSpotlight: true,
+            onSpotlight: () => {
+                if (wasSheetVisible) quizSheet?.classList.add('hidden');
+                startAdventureSpotlightTour('pocket', { finalLabel: '▶ バトルにもどる', onFinish: restoreAll });
+            },
+            onClose: restoreAll
+        });
     });
     document.getElementById('pk-btn-exit')?.addEventListener('click', confirmExitPocketBattle);
     document.getElementById('pk-quick-attach-btn')?.addEventListener('click', () => {
@@ -1063,6 +1087,8 @@ export async function openPocketSetup() {
     const curGrade = gradeSel?.value || localStorage.getItem('sq_last_adv_grade') || '小3';
     await populateSubjectSelect(curGrade, subjSel, true);
     populateUnitSelect(curGrade, subjSel?.value || 'ALL', unitSel, true);
+
+    maybeShowFirstTimeTutorial('pocket');
 }
 
 export function closePocketSetup() {
@@ -1468,6 +1494,10 @@ async function startPocketBattleFromSetup() {
     }
     renderBattleBoard();
 
+    // 初回バトル時のみ実画面スポットライトツアー（コイントス開始前に安全待機）
+    await maybeRunFirstTimeSpotlight('pocket', { finalLabel: '🪙 コイントスへ！' });
+    if (!isSessionAlive(sessionId)) return;
+
     // 先攻／後攻コイントス（3D回転アニメーション）
     _battle.phase = 'coin_start';
     const playerFirst = Math.random() < 0.5;
@@ -1639,11 +1669,29 @@ async function startPlayerTurn(sessionId) {
     openQuizSheet(sessionId);
 }
 
+let _quizPaused = false;
+let _quizPausedLeftMs = 0;
+
 function clearQuizTimer() {
     if (_quizTimerId) {
         clearInterval(_quizTimerId);
         _quizTimerId = null;
     }
+    _quizPaused = false;
+    _quizPausedLeftMs = 0;
+}
+
+function pausePocketQuizTimer() {
+    if (!_quizTimerId || _quizLocked || _quizPaused) return false;
+    _quizPaused = true;
+    _quizPausedLeftMs = Math.max(0, _quizDeadlineMs - performance.now());
+    return true;
+}
+
+function resumePocketQuizTimer() {
+    if (!_quizPaused) return;
+    _quizDeadlineMs = performance.now() + _quizPausedLeftMs;
+    _quizPaused = false;
 }
 
 function openQuizSheet(sessionId) {
@@ -1700,6 +1748,7 @@ function openQuizSheet(sessionId) {
             clearQuizTimer();
             return;
         }
+        if (_quizPaused) return;
         const leftMs = Math.max(0, _quizDeadlineMs - performance.now());
         const leftSec = leftMs / 1000;
         const pct = Math.max(0, Math.min(100, (leftSec / POCKET_QUIZ_TIME) * 100));

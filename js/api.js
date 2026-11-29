@@ -5,9 +5,9 @@
 import {
     API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
-    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState
-} from './state.js?v=11.4.0';
-import { isGradeMatch, ALL_GRADES } from './utils.js?v=11.4.0';
+    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState
+} from './state.js?v=11.5.0';
+import { isGradeMatch, ALL_GRADES } from './utils.js?v=11.5.0';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -294,7 +294,8 @@ export function createSavePayload() {
             defense: gameState.defense || {},
             tycoon: gameState.tycoon || {},
             pocket: gameState.pocket || {},
-            survivalCraft: gameState.survivalCraft || {}
+            survivalCraft: gameState.survivalCraft || {},
+            tutorialSeen: gameState.tutorialSeen || {}
         }
     };
 }
@@ -727,6 +728,7 @@ export async function downloadData() {
             gameState.tycoon = normalizeTycoonState(data.tycoon ? forceObj(data.tycoon) : null);
             gameState.pocket = normalizePocketState(data.pocket ? forceObj(data.pocket) : null);
             gameState.survivalCraft = normalizeSurvivalCraftState(data.survivalCraft ? forceObj(data.survivalCraft) : null);
+            gameState.tutorialSeen = normalizeTutorialSeenState(data.tutorialSeen ? forceObj(data.tutorialSeen) : null);
 
             // ユーザーIDの確実な保存
             runtimeState.currentUserId = inputId;

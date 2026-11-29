@@ -31,9 +31,9 @@ import {
     initUserId,
     loadSaveData,
     saveGame
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
-import * as StudyelEngine from './studyel-engine.js?v=11.4.0';
+import * as StudyelEngine from './studyel-engine.js?v=11.5.0';
 window.StudyelEngine = StudyelEngine;
 
 import {
@@ -51,14 +51,14 @@ import {
     playMmlBGM,
     BGM_MML,
     resolveBgmUrl
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     uploadData,
     downloadData,
     fetchData,
     cloudSync
-} from './api.js?v=11.4.0';
+} from './api.js?v=11.5.0';
 
 import {
     showCutIn,
@@ -79,7 +79,7 @@ import {
     triggerActiveSkill,
     showSkillCutIn,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=11.4.0';
+} from './battle-core.js?v=11.5.0';
 
 import {
     startNormalGameCheck,
@@ -114,7 +114,7 @@ import {
     toggleRelief,
     startOathGame,
     startReliefGame
-} from './quest-normal.js?v=11.4.0';
+} from './quest-normal.js?v=11.5.0';
 
 import {
     addRogueLog,
@@ -141,7 +141,7 @@ import {
     startRogueLoop,
     stopRogueLoop,
     resumeRogueLoop
-} from './quest-explore.js?v=11.4.0';
+} from './quest-explore.js?v=11.5.0';
 
 import {
     openGacha,
@@ -219,7 +219,7 @@ import {
     buyFarmSlotPermit,
     changeHeldItemZukanSort,
     changeHeldItemSelectSort
-} from './gacha-shop.js?v=11.4.0';
+} from './gacha-shop.js?v=11.5.0';
 
 import {
     initTitle,
@@ -281,7 +281,7 @@ import {
     openSettingsModal,
     closeSettingsModal,
     switchSpecialTab
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
 import {
     openFarmMenu,
@@ -294,7 +294,7 @@ import {
     openFarmHelp,
     closeFarmHelp,
     addFarmExp
-} from './farm-engine.js?v=11.4.0';
+} from './farm-engine.js?v=11.5.0';
 
 import {
     openTeamBattleSetup,
@@ -345,7 +345,7 @@ import {
     stopTbQrScanner,
     setScannedData,
     clearScannedData
-} from './special-quest-engine.js?v=11.4.0';
+} from './special-quest-engine.js?v=11.5.0';
 
 import {
     openAvatarEditor,
@@ -357,7 +357,7 @@ import {
     saveAvatarSettings,
     generateAvatarSvg,
     isAvatarPartUnlocked
-} from './avatar-engine.js?v=11.4.0';
+} from './avatar-engine.js?v=11.5.0';
 
 import {
     openQrShareModal,
@@ -369,21 +369,21 @@ import {
     stopQrShareCamera,
     submitManualShareCode,
     dispatchIncomingShareUrl
-} from './qr-share-core.js?v=11.4.0';
+} from './qr-share-core.js?v=11.5.0';
 
 import {
     openPaintSetup,
     closePaintSetup,
     initPaintEngine,
     PaintEngine
-} from './paint-engine.js?v=11.4.0';
+} from './paint-engine.js?v=11.5.0';
 
 import {
     openDefenseSetup,
     closeDefenseSetup,
     initDefenseEngine,
     DefenseEngine
-} from './defense-engine.js?v=11.4.0';
+} from './defense-engine.js?v=11.5.0';
 
 import {
     openTycoonBase,
@@ -392,21 +392,30 @@ import {
     calcTycoonBasePerQuiz,
     initTycoonEngine,
     TycoonEngine
-} from './tycoon-engine.js?v=11.4.0';
+} from './tycoon-engine.js?v=11.5.0';
 
 import {
     openPocketSetup,
     closePocketSetup,
     initPocketEngine,
     PocketEngine
-} from './pocket-engine.js?v=11.4.0';
+} from './pocket-engine.js?v=11.5.0';
 
 import {
     openCraftSurvivalSetup,
     closeCraftSurvivalSetup,
     initCraftSurvivalEngine,
     CraftSurvivalEngine
-} from './craft-survival-engine.js?v=11.4.0';
+} from './craft-survival-engine.js?v=11.5.0';
+
+import {
+    openAdventureTutorial,
+    closeAdventureTutorial,
+    startAdventureSpotlightTour,
+    stopAdventureSpotlightTour,
+    resetAdventureTutorials,
+    AdventureTutorial
+} from './adventure-tutorial.js?v=11.5.0';
 
 // ==========================================
 // インライン onclick / 動的UI互換用 window 一括バインド
@@ -787,7 +796,15 @@ Object.assign(globalScope, {
     PocketEngine,
     openCraftSurvivalSetup,
     closeCraftSurvivalSetup,
-    CraftSurvivalEngine
+    CraftSurvivalEngine,
+
+    // アドベンチャーモード 2層チュートリアル
+    openAdventureTutorial,
+    closeAdventureTutorial,
+    startAdventureSpotlightTour,
+    stopAdventureSpotlightTour,
+    resetAdventureTutorials,
+    AdventureTutorial
 });
 
 // ==========================================

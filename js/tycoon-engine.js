@@ -9,14 +9,14 @@ import {
     saveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=11.4.0';
+} from './state.js?v=11.5.0';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=11.4.0';
+} from './utils.js?v=11.5.0';
 
 import {
     showAlert,
@@ -25,19 +25,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=11.4.0';
+} from './ui-manager.js?v=11.5.0';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=11.4.0';
+} from './studyel-engine.js?v=11.5.0';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=11.4.0';
+} from './avatar-engine.js?v=11.5.0';
 
 import {
     loadQuestionPool,
@@ -54,14 +54,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.4.0';
+} from './quiz-adapter.js?v=11.5.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.4.0';
+} from './qr-share-core.js?v=11.5.0';
+
+import {
+    openAdventureTutorial,
+    maybeShowFirstTimeTutorial,
+    startAdventureSpotlightTour,
+    maybeRunFirstTimeSpotlight
+} from './adventure-tutorial.js?v=11.5.0';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）
@@ -815,7 +822,10 @@ function bindTycoonStaticEvents() {
     document.getElementById('ty-btn-back')?.addEventListener('click', closeTycoonBase);
     document.getElementById('ty-btn-help')?.addEventListener('click', () => {
         playSE('count');
-        GuideModule.open('tycoon');
+        openAdventureTutorial('tycoon', {
+            allowSpotlight: true,
+            onSpotlight: () => startAdventureSpotlightTour('tycoon', { finalLabel: '✨ OK！基地であそぼう！' })
+        });
     });
     document.getElementById('ty-btn-harvest')?.addEventListener('click', harvestStoredBc);
     document.getElementById('ty-stored-card')?.addEventListener('click', () => {
@@ -919,6 +929,12 @@ export function openTycoonBase() {
     }
     renderTycoonScreen();
     playSE('start');
+
+    maybeShowFirstTimeTutorial('tycoon', {
+        onFinish: () => {
+            maybeRunFirstTimeSpotlight('tycoon', { finalLabel: '✨ OK！基地であそぼう！' });
+        }
+    });
 }
 
 export function closeTycoonBase() {
