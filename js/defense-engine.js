@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getDisplayName,
     getGradeMultiplier,
     toggleMute
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +27,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,23 +54,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.6.1';
+} from './quiz-adapter.js?v=12.0.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.6.1';
+} from './qr-share-core.js?v=12.0.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.6.1';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.6.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.0.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.6.1';
+} from './adventure-tutorial.js?v=12.0.0';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義
@@ -1143,9 +1143,9 @@ export async function openDefenseSetup(options = {}) {
     const gradeSel = document.getElementById('td-grade-select');
     const subjSel = document.getElementById('td-subject-select');
     const unitSel = document.getElementById('td-unit-select');
-    populateGradeSelect(gradeSel, '');
-    await populateSubjectSelect('', subjSel, true);
-    populateUnitSelect('', 'ALL', unitSel, true);
+    const initGrade = populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect(initGrade, subjSel, true);
+    populateUnitSelect(initGrade, 'ALL', unitSel, true);
 
     maybeShowFirstTimeTutorial('defense');
 }

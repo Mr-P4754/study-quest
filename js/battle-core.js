@@ -11,7 +11,7 @@ import {
     LV_BONUS_RATE,
     RARITY_CAPS,
     saveGame
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     getDisplayName,
@@ -23,21 +23,21 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=11.6.1';
+} from './gacha-shop.js?v=12.0.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
-import { cloudSync } from './api.js?v=11.6.1';
+import { cloudSync } from './api.js?v=12.0.0';
 
 export function showCutIn(t) { 
     const str = String(t);
@@ -800,6 +800,17 @@ export function finishGame(isClear) {
             resXpSpan.innerHTML = growthResultText;
         }
         
+        const survStepReward = (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function')
+            ? window.OnboardingEngine.notifyAction('play1', { inlineInResult: true })
+            : null;
+        if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.renderResultNextActions === 'function') {
+            window.OnboardingEngine.renderResultNextActions({
+                isClear: true,
+                mode: 'survival',
+                isRogueMidBattle: false,
+                stepReward: survStepReward
+            });
+        }
         document.getElementById('game-screen')?.classList.add('hidden'); 
         document.getElementById('result-overlay')?.classList.remove('hidden'); 
         if (typeof checkTitles === 'function') checkTitles();
@@ -1001,6 +1012,23 @@ export function finishGame(isClear) {
         }
     }
     
+    const isRogueMidBattle = Boolean(typeof rogueData !== 'undefined' && rogueData.active);
+    const resultMode = playData.isCalculation ? 'calc'
+        : (playData.isRevenge ? 'revenge'
+        : (playData.isTyping ? 'typing'
+        : (playData.isRandom ? 'random' : 'normal')));
+    const stepReward = (!isRogueMidBattle && typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function')
+        ? window.OnboardingEngine.notifyAction('play1', { inlineInResult: true })
+        : null;
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.renderResultNextActions === 'function') {
+        window.OnboardingEngine.renderResultNextActions({
+            isClear: Boolean(isClear),
+            mode: resultMode,
+            isRogueMidBattle,
+            stepReward
+        });
+    }
+
     document.getElementById('game-screen')?.classList.add('hidden'); 
     document.getElementById('result-overlay')?.classList.remove('hidden'); 
     if (typeof checkTitles === 'function') checkTitles();

@@ -8,7 +8,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     getDisplayName,
@@ -18,10 +18,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=11.6.1';
-import { generateAvatarSvg } from './avatar-engine.js?v=11.6.1';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.0.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -35,12 +35,15 @@ const SUBJECT_ORDER = [
  * 学年プルダウンの共通生成・先行ロードリスナー登録ヘルパー
  */
 export function populateGradeSelect(sel, defaultText = '学年を選択...') {
-    if (!sel) return;
+    if (!sel) return '';
     sel.innerHTML = `<option value="">${defaultText}</option>`;
     ALL_GRADES.forEach(g => {
         sel.innerHTML += `<option value="${g}">${g}</option>`;
     });
-    sel.value = "";
+    const myGrade = (gameState.onboarding && typeof gameState.onboarding.myGrade === 'string')
+        ? gameState.onboarding.myGrade.trim()
+        : '';
+    sel.value = (myGrade && ALL_GRADES.includes(myGrade)) ? myGrade : "";
     
     // 学年選択時のオンデマンド先行ロードリスナー（二重登録防止）
     if (!sel.dataset.listenerAttached) {
@@ -52,6 +55,7 @@ export function populateGradeSelect(sel, defaultText = '学年を選択...') {
             }
         });
     }
+    return sel.value || '';
 }
 
 // ==========================================
@@ -514,6 +518,9 @@ export function updateTitleInfo() {
     }
     
     updateCategoryBadges();
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.updateUI === 'function') {
+        window.OnboardingEngine.updateUI();
+    }
 }
 
 export function updateCategoryBadges() {
@@ -622,14 +629,9 @@ export function openUnitSelection() {
     const unitTitle = document.getElementById('unit-select-title'); 
     if(unitTitle) { unitTitle.innerText = "クエスト出発"; unitTitle.style.color = "#2c3e50"; } 
     
-    // 開いたときに学年・教科・単元・ボスHPをデフォルト（未選択）状態にリセット
+    // マイ学年が設定済みなら自動選択＆教科リスト即時展開、未設定時は未選択を維持
     const gSelect = document.getElementById('grade-select');
-    if (gSelect) {
-        if (gSelect.options.length <= 1) {
-            initTitle();
-        }
-        gSelect.value = "";
-    }
+    const selectedGrade = populateGradeSelect(gSelect, '学年を選択');
     const sSelect = document.getElementById('subject-select');
     if (sSelect) {
         sSelect.innerHTML = '<option value="">教科を選択</option>';
@@ -642,7 +644,10 @@ export function openUnitSelection() {
     }
     const hpSelect = document.getElementById('boss-hp-select');
     if (hpSelect) {
-        hpSelect.value = "";
+        hpSelect.value = "1000";
+    }
+    if (selectedGrade) {
+        filterSubjects();
     }
 
     document.getElementById('unit-select-overlay')?.classList.remove('hidden'); 
@@ -657,7 +662,7 @@ export function openRandomMenu() {
     closeAllCategoryModals();
     populateGradeSelect(document.getElementById('random-grade-select'), '学年を選択...');
     const hpSelect = document.getElementById('random-boss-hp-select');
-    if (hpSelect) hpSelect.value = "";
+    if (hpSelect) hpSelect.value = "1000";
 
     document.getElementById('random-overlay')?.classList.remove('hidden'); 
 }
@@ -671,7 +676,7 @@ export function openTypingMenu() {
     closeAllCategoryModals();
     populateGradeSelect(document.getElementById('typing-grade-select'), '学年を選択...');
     const hpSelect = document.getElementById('typing-boss-hp-select');
-    if (hpSelect) hpSelect.value = "";
+    if (hpSelect) hpSelect.value = "1000";
 
     document.getElementById('typing-menu-overlay')?.classList.remove('hidden'); 
 }
@@ -697,6 +702,15 @@ export function closeSurvivalMenu() {
 
 export function openCalcMenu() { 
     closeAllCategoryModals();
+    const typeSel = document.getElementById('calc-type-select');
+    const modeSel = document.getElementById('calc-mode-select');
+    const myGrade = (gameState.onboarding && typeof gameState.onboarding.myGrade === 'string') ? gameState.onboarding.myGrade : '';
+    if (typeSel && !typeSel.value) {
+        typeSel.value = (myGrade === '小1' || myGrade === '小2' || !myGrade) ? 'addition' : 'multiplication';
+    }
+    if (modeSel && !modeSel.value) {
+        modeSel.value = '3min';
+    }
     document.getElementById('calc-overlay')?.classList.remove('hidden'); 
 }
 
@@ -1722,13 +1736,38 @@ export const GuideModule = {
         const t = GUIDE_DATA.topics[topicId];
         if (!t) return this.getCategoryListHtml();
         
+        let bodyHtml = t.contentHtml;
+        if (t.quickCards && typeof t.quickCards === 'object') {
+            const q = t.quickCards;
+            bodyHtml = `
+                <div class="ob-quick-cards">
+                    <div class="ob-quick-card is-benefit">
+                        <span class="ob-quick-ico">💡</span>
+                        <div class="ob-quick-body"><b>なにがお得・楽しい？</b>${q.benefit}</div>
+                    </div>
+                    <div class="ob-quick-card is-how">
+                        <span class="ob-quick-ico">👆</span>
+                        <div class="ob-quick-body"><b>どうやるの？</b>${q.how}</div>
+                    </div>
+                    <div class="ob-quick-card is-tip">
+                        <span class="ob-quick-ico">✨</span>
+                        <div class="ob-quick-body"><b>ワンポイント</b>${q.tip}</div>
+                    </div>
+                </div>
+                <details class="ob-detail-fold">
+                    <summary>📖 くわしいルールを見る</summary>
+                    <div class="mt-5">${t.contentHtml}</div>
+                </details>
+            `;
+        }
+
         return `
             <div class="guide-header">
                 <h3 class="m-0 text-cyan">${t.icon} ${t.title}</h3>
                 <button class="guide-close-x" onclick="GuideModule.close()">✕</button>
             </div>
             <div class="guide-detail-body">
-                ${t.contentHtml}
+                ${bodyHtml}
             </div>
             <div class="modal-btn-grid mt-15">
                 <button class="menu-btn btn-navy" onclick="GuideModule.showCategoryList()">◀ 一覧に戻る</button>

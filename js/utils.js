@@ -2,7 +2,7 @@
 // js/utils.js (計算ロジック・チャート描画・音響制御)
 // ==========================================
 
-import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=11.6.1';
+import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.0.0';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 

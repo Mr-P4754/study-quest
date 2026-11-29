@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     playSE,
@@ -22,7 +22,7 @@ import {
     getDisplayName,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     closeAllCategoryModals,
@@ -30,16 +30,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.6.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.6.1';
+} from './qr-share-core.js?v=12.0.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -62,14 +62,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.6.1';
+} from './quiz-adapter.js?v=12.0.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.6.1';
+} from './adventure-tutorial.js?v=12.0.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -1081,9 +1081,9 @@ export async function openPocketSetup() {
     const gradeSel = document.getElementById('pk-grade-select');
     const subjSel = document.getElementById('pk-subject-select');
     const unitSel = document.getElementById('pk-unit-select');
-    populateGradeSelect(gradeSel, '');
-    await populateSubjectSelect('', subjSel, true);
-    populateUnitSelect('', 'ALL', unitSel, true);
+    const initGrade = populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect(initGrade, subjSel, true);
+    populateUnitSelect(initGrade, 'ALL', unitSel, true);
 
     maybeShowFirstTimeTutorial('pocket');
 }

@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
 import {
     loadQuestionPool,
@@ -48,23 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.6.1';
+} from './quiz-adapter.js?v=12.0.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.6.1';
+} from './qr-share-core.js?v=12.0.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.6.1';
-import { generateStudyelSvg } from './studyel-engine.js?v=11.6.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
+import { generateStudyelSvg } from './studyel-engine.js?v=12.0.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.6.1';
+} from './adventure-tutorial.js?v=12.0.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -1044,9 +1044,9 @@ export async function openCraftSurvivalSetup() {
     const gradeSel = document.getElementById('cs-grade-select');
     const subjSel = document.getElementById('cs-subject-select');
     const unitSel = document.getElementById('cs-unit-select');
-    populateGradeSelect(gradeSel, '');
-    await populateSubjectSelect('', subjSel, true);
-    populateUnitSelect('', 'ALL', unitSel, true);
+    const initGrade = populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect(initGrade, subjSel, true);
+    populateUnitSelect(initGrade, 'ALL', unitSel, true);
 
     document.getElementById('cs-setup-overlay')?.classList.remove('hidden');
 

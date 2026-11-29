@@ -93,6 +93,11 @@ export const GUIDE_DATA = {
             title: '通常クエスト',
             icon: '⚔️',
             summary: '学習の基本モード。敵を倒してXPや強化アイテムを獲得！',
+            quickCards: {
+                benefit: 'まずはこれ！クイズにせいかいしてボスをたおすと、ガチャ用のXPと強化ページ(📕📘)がたくさんもらえるよ。',
+                how: '学年・教科・単元をえらんで「▶ 通常出撃」を押すだけ！（迷ったら「⚡ おまかせ単元ですぐ出発！」がかんたん）',
+                tip: 'むずかしいときは下の「⚙️ むずかしさをかえる」から「🕊️ やさしく（救済）」を使うとライフ5＆時間2倍で安心だよ！'
+            },
             contentHtml: `
                 <h4>① 操作手順</h4>
                 <p>1. メイン画面から<b>「▶ メインクエスト」</b>を選択します。<br>
@@ -115,6 +120,11 @@ export const GUIDE_DATA = {
             title: 'ランダムモード（未知の迷宮）',
             icon: '🎲',
             summary: '指定した学年の全範囲からランダム出題！EXP1.5倍！',
+            quickCards: {
+                benefit: 'もらえるXPが通常の1.5倍！学年ぜんたいのふくしゅうとXPかせぎを一気にできるお得なモードだよ。',
+                how: '学年をえらんで「探索開始」を押すだけ！全教科・全単元からランダムに問題が出るよ。',
+                tip: 'まずは通常クエストになれてから挑戦すると、スムーズに1.5倍ボーナスをねらえるよ！'
+            },
             contentHtml: `
                 <h4>① 操作手順</h4>
                 <p>1. メインクエスト画面から<b>「🎲 未知の迷宮」</b>を選択します。<br>
@@ -134,6 +144,11 @@ export const GUIDE_DATA = {
             title: 'タイピングクエスト',
             icon: '⌨️',
             summary: 'PCキーボード専用！正確なタイピングでモンスターを撃破！',
+            quickCards: {
+                benefit: 'ローマ字入力の練習をしながらXPもかせげる！ミスなく打つと大ダメージ＆コンボが気持ちいいよ。',
+                how: 'PCの物理キーボードで画面のローマ字を入力しよう。',
+                tip: '⚠️ パソコン・物理キーボード専用だよ（スマホやタブレットの画面キーボードでは遊べません）。'
+            },
             contentHtml: `
                 <h4>① 必須環境</h4>
                 <p>⚠️ <b>PC・物理キーボード専用モード</b>です。<br>
@@ -151,6 +166,11 @@ export const GUIDE_DATA = {
             title: 'チームバトルクエスト',
             icon: '⚔️',
             summary: '3体交代制のリアルタイム高速バトル！編成コスト制・動的敵レベル・属性相性で敵チームを撃破！',
+            quickCards: {
+                benefit: 'お気に入りの3体チームでバトル＆友達とQR対戦もできる！途中で負けてもがんばったぶんのXPがもらえるよ。',
+                how: '合計コスト10以内で3体えらんで出撃！バトル中は下の控えキャラを押すとすぐ交代できるよ。',
+                tip: '属性は「🔥炎 ＞ 💧水 ＞ ⚡雷 ＞ 🔥炎」の3すくみ！有利なキャラに交代するとダメージ1.5倍＆受けるダメージ半減！'
+            },
             contentHtml: `
                 <h4>① 操作手順と編成コスト制（上限10）</h4>
                 <p>1. タイトル画面から<b>「✨ スペシャルクエスト」→「⚔️ チームバトル」</b>を選択します。<br>
@@ -182,6 +202,11 @@ export const GUIDE_DATA = {
             title: '探索クエスト（オープンワールド）',
             icon: '🧭',
             summary: 'オトモと一緒に広大なフィールドを探索！直線コリドーと寄り道で大量XP獲得！',
+            quickCards: {
+                benefit: '宝箱やバトルで大量XPをねらえるダンジョン冒険！そうび中のキャラがオトモとして特殊スキルで助けてくれるよ。',
+                how: 'スティックや画面タップで歩いて、🚪ボス扉をめざそう！寄り道すると🎁宝箱や⛲回復の泉が見つかるよ。',
+                tip: '歩数が0になると帰還になるよ。もらった一時XPは失敗してもちゃんと回収できるから安心！'
+            },
             contentHtml: `
                 <h4>① 操作手順</h4>
                 <p>1. スペシャルクエスト画面から<b>「🧭 探索」</b>を選択し、学年を選んで出撃します。<br>
@@ -211,6 +236,11 @@ export const GUIDE_DATA = {
             title: 'サバイバルモード',
             icon: '🔥',
             summary: 'ライフが尽きるまでエンドレス特訓！装備キャラが直接成長！',
+            quickCards: {
+                benefit: 'そうび中のキャラがじかに経験値をもらってぐんぐんレベルUP！お気に入りキャラを集中的に育てたいときにピッタリ。',
+                how: '学年をえらんでスタート！ライフがなくなるまで何問つづけられるかチャレンジしよう。',
+                tip: 'Lv.MAXのキャラをそうびすると、さらに同じキャラの在庫（ストック）が増えるよ！'
+            },
             contentHtml: `
                 <h4>① 操作手順と遊び方</h4>
                 <p>1. スペシャルクエスト画面から<b>「🔥 サバイバルモード」</b>を選択します。<br>
@@ -226,6 +256,11 @@ export const GUIDE_DATA = {
             title: '計算クエスト',
             icon: '🧮',
             summary: 'タイムアタック！成績に応じて強化アイテムを大量獲得！',
+            quickCards: {
+                benefit: 'キャラを強くする強化ページ（📕赤・📘青）をまとめてゲットできる！毎日の計算トレーニングにもおすすめ。',
+                how: '計算のしゅるい（たし算・かけ算など）と3分間/100問をえらんで、画面の数字キーでテンポよく答えよう！',
+                tip: '左きき・右ききを切り替えられるから、自分の打ちやすい方で遊んでみてね！'
+            },
             contentHtml: `
                 <h4>① 操作手順</h4>
                 <p>1. スペシャルクエスト画面から<b>「🧮 計算クエスト」</b>を選択します。<br>
@@ -244,17 +279,61 @@ export const GUIDE_DATA = {
             title: '誓約・救済の儀',
             icon: '😈',
             summary: '難易度を変化させて倍率やクリアしやすさを調整！',
+            quickCards: {
+                benefit: '「🕊️ 救済」ならライフ5＆時間2倍でニガテな単元もラクラククリア！「😈 誓約」ならむずかしいぶん報酬XPが最大2倍！',
+                how: 'クエスト出発モーダルの「⚙️ むずかしさをかえる」をひらいて、やさしく（救済）か むずかしく（誓約）をえらぼう。',
+                tip: 'はじめての人やクリアできない単元には、まず「🕊️ やさしく（救済）」がおすすめだよ！'
+            },
             contentHtml: `
                 <h4>① 設定方法</h4>
-                <p>クエスト出撃前のモーダルで<b>「😈 誓約へ」</b>または<b>「🕊️ 救済へ」</b>ボタンを押して開きます。有効にしたい項目をタップしてチェックを入れます。</p>
+                <p>クエスト出撃前のモーダルで<b>「⚙️ むずかしさをかえる」</b>を開き、<b>「🕊️ やさしく（救済）」</b>または<b>「😈 むずかしく（誓約）」</b>ボタンを押してチェックを入れます。</p>
 
-                <h4>② 😈 誓約の儀（ハンデ）</h4>
-                <p>・制限時間短縮、攻撃力半減、ノーダメージクリアなどの厳しい条件を自らに課します。<br>
+                <h4>② 😈 誓約の儀（ハンデ・上級者向け）</h4>
+                <p>・制限時間短縮、攻撃力半減、ライフ1などの厳しい条件を自らに課します。<br>
                 ・課した誓約に応じて、クリア時の<b>獲得EXPが1.5〜2.0倍</b>に跳ね上がります！</p>
 
-                <h4>③ 🕊️ 救済の儀（加護）</h4>
-                <p>・制限時間2倍、ライフ増加、攻撃力2倍などの強力なサポートを受けられます。<br>
+                <h4>③ 🕊️ 救済の儀（加護・初心者おすすめ）</h4>
+                <p>・制限時間2倍、ライフ5、攻撃力2倍などの強力なサポートを受けられます。<br>
                 ・苦手な単元を確実にクリアしたい時や問題の復習に最適です（※獲得EXPは少し低下します）。</p>
+            `
+        },
+        'farm': {
+            categoryId: 'gacha',
+            title: 'キャラファーム（自動育成）',
+            icon: '🏡',
+            summary: 'キャラを預けるだけで、いつものクイズ正解から自動レベルUP！',
+            quickCards: {
+                benefit: '預けておくだけで、ふだんのクイズにせいかいするたびに自動で経験値がたまりレベルUP！何もしなくても損ゼロで超お得！',
+                how: '「💎 ガチャ・合成・図鑑」→「🏡 キャラファーム」を開き、空き枠にキャラを預けるだけ（出撃中キャラもOK！）。',
+                tip: 'Lv.MAXになったあとも、経験値100ごとに同じキャラの在庫が+1ふえて進化・限界突破に使えるよ！'
+            },
+            contentHtml: `
+                <h4>① 預け方</h4>
+                <p>空きスロットの<b>「➕ キャラを預ける」</b>から好きなキャラを配置できます。現在そうび中・出撃中のキャラも同時に預けられます。</p>
+
+                <h4>② クイズ正解で自動分配</h4>
+                <p>通常クエスト・ランダム・タイピング・チームバトル・新規アドベンチャー5モードで<b>1問正解するごと</b>に、預けている全キャラへ自動でEXPが入ります。</p>
+
+                <h4>③ Lv.MAX後のストック還元</h4>
+                <p>上限レベルに達したキャラも、EXPが100たまるごとに<b>所持数（ストック）が +1 還元</b>されるため、進化素材集めに大活躍します。</p>
+            `
+        },
+        'mixer': {
+            categoryId: 'gacha',
+            title: 'ミキサー合成',
+            icon: '🧪',
+            summary: 'ダブった同じレア度のキャラ10体で、1つ上のレアをゲット！',
+            quickCards: {
+                benefit: 'ガチャでダブったキャラの在庫10体をまとめて、1ランク上のレアキャラ（例：N10体 → R1体！）に変身させられるよ！',
+                how: '「💎 ガチャ・合成・図鑑」→「🧪 ミキサー合成」で、在庫があまっているキャラを10体えらんで合成しよう。',
+                tip: 'メインの1体（本体）はいなくならないよ！余っている在庫（ストック）だけを使うから安心！'
+            },
+            contentHtml: `
+                <h4>① ルール</h4>
+                <p>同じレアリティの余剰ストック（在庫）を合計10体投入すると、<b>1つ上のレアリティのキャラクターがランダムで1体</b>手に入ります（N→R→SR→SSR→UR）。</p>
+
+                <h4>② 安心設計</h4>
+                <p>素材にできるのは2体目以降の在庫分のみのため、所持しているキャラ本体が消えることはありません。</p>
             `
         },
         'studyel': {
@@ -262,6 +341,11 @@ export const GUIDE_DATA = {
             title: '妖精スタディエル育成',
             icon: '🧚',
             summary: '問題を解いてタマゴから成体へ！頼れる相棒を育てよう！',
+            quickCards: {
+                benefit: '問題を解くだけでタマゴから7タイプに進化！連れているだけで制限時間延長やEXPアップがずっと発動する相棒だよ。',
+                how: 'タイトル画面右下のタマゴ（アイコン）を押すと育成ルームが開くよ。300問せいかいで誕生、2,000問でUR成体！',
+                tip: 'よく解いた教科（理系・文系など）によって進化する姿が変わるよ！'
+            },
             contentHtml: `
                 <h4>① スタディエルって？</h4>
                 <p>キミの日々の学習を応援してくれる学習の妖精です。<br>
@@ -304,6 +388,11 @@ export const GUIDE_DATA = {
             title: 'ガチャ＆文房具図鑑',
             icon: '💎',
             summary: 'XPを使ってキャラを獲得・装備・編成！',
+            quickCards: {
+                benefit: 'クエストでためたXPで文房具キャラや持ち物を召喚！そうびすると攻撃力・制限時間・もらえるXPがぐんとアップ！',
+                how: 'キャラガチャは1回 3,000 XP（10連 30,000 XP）。手に入れたら「📖 キャラ図鑑」でタップしてそうびしよう！',
+                tip: '同じキャラがダブってもムダにならないよ！強化・進化・ミキサー合成の材料としてぜんぶ活かせるよ！'
+            },
             contentHtml: `
                 <h4>① 操作手順</h4>
                 <p>1. メイン画面から<b>「💎 ガチャ・図鑑」</b>を選択します。<br>
@@ -329,6 +418,11 @@ export const GUIDE_DATA = {
             title: '強化・進化・転生',
             icon: '🌟',
             summary: 'キャラを極限まで鍛え上げる3大育成システム！',
+            quickCards: {
+                benefit: 'お気に入りのN/Rキャラでも「進化」で最高レアURまで育てられる！さらにURは「転生」で全属性(ALL)に覚醒！',
+                how: '「📖 キャラ図鑑」でキャラをひらき、強化ページ(📕📘)やダブり在庫を使ってレベルを上げよう。',
+                tip: '強化ページがたりないときは「🧮 計算クエスト」や「🏠 ルームクエスト」の交換所で集められるよ！'
+            },
             contentHtml: `
                 <h4>① 強化合成</h4>
                 <p>1. 図鑑から育てたいキャラクターを選択し<b>「強化」</b>を押します。<br>
@@ -350,6 +444,11 @@ export const GUIDE_DATA = {
             title: 'ショップ（常時装備アイテム）',
             icon: '🛍️',
             summary: 'XPを消費して永続ステータスアップアイテムを購入・強化！',
+            quickCards: {
+                benefit: '買っておくだけで、どのキャラを使っているときもずっと攻撃力・制限時間・獲得XPがアップする永続パワーアップ！',
+                how: '「💎 ガチャ・合成・図鑑」→「🛒 ショップ」で、欲しいアイテムを選んでXPで購入しよう。',
+                tip: 'まずは「📜 賢者のペンダント（獲得XPアップ）」や「⏳ 時の砂時計（制限時間UP）」から買うと効率バッチリ！'
+            },
             contentHtml: `
                 <h4>① 操作手順</h4>
                 <p>1. メイン画面から<b>「💎 ガチャ・図鑑」</b>を開きます。<br>
@@ -368,6 +467,11 @@ export const GUIDE_DATA = {
             title: 'データ管理・ミッション・実績',
             icon: '☁️',
             summary: 'クラウドセーブによるバックアップとやり込み報酬！',
+            quickCards: {
+                benefit: 'クラウドに保存しておけば、別のスマホやPCへの引き継ぎも安心！デイリーミッション達成で毎日大量XPももらえるよ。',
+                how: '「☁️ データ管理」からマイ学年変更・テーマ切替・クラウド保存ができるよ。',
+                tip: '「🏆 実績・ギフト」に赤い「!」がついているときは、受け取れる報酬がある合図だよ！'
+            },
             contentHtml: `
                 <h4>① ☁️ クラウドセーブ（重要）</h4>
                 <p>1. タイトル画面から<b>「⚙️ データ管理」</b>を選択します。<br>
@@ -601,8 +705,31 @@ export const gameState = {
     tycoon: getDefaultTycoonState(),
     pocket: getDefaultPocketState(),
     survivalCraft: getDefaultSurvivalCraftState(),
-    tutorialSeen: getDefaultTutorialSeenState()
+    tutorialSeen: getDefaultTutorialSeenState(),
+    onboarding: getDefaultOnboardingState()
 };
+
+/**
+ * オンボーディング進捗＆マイ学年の初期状態ファクトリ関数
+ */
+export function getDefaultOnboardingState() {
+    return {
+        myGrade: '',
+        gradePrompted: false,
+        steps: {
+            play1: false,
+            gacha1: false,
+            nurture1: false
+        },
+        claimed: {
+            play1: false,
+            gacha1: false,
+            nurture1: false
+        },
+        completed: false,
+        dismissed: false
+    };
+}
 
 /**
  * 新規5アドベンチャーモードの初期状態ファクトリ関数群
@@ -1038,9 +1165,59 @@ export function loadSaveData() {
     gameState.survivalCraft = normalizeSurvivalCraftState(safeParse('sq_survival_craft', backupForAdv?.survivalCraft || null));
     gameState.tutorialSeen = normalizeTutorialSeenState(safeParse('sq_tutorial_seen', backupForAdv?.tutorialSeen || null));
 
+    // オンボーディング進捗＆マイ学年のロード（既存プレイヤーは自動完了扱いで邪魔しない）
+    const rawOnboarding = safeParse('sq_onboarding', backupForAdv?.onboarding || null);
+    if (rawOnboarding && typeof rawOnboarding === 'object') {
+        gameState.onboarding = normalizeOnboardingState(rawOnboarding);
+    } else {
+        const ownedCount = Object.keys(gameState.charaInventory || {}).length;
+        const hasPlayed = (Number(gameState.stats?.totalPlay) || 0) > 0 || (Number(gameState.stats?.totalCorrect) || 0) > 0;
+        const hasPastLogin = Boolean(safeStorageGet('sq_last_login')) || (Number(gameState.stats?.loginDays) || 0) > 0;
+        const hasSubstantialXp = (Number(gameState.xp) || 0) >= 3000;
+        const isExistingVeteran = ownedCount >= 2 || hasPlayed || hasPastLogin || hasSubstantialXp;
+        if (isExistingVeteran) {
+            gameState.onboarding = {
+                myGrade: '',
+                gradePrompted: true,
+                steps: { play1: true, gacha1: true, nurture1: true },
+                claimed: { play1: true, gacha1: true, nurture1: true },
+                completed: true,
+                dismissed: false
+            };
+        } else {
+            gameState.onboarding = getDefaultOnboardingState();
+        }
+    }
+
     if (typeof window !== 'undefined' && typeof window.StudyelEngine?.restoreCharacters === 'function') {
         window.StudyelEngine.restoreCharacters();
     }
+}
+
+export function normalizeOnboardingState(raw) {
+    const def = getDefaultOnboardingState();
+    if (!raw || typeof raw !== 'object') return def;
+    const stepsSrc = (raw.steps && typeof raw.steps === 'object') ? raw.steps : {};
+    const claimedSrc = (raw.claimed && typeof raw.claimed === 'object') ? raw.claimed : {};
+    const steps = {
+        play1: Boolean(stepsSrc.play1),
+        gacha1: Boolean(stepsSrc.gacha1),
+        nurture1: Boolean(stepsSrc.nurture1)
+    };
+    const claimed = {
+        play1: Boolean(claimedSrc.play1),
+        gacha1: Boolean(claimedSrc.gacha1),
+        nurture1: Boolean(claimedSrc.nurture1)
+    };
+    const completed = Boolean(raw.completed) || (steps.play1 && steps.gacha1 && steps.nurture1 && claimed.play1 && claimed.gacha1 && claimed.nurture1);
+    return {
+        myGrade: typeof raw.myGrade === 'string' ? raw.myGrade.trim() : '',
+        gradePrompted: Boolean(raw.gradePrompted) || completed,
+        steps,
+        claimed,
+        completed,
+        dismissed: Boolean(raw.dismissed)
+    };
 }
 
 export function normalizeTutorialSeenState(raw) {
@@ -1225,6 +1402,7 @@ export function saveGame() {
     safeStorageSet('sq_pocket', JSON.stringify(gameState.pocket || getDefaultPocketState()));
     safeStorageSet('sq_survival_craft', JSON.stringify(gameState.survivalCraft || getDefaultSurvivalCraftState()));
     safeStorageSet('sq_tutorial_seen', JSON.stringify(gameState.tutorialSeen || getDefaultTutorialSeenState()));
+    safeStorageSet('sq_onboarding', JSON.stringify(gameState.onboarding || getDefaultOnboardingState()));
 
     // 【自動バックアップ二重保存】万一の破損時に備え、正常なセーブデータのスナップショットを別キーへ退避保存
     try {
@@ -1254,7 +1432,8 @@ export function saveGame() {
             tycoon: gameState.tycoon || getDefaultTycoonState(),
             pocket: gameState.pocket || getDefaultPocketState(),
             survivalCraft: gameState.survivalCraft || getDefaultSurvivalCraftState(),
-            tutorialSeen: gameState.tutorialSeen || getDefaultTutorialSeenState()
+            tutorialSeen: gameState.tutorialSeen || getDefaultTutorialSeenState(),
+            onboarding: gameState.onboarding || getDefaultOnboardingState()
         };
         safeStorageSet('sq_save_backup', JSON.stringify(backupSnapshot));
     } catch (backupErr) {

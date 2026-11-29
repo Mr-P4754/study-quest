@@ -24,7 +24,7 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     getDisplayName,
@@ -34,7 +34,7 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     showAlert,
@@ -43,13 +43,13 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from './avatar-engine.js?v=11.6.1';
+} from './avatar-engine.js?v=12.0.0';
 
 let selectedMaterials = {};
 let viewingCharaId = null;
@@ -209,6 +209,9 @@ export function executeGacha(times, guaranteedRarity) {
     playSE('win');
     if(typeof updateMissionProgress === 'function') updateMissionProgress('gacha', 1);
     saveGame();
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+        window.OnboardingEngine.notifyAction('gacha1', { deferModal: true });
+    }
     updateTitleInfo();
     showGachaResult(results);
 }
@@ -311,6 +314,9 @@ export function executeHeldItemGacha(times) {
     playSE('win');
     if (typeof updateMissionProgress === 'function') updateMissionProgress('gacha', 1);
     saveGame();
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+        window.OnboardingEngine.notifyAction('gacha1', { deferModal: true });
+    }
     updateAllXpDisplays();
     showHeldItemGachaResult(results);
 }
@@ -366,6 +372,9 @@ export function showHeldItemGachaResult(items) {
 
 export function closeGachaResult() { 
     document.getElementById('gacha-result-overlay')?.classList.add('hidden'); 
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.flushPendingCelebration === 'function') {
+        window.OnboardingEngine.flushPendingCelebration();
+    }
 }
 
 export function renderZukan() { 
@@ -989,6 +998,9 @@ export function handleSlotEquip(slotIndex) {
     renderZukan();
     openCharaDetail(viewingCharaId);
     playSE('select');
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+        window.OnboardingEngine.notifyAction('nurture1');
+    }
 }
 
 export function equipCurrentChara() {
@@ -1019,6 +1031,9 @@ export async function useExpItem(itemId, gain) {
     playSE('start'); 
     if (lvUp > 0) alert(`レベルアップ！ Lv.${inv.level}`);
     openCharaDetail(viewingCharaId);
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+        window.OnboardingEngine.notifyAction('nurture1');
+    }
 }
 
 export async function executeEvolution() {
@@ -1908,6 +1923,9 @@ export function checkTitles() {
 }
 
 export function checkLoginBonus() { 
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.shouldDeferLoginBonus === 'function' && window.OnboardingEngine.shouldDeferLoginBonus()) {
+        return;
+    }
     const d = new Date().toLocaleDateString('ja-JP'); 
     if(localStorage.getItem('sq_last_login') !== d){ 
         gameState.xp += LOGIN_BONUS_EXP; 

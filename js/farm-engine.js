@@ -13,15 +13,15 @@ import {
     FARM_MAX_SLOTS,
     RARITY_CAPS,
     EXP_REQ
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     playSE,
     renderSafeImg
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
-import { GRADE_DEPTH_MAP } from './studyel-engine.js?v=11.6.1';
-import { showAlert, showConfirm } from './ui-manager.js?v=11.6.1';
+import { GRADE_DEPTH_MAP } from './studyel-engine.js?v=12.0.0';
+import { showAlert, showConfirm } from './ui-manager.js?v=12.0.0';
 
 // ----------------------------------------------------
 // 内部状態管理
@@ -519,6 +519,9 @@ export function assignFarmSlot(slotIndex, charId) {
     closeFarmSelectModal();
     renderFarmUI();
     playSE('start');
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+        window.OnboardingEngine.notifyAction('nurture1');
+    }
 }
 
 /**

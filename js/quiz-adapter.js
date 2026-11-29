@@ -9,7 +9,7 @@ import {
     LV_BONUS_RATE,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     ALL_GRADES,
@@ -21,11 +21,11 @@ import {
     isValidImgUrl,
     renderSafeImg,
     getOptimizedImgUrl
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
-import { addFarmExp } from './farm-engine.js?v=11.6.1';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=11.6.1';
-import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=11.6.1';
+import { addFarmExp } from './farm-engine.js?v=12.0.0';
+import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.0.0';
+import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.0.0';
 
 export const ADVENTURE_RARITY_COST = {
     N: 2,
@@ -268,16 +268,24 @@ export function finalizeAdventurePlay({ earnedXp = 0, isWin = false, redPages = 
         if (typeof window.updateAllXpDisplays === 'function') window.updateAllXpDisplays();
         if (typeof window.updateMissionBadge === 'function') window.updateMissionBadge();
         if (typeof window.updateCategoryBadges === 'function') window.updateCategoryBadges();
+        if (window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+            window.OnboardingEngine.notifyAction('play1');
+        }
     }
     if (typeof checkTitles === 'function') checkTitles();
 }
 
 /**
- * 学年セレクトボックスを初期化（デフォルトは未選択「選択してください」）
+ * 学年セレクトボックスを初期化
+ * - マイ学年（gameState.onboarding.myGrade）が登録済みなら自動初期選択
+ * - 未登録時は Ver 11.5.1 方針どおり未選択「選択してください」を維持
  */
 export function populateGradeSelect(selectEl, preferredGrade = '', placeholderText = '選択してください') {
-    if (!selectEl) return;
-    const target = preferredGrade ? String(preferredGrade).trim() : '';
+    if (!selectEl) return '';
+    const myGrade = (gameState.onboarding && typeof gameState.onboarding.myGrade === 'string')
+        ? gameState.onboarding.myGrade.trim()
+        : '';
+    const target = preferredGrade ? String(preferredGrade).trim() : myGrade;
     selectEl.innerHTML = '';
 
     const placeholderOpt = document.createElement('option');
@@ -286,14 +294,19 @@ export function populateGradeSelect(selectEl, preferredGrade = '', placeholderTe
     if (!target) placeholderOpt.selected = true;
     selectEl.appendChild(placeholderOpt);
 
+    let matched = false;
     ALL_GRADES.forEach(g => {
         const opt = document.createElement('option');
         opt.value = g;
         opt.textContent = g;
-        if (target && isGradeMatch(g, target)) opt.selected = true;
+        if (target && isGradeMatch(g, target)) {
+            opt.selected = true;
+            matched = true;
+        }
         selectEl.appendChild(opt);
     });
-    if (!target) selectEl.value = '';
+    if (!matched) selectEl.value = '';
+    return selectEl.value || '';
 }
 
 /**

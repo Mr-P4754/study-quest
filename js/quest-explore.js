@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     updateUI,
@@ -27,17 +27,17 @@ import {
     getCharaStats,
     backToTitle,
     updateSpUI
-} from './battle-core.js?v=11.6.1';
+} from './battle-core.js?v=12.0.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
-import { cloudSync } from './api.js?v=11.6.1';
-import { generateAvatarSvg } from './avatar-engine.js?v=11.6.1';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=11.6.1';
+import { cloudSync } from './api.js?v=12.0.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
+import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.0.0';
 
 // --- フィールド幾何・ゲームバランス定数 ---
 const MAP_SIZE = 1200;
@@ -1535,6 +1535,17 @@ export function exitRogueSystem(success) {
     }
 
     if (success) playSE('win'); else playSE('lose');
+    const stepReward = (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function')
+        ? window.OnboardingEngine.notifyAction('play1', { inlineInResult: true })
+        : null;
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.renderResultNextActions === 'function') {
+        window.OnboardingEngine.renderResultNextActions({
+            isClear: Boolean(success),
+            mode: 'explore',
+            isRogueMidBattle: false,
+            stepReward
+        });
+    }
     document.getElementById('result-overlay')?.classList.remove('hidden');
 
     if (typeof updateTitleInfo === 'function') updateTitleInfo();

@@ -5,9 +5,9 @@
 import {
     API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
-    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState
-} from './state.js?v=11.6.1';
-import { isGradeMatch, ALL_GRADES } from './utils.js?v=11.6.1';
+    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
+} from './state.js?v=12.0.0';
+import { isGradeMatch, ALL_GRADES } from './utils.js?v=12.0.0';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -295,7 +295,8 @@ export function createSavePayload() {
             tycoon: gameState.tycoon || {},
             pocket: gameState.pocket || {},
             survivalCraft: gameState.survivalCraft || {},
-            tutorialSeen: gameState.tutorialSeen || {}
+            tutorialSeen: gameState.tutorialSeen || {},
+            onboarding: gameState.onboarding || {}
         }
     };
 }
@@ -729,6 +730,19 @@ export async function downloadData() {
             gameState.pocket = normalizePocketState(data.pocket ? forceObj(data.pocket) : null);
             gameState.survivalCraft = normalizeSurvivalCraftState(data.survivalCraft ? forceObj(data.survivalCraft) : null);
             gameState.tutorialSeen = normalizeTutorialSeenState(data.tutorialSeen ? forceObj(data.tutorialSeen) : null);
+            if (data.onboarding && typeof data.onboarding === 'object') {
+                gameState.onboarding = normalizeOnboardingState(forceObj(data.onboarding));
+            } else {
+                // 旧クラウドデータからの復元時は既存プレイヤー扱いで完了済みとする
+                gameState.onboarding = normalizeOnboardingState({
+                    myGrade: '',
+                    gradePrompted: true,
+                    steps: { play1: true, gacha1: true, nurture1: true },
+                    claimed: { play1: true, gacha1: true, nurture1: true },
+                    completed: true,
+                    dismissed: false
+                });
+            }
 
             // ユーザーIDの確実な保存
             runtimeState.currentUserId = inputId;

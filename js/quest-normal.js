@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=11.6.1';
+} from './state.js?v=12.0.0';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=11.6.1';
+} from './utils.js?v=12.0.0';
 
 import {
     showCutIn,
@@ -29,19 +29,19 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=11.6.1';
+} from './battle-core.js?v=12.0.0';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=11.6.1';
+} from './gacha-shop.js?v=12.0.0';
 
 import {
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=11.6.1';
+} from './ui-manager.js?v=12.0.0';
 
-import { addFarmExp } from './farm-engine.js?v=11.6.1';
+import { addFarmExp } from './farm-engine.js?v=12.0.0';
 
 // ==========================================
 // 通常クエスト
