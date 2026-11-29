@@ -278,14 +278,21 @@
 
 .pt-start-cta {
     min-height: 50px;
+    height: auto;
+    padding: 10px 12px;
     background: linear-gradient(135deg, #0ea5e9, #2563eb);
     border: none;
     border-bottom: 4px solid #1d4ed8;
     border-radius: 14px;
     color: #ffffff;
-    font-size: 1.05rem;
+    font-size: clamp(0.84rem, 3.8vw, 1.02rem);
+    line-height: 1.25;
     font-weight: 900;
     letter-spacing: 0.03em;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
     box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
     transition: transform 0.1s;
     width: 100%;
@@ -452,17 +459,20 @@
     background: rgba(15, 23, 42, 0.72);
     border: 1px solid #475569;
     color: #cbd5e1;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 0.68rem;
+    border-radius: 12px;
+    padding: 3px 8px;
+    font-size: clamp(0.56rem, 2.3vw, 0.7rem);
+    line-height: 1.15;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    max-width: 55%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: 62%;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-align: left;
 }
 
 .pt-pin-chip.is-pinned {

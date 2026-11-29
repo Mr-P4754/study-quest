@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=11.5.1';
+} from './state.js?v=11.6.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getDisplayName,
     getGradeMultiplier,
     toggleMute
-} from './utils.js?v=11.5.1';
+} from './utils.js?v=11.6.0';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +27,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.5.1';
+} from './ui-manager.js?v=11.6.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,23 +54,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.1';
+} from './quiz-adapter.js?v=11.6.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.5.1';
+} from './qr-share-core.js?v=11.6.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.5.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.6.0';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.6.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.1';
+} from './adventure-tutorial.js?v=11.6.0';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義
@@ -680,7 +680,7 @@ function ensureDomMounted() {
         el.innerHTML = `
             <div class="modal modal-w500 td-setup-modal">
                 <div class="modal-header-row-sm">
-                    <h2 class="m-0 text-blue">🏰 スタディ・ディフェンス</h2>
+                    <h2 class="m-0 text-blue">🏰 キャッスルクエスト</h2>
                     <div class="td-header-actions">
                         <button type="button" id="td-setup-guide-btn" class="adv-tut-trigger-pill" title="あそびかた">🎓 あそびかた</button>
                         <button type="button" id="td-setup-close-x" class="modal-close-icon">✕</button>

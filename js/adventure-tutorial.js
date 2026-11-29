@@ -5,9 +5,9 @@
 // Layer 2: 実画面スポットライト・コーチツアー（各モード4ステップ）
 // ==========================================
 
-import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=11.5.1';
-import { playSE } from './utils.js?v=11.5.1';
-import { GuideModule } from './ui-manager.js?v=11.5.1';
+import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=11.6.0';
+import { playSE } from './utils.js?v=11.6.0';
+import { GuideModule } from './ui-manager.js?v=11.6.0';
 
 // ==========================================
 // モード別 チュートリアルコンテンツ定義（小学3年生にわかる漢字＋やさしい表現）
@@ -15,7 +15,7 @@ import { GuideModule } from './ui-manager.js?v=11.5.1';
 
 const TUTORIAL_MODES = {
     paint: {
-        badge: '🎨 ペイント・テリトリー',
+        badge: '🎨 ペイントクエスト',
         finalCta: '✨ わかった！あそぶ！',
         slides: [
             {
@@ -130,7 +130,7 @@ const TUTORIAL_MODES = {
     },
 
     defense: {
-        badge: '🏰 スタディ・ディフェンス',
+        badge: '🏰 キャッスルクエスト',
         finalCta: '✨ わかった！あそぶ！',
         slides: [
             {
@@ -258,7 +258,7 @@ const TUTORIAL_MODES = {
     },
 
     tycoon: {
-        badge: '🏠 スタディ・タイクーン',
+        badge: '🏠 ルームクエスト',
         finalCta: '✨ わかった！きちを見る！',
         slides: [
             {
@@ -368,7 +368,7 @@ const TUTORIAL_MODES = {
     },
 
     pocket: {
-        badge: '🃏 スタディ・ポケット',
+        badge: '🃏 カードクエスト',
         finalCta: '✨ わかった！あそぶ！',
         slides: [
             {
@@ -490,7 +490,7 @@ const TUTORIAL_MODES = {
     },
 
     craft_survival: {
-        badge: '🏕️ クラフト＆ナイト',
+        badge: '🏕️ クラフトクエスト',
         finalCta: '✨ わかった！あそぶ！',
         slides: [
             {

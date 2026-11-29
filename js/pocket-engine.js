@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=11.5.1';
+} from './state.js?v=11.6.0';
 
 import {
     playSE,
@@ -22,7 +22,7 @@ import {
     getDisplayName,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=11.5.1';
+} from './utils.js?v=11.6.0';
 
 import {
     closeAllCategoryModals,
@@ -30,16 +30,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.5.1';
+} from './ui-manager.js?v=11.6.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.6.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.5.1';
+} from './qr-share-core.js?v=11.6.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -62,14 +62,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.1';
+} from './quiz-adapter.js?v=11.6.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.1';
+} from './adventure-tutorial.js?v=11.6.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -640,7 +640,7 @@ function ensurePocketDomMounted() {
         setupEl.innerHTML = `
             <div class="modal modal-w450 pk-modal">
                 <div class="pk-modal-header">
-                    <h2 class="pk-modal-title">🃏 スタディ・ポケット</h2>
+                    <h2 class="pk-modal-title">🃏 カードクエスト</h2>
                     <div class="pk-modal-actions-top">
                         <button type="button" id="pk-setup-help-btn" class="adv-tut-trigger-pill" title="遊び方">🎓 あそびかた</button>
                         <button type="button" id="pk-setup-close-x" class="pk-icon-circle-btn" title="閉じる">✕</button>
@@ -756,7 +756,7 @@ function ensurePocketDomMounted() {
         screenEl.innerHTML = `
             <header class="adv-header pk-header">
                 <div class="pk-header-left">
-                    <span class="adv-header-title">🃏 スタディ・ポケット</span>
+                    <span class="adv-header-title">🃏 カードクエスト</span>
                     <span id="pk-header-turn" class="pk-turn-chip">T1</span>
                 </div>
                 <div class="pk-header-right">

@@ -238,7 +238,8 @@
 }
 
 .td-special-stage-btn {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 44px;
     padding: 6px 8px;
     border-radius: 10px;
@@ -246,10 +247,16 @@
     background: #faf5ff;
     color: #581c87;
     font-weight: 800;
-    font-size: 0.78rem;
+    font-size: clamp(0.7rem, 3.0vw, 0.84rem);
+    line-height: 1.2;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
+    text-align: center;
     gap: 6px;
 }
 

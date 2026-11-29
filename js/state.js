@@ -385,7 +385,7 @@ export const GUIDE_DATA = {
         },
         'paint': {
             categoryId: 'special',
-            title: 'ペイント・テリトリー',
+            title: 'ペイントクエスト',
             icon: '🎨',
             summary: '60秒〜90秒の高速インク陣取りバトル！属性ブキとSP大逆転で盤面を塗りつぶそう！',
             contentHtml: `
@@ -407,7 +407,7 @@ export const GUIDE_DATA = {
         },
         'defense': {
             categoryId: 'special',
-            title: 'スタディ・ディフェンス（文房具大戦争）',
+            title: 'キャッスルクエスト',
             icon: '🏰',
             summary: '手持ちキャラ最大6体を出撃！クイズでENをためて敵の城を押しつぶそう！',
             contentHtml: `
@@ -427,7 +427,7 @@ export const GUIDE_DATA = {
         },
         'tycoon': {
             categoryId: 'special',
-            title: 'スタディ・タイクーン（文房具ベース）',
+            title: 'ルームクエスト',
             icon: '🏠',
             summary: '完全学習連動の秘密基地！クイズ正解でBCを生産して基地を増築＆転生しよう！',
             contentHtml: `
@@ -447,7 +447,7 @@ export const GUIDE_DATA = {
         },
         'pocket': {
             categoryId: 'special',
-            title: 'スタディ・ポケット（カードバトル）',
+            title: 'カードクエスト',
             icon: '🃏',
             summary: '焦らずじっくり考えられる3ポイント先取のターン制文房具カードバトル！',
             contentHtml: `
@@ -465,7 +465,7 @@ export const GUIDE_DATA = {
         },
         'craft_survival': {
             categoryId: 'special',
-            title: 'クラフト＆ナイト・サバイバル',
+            title: 'クラフトクエスト',
             icon: '🏕️',
             summary: '昼に素材を集めて拠点をクラフト、夜にモンスターから守り抜け！目指せ99夜生存！',
             contentHtml: `

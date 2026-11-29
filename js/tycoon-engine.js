@@ -9,14 +9,14 @@ import {
     saveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=11.5.1';
+} from './state.js?v=11.6.0';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=11.5.1';
+} from './utils.js?v=11.6.0';
 
 import {
     showAlert,
@@ -25,19 +25,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=11.5.1';
+} from './ui-manager.js?v=11.6.0';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=11.5.1';
+} from './studyel-engine.js?v=11.6.0';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=11.5.1';
+} from './avatar-engine.js?v=11.6.0';
 
 import {
     loadQuestionPool,
@@ -54,21 +54,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.1';
+} from './quiz-adapter.js?v=11.6.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.5.1';
+} from './qr-share-core.js?v=11.6.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.1';
+} from './adventure-tutorial.js?v=11.6.0';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）
@@ -622,7 +622,7 @@ function ensureTycoonDomMounted() {
         <header class="adv-header ty-header">
             <button type="button" id="ty-btn-back" class="adv-icon-btn ty-back-btn">← 戻る</button>
             <div class="ty-header-center">
-                <span class="adv-header-title">🏠 スタディ・タイクーン</span>
+                <span class="adv-header-title">🏠 ルームクエスト</span>
                 <span id="ty-rebirth-chip" class="ty-rebirth-chip hidden">🪽転生0</span>
             </div>
             <button type="button" id="ty-btn-help" class="adv-icon-btn" aria-label="あそびかた">❓</button>

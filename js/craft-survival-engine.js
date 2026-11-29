@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=11.5.1';
+} from './state.js?v=11.6.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=11.5.1';
+} from './utils.js?v=11.6.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=11.5.1';
+} from './ui-manager.js?v=11.6.0';
 
 import {
     loadQuestionPool,
@@ -48,23 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.1';
+} from './quiz-adapter.js?v=11.6.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.5.1';
+} from './qr-share-core.js?v=11.6.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
-import { generateStudyelSvg } from './studyel-engine.js?v=11.5.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.6.0';
+import { generateStudyelSvg } from './studyel-engine.js?v=11.6.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.1';
+} from './adventure-tutorial.js?v=11.6.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -665,7 +665,7 @@ function ensureDomMounted() {
         el.innerHTML = `
             <div class="modal modal-w450 cs-modal-card">
                 <div class="modal-header-row-sm">
-                    <h3 class="m-0">🏕️ クラフト＆ナイト・サバイバル</h3>
+                    <h3 class="m-0">🏕️ クラフトクエスト</h3>
                     <div style="display:flex;gap:6px;align-items:center;">
                         <button type="button" id="cs-setup-guide-btn" class="adv-tut-trigger-pill" title="遊び方">🎓 あそびかた</button>
                         <button type="button" id="cs-setup-close-x" class="modal-close-icon">✕</button>
@@ -1137,6 +1137,9 @@ function openMainScreen(phase = 'day') {
         screen.classList.remove('hidden');
         applyPhaseTheme(phase, false, false);
     }
+    if (phase === 'day') {
+        clearFxCanvas();
+    }
     renderHeaderAndSubbar();
     renderBoardGrid();
     renderBottomControls();
@@ -1149,6 +1152,9 @@ function applyPhaseTheme(phase, isBloodMoon = false, isDarkness = false) {
     screen.classList.toggle('cs-phase-night', phase === 'night');
     screen.classList.toggle('cs-blood-moon', phase === 'night' && Boolean(isBloodMoon));
     screen.classList.toggle('cs-darkness', phase === 'night' && Boolean(isDarkness));
+    if (phase === 'day') {
+        clearFxCanvas();
+    }
 }
 
 function renderHeaderAndSubbar() {
@@ -2155,6 +2161,8 @@ async function startNightPhase() {
         currentQ: null,
         qLocked: false,
         rafId: null,
+        victoryTimerId: null,
+        nextQTimerId: null,
         lastTs: performance.now(),
         ended: false,
         dirtyBoard: false
@@ -2194,9 +2202,19 @@ async function startNightPhase() {
 }
 
 function stopNightLoop() {
-    if (nightState && nightState.rafId) {
-        cancelAnimationFrame(nightState.rafId);
-        nightState.rafId = null;
+    if (nightState) {
+        if (nightState.rafId) {
+            cancelAnimationFrame(nightState.rafId);
+            nightState.rafId = null;
+        }
+        if (nightState.victoryTimerId) {
+            clearTimeout(nightState.victoryTimerId);
+            nightState.victoryTimerId = null;
+        }
+        if (nightState.nextQTimerId) {
+            clearTimeout(nightState.nextQTimerId);
+            nightState.nextQTimerId = null;
+        }
     }
     runtimeState.isGameActive = false;
     stopBGM();
@@ -2303,7 +2321,7 @@ function spawnNightEnemy(asBoss = false) {
 }
 
 function nightGameLoop(now) {
-    if (!nightState || !runState || nightState.ended) return;
+    if (!nightState || !runState || nightState.ended || runState.phase !== 'night') return;
 
     // デルタタイム制御（最大50msクランプでタブ復帰ワープを防止）
     const dt = Math.min(0.05, Math.max(0, (now - nightState.lastTs) / 1000));
@@ -2311,10 +2329,11 @@ function nightGameLoop(now) {
 
     if (!document.hidden && !nightState.isPaused) {
         updateNightSimulation(dt);
+        if (!nightState || nightState.ended || !runState || runState.phase !== 'night') return;
         drawNightCanvas();
     }
 
-    if (!nightState.ended) {
+    if (nightState && !nightState.ended && runState && runState.phase === 'night') {
         nightState.rafId = requestAnimationFrame(nightGameLoop);
     }
 }
@@ -2829,7 +2848,12 @@ function judgeNightAnswer(selectedText, clickedBtn) {
         if (nightState.answeredCorrect >= nightState.targetQuestions) {
             const activeBoss = nightState.enemies.find(e => e.isBoss && e.hp > 0);
             if (!activeBoss) {
-                setTimeout(() => completeNightVictory(), 500);
+                if (nightState.victoryTimerId) clearTimeout(nightState.victoryTimerId);
+                nightState.victoryTimerId = setTimeout(() => {
+                    if (!nightState || nightState.ended) return;
+                    nightState.victoryTimerId = null;
+                    completeNightVictory();
+                }, 500);
                 return;
             } else {
                 // ボス生存中なら「朝日の極光」で大ダメージを与えて決着を早める！
@@ -2837,7 +2861,12 @@ function judgeNightAnswer(selectedText, clickedBtn) {
                 applyDamageToEnemy(activeBoss, sunDmg, '#fde047', '🌅朝日');
                 showBoardToast(`🌅 朝日の光がボスを焼く！ -${sunDmg}ダメージ！`, 1800);
                 if (activeBoss.hp <= 0) {
-                    setTimeout(() => completeNightVictory(), 550);
+                    if (nightState.victoryTimerId) clearTimeout(nightState.victoryTimerId);
+                    nightState.victoryTimerId = setTimeout(() => {
+                        if (!nightState || nightState.ended) return;
+                        nightState.victoryTimerId = null;
+                        completeNightVictory();
+                    }, 550);
                     return;
                 }
             }
@@ -2852,8 +2881,10 @@ function judgeNightAnswer(selectedText, clickedBtn) {
 
     renderHeaderAndSubbar();
 
-    setTimeout(() => {
+    if (nightState.nextQTimerId) clearTimeout(nightState.nextQTimerId);
+    nightState.nextQTimerId = setTimeout(() => {
         if (!nightState || nightState.ended) return;
+        nightState.nextQTimerId = null;
         showNextNightQuestion();
     }, isCorrect ? 520 : 820);
 }
@@ -2917,12 +2948,15 @@ function clearFxCanvas() {
     const canvas = document.getElementById('cs-fx-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (ctx) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
 }
 
 function drawNightCanvas() {
     const canvas = document.getElementById('cs-fx-canvas');
-    if (!canvas || !nightState) return;
+    if (!canvas || !nightState || nightState.ended || !runState || runState.phase !== 'night') return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -3094,6 +3128,11 @@ function completeNightVictory() {
     if (!nightState || !runState || nightState.ended) return;
     nightState.ended = true;
     const summary = { ...nightState };
+    nightState.projectiles = [];
+    nightState.particles = [];
+    nightState.popups = [];
+    nightState.flareWaves = [];
+    nightState.enemies = [];
     stopNightLoop();
     clearFxCanvas();
     playSE('win');
@@ -3189,6 +3228,11 @@ function handleNightDefeat() {
     if (!nightState || !runState || nightState.ended) return;
     nightState.ended = true;
     const summary = { ...nightState };
+    nightState.projectiles = [];
+    nightState.particles = [];
+    nightState.popups = [];
+    nightState.flareWaves = [];
+    nightState.enemies = [];
     stopNightLoop();
     clearFxCanvas();
     playSE('lose');
@@ -3262,8 +3306,10 @@ function showResultModal(info) {
         `;
         document.getElementById('cs-res-next-day')?.addEventListener('click', () => {
             overlay.classList.add('hidden');
+            stopNightLoop();
             nightState = null;
             applyPhaseTheme('day', false, false);
+            clearFxCanvas();
             renderHeaderAndSubbar();
             renderBoardGrid();
             renderBottomControls();
@@ -3370,6 +3416,7 @@ function saveAndExitToTitle() {
 function exitMainScreenToTitle() {
     stopMiningTimer();
     stopNightLoop();
+    clearFxCanvas();
     document.getElementById('cs-craft-modal')?.classList.add('hidden');
     document.getElementById('cs-guard-modal')?.classList.add('hidden');
     document.getElementById('cs-quiz-overlay')?.classList.add('hidden');

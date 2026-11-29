@@ -17,19 +17,19 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=11.5.1">
-    <link rel="stylesheet" href="css/layout.css?v=11.5.1">
-    <link rel="stylesheet" href="css/components.css?v=11.5.1">
-    <link rel="stylesheet" href="css/quests.css?v=11.5.1">
-    <link rel="stylesheet" href="css/special-quest.css?v=11.5.1">
-    <link rel="stylesheet" href="css/studyel.css?v=11.5.1">
-    <link rel="stylesheet" href="css/adventure-common.css?v=11.5.1">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=11.5.1">
-    <link rel="stylesheet" href="css/paint.css?v=11.5.1">
-    <link rel="stylesheet" href="css/defense.css?v=11.5.1">
-    <link rel="stylesheet" href="css/tycoon.css?v=11.5.1">
-    <link rel="stylesheet" href="css/pocket.css?v=11.5.1">
-    <link rel="stylesheet" href="css/craft-survival.css?v=11.5.1">
+    <link rel="stylesheet" href="css/base.css?v=11.6.0">
+    <link rel="stylesheet" href="css/layout.css?v=11.6.0">
+    <link rel="stylesheet" href="css/components.css?v=11.6.0">
+    <link rel="stylesheet" href="css/quests.css?v=11.6.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=11.6.0">
+    <link rel="stylesheet" href="css/studyel.css?v=11.6.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=11.6.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=11.6.0">
+    <link rel="stylesheet" href="css/paint.css?v=11.6.0">
+    <link rel="stylesheet" href="css/defense.css?v=11.6.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=11.6.0">
+    <link rel="stylesheet" href="css/pocket.css?v=11.6.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=11.6.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -70,7 +70,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 11.5.1</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 11.6.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -178,23 +178,23 @@
 
         <div id="special-pane-adventure" class="sub-menu-grid hidden">
             <button class="rich-menu-btn" onclick="openPaintSetup();">
-                <div class="rich-btn-title">🎨 ペイント・テリトリー</div>
+                <div class="rich-btn-title">🎨 ペイントクエスト</div>
                 <div class="rich-btn-desc">60秒インク陣取り！ブキ切替＆SP大逆転！</div>
             </button>
             <button class="rich-menu-btn" onclick="openDefenseSetup();">
-                <div class="rich-btn-title">🏰 スタディ・ディフェンス</div>
+                <div class="rich-btn-title">🏰 キャッスルクエスト</div>
                 <div class="rich-btn-desc">最大6体を出撃！文房具軍団で敵の城を落とせ！</div>
             </button>
             <button class="rich-menu-btn" onclick="openTycoonBase();">
-                <div class="rich-btn-title rich-btn-flex-title">🏠 スタディ・タイクーン <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
+                <div class="rich-btn-title rich-btn-flex-title">🏠 ルームクエスト <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
                 <div class="rich-btn-desc">学習連動の秘密基地！推し配置＆転生インフレ！</div>
             </button>
             <button class="rich-menu-btn" onclick="openPocketSetup();">
-                <div class="rich-btn-title">🃏 スタディ・ポケット</div>
+                <div class="rich-btn-title">🃏 カードクエスト</div>
                 <div class="rich-btn-desc">じっくり考える3ポイント先取カードバトル！</div>
             </button>
             <button class="rich-menu-btn" onclick="openCraftSurvivalSetup();">
-                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフト＆ナイト <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
+                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフトクエスト <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
                 <div class="rich-btn-desc">昼に拠点クラフト、夜を生き抜け！目指せ99夜！</div>
             </button>
         </div>
@@ -1361,7 +1361,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 11.5.1（最新：チュートリアル小3向けやさしい表記化＆学年デフォルト未選択化）</h4>
+            <h4>Ver 11.6.0（最新：新規5モード改名・モーダル縦並び＆文字サイズ調整・夜明け残像修正）</h4>
+            <ul>
+                <li>✨ <b>新規5モードのわかりやすい新名称</b>: 小学4年生にも遊び方がひと目で伝わるカタカナ「○○クエスト」名へ統一しました（🎨 <b>ペイントクエスト</b>／🏰 <b>キャッスルクエスト</b>／🏠 <b>ルームクエスト</b>／🃏 <b>カードクエスト</b>／🏕️ <b>クラフトクエスト</b>）。セーブデータやQRコードはそのまま引き継がれます。</li>
+                <li>📐 <b>モーダルボタンの縦並び統一＆文字サイズ自動調整</b>: リザルト・セットアップ・QR共有などすべてのモーダル内ボタンを縦並びにして画面外はみ出しを解消し、ボタン幅に応じて文字サイズと折り返しを自動調整しました。</li>
+                <li>🌅 <b>クラフトクエスト夜明け残像の修正</b>: 夜から朝へ切り替わった際に夜の最後の攻撃エフェクトが盤面に残っていた不具合を修正しました。</li>
+            </ul>
+            <h4>Ver 11.5.1（チュートリアル小3向けやさしい表記化＆学年デフォルト未選択化）</h4>
             <ul>
                 <li>📝 <b>チュートリアル文言のやさしい表記化</b>: 新規5モードの全20図解スライド・画面ガイド・ヒントを、小学3年生でもスッと読める漢字＆ひらがな中心の表現に全面ブラッシュアップしました。</li>
                 <li>🎓 <b>学年セレクトのデフォルト未選択化</b>: 新規5モードの学年セレクトをデフォルト「選択してください」に統一し、学年を選び忘れて小3の問題が始まるのを防止しました。</li>
@@ -1718,7 +1724,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=11.5.1"></script>
+<script type="module" src="js/main.js?v=11.6.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

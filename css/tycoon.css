@@ -789,14 +789,17 @@
 }
 
 .ty-dock-ico {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     line-height: 1;
 }
 
 .ty-dock-lbl {
-    font-size: clamp(0.62rem, 2.3vw, 0.74rem);
-    line-height: 1.1;
-    white-space: nowrap;
+    font-size: clamp(0.56rem, 2.5vw, 0.72rem);
+    line-height: 1.15;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+    max-width: 100%;
 }
 
 .ty-dock-dot {
@@ -1536,14 +1539,19 @@
    11. フレンド基地＆記念スタンプ帳 (#ty-friend-modal)
    ------------------------------------------ */
 .ty-qr-btn-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .ty-qr-btn-row > button {
-    font-size: 0.84rem !important;
-    padding: 10px 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: clamp(0.76rem, 3.3vw, 0.9rem) !important;
+    padding: 10px 8px !important;
+    margin: 0 !important;
 }
 
 .ty-friend-empty {

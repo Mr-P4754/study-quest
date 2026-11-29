@@ -9,7 +9,7 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=11.5.1';
+} from './state.js?v=11.6.0';
 
 import {
     playSE,
@@ -18,7 +18,7 @@ import {
     toggleMute,
     getGradeMultiplier,
     parseSkillTypes
-} from './utils.js?v=11.5.1';
+} from './utils.js?v=11.6.0';
 
 import {
     closeAllCategoryModals,
@@ -26,9 +26,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.5.1';
+} from './ui-manager.js?v=11.6.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.6.0';
 
 import {
     loadQuestionPool,
@@ -51,21 +51,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=11.5.1';
+} from './quiz-adapter.js?v=11.6.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.5.1';
+} from './qr-share-core.js?v=11.6.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.1';
+} from './adventure-tutorial.js?v=11.6.0';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義
@@ -533,7 +533,7 @@ function ensureDomMounted() {
     setupOverlay.innerHTML = `
         <div class="modal modal-w450 pt-setup-modal">
             <div class="pt-setup-header">
-                <h2 class="pt-setup-title">🎨 ペイント・テリトリー</h2>
+                <h2 class="pt-setup-title">🎨 ペイントクエスト</h2>
                 <div class="pt-setup-header-actions">
                     <button type="button" id="pt-setup-help-btn" class="pt-help-pill">🎓 あそびかた</button>
                     <button type="button" id="pt-setup-close-x" class="modal-close-icon" aria-label="閉じる">✕</button>

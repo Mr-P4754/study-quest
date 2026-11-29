@@ -518,6 +518,10 @@
     border-radius: 10px;
 }
 
+.cs-screen.cs-phase-day .cs-fx-canvas {
+    visibility: hidden;
+}
+
 /* 盤面内ステータス通知バナー */
 .cs-board-toast {
     position: absolute;
@@ -526,13 +530,16 @@
     transform: translateX(-50%);
     z-index: 12;
     padding: 5px 12px;
-    border-radius: 999px;
+    border-radius: 14px;
     background: rgba(15, 23, 42, 0.92);
     border: 2px solid #facc15;
     color: #fef08a;
-    font-size: 0.78rem;
+    font-size: clamp(0.68rem, 2.8vw, 0.78rem);
     font-weight: 900;
-    white-space: nowrap;
+    max-width: 92%;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
     pointer-events: none;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     animation: csToastPop 0.25s ease-out;
@@ -557,36 +564,52 @@
 
 .cs-day-primary-row {
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: 8px;
 }
 
 .cs-day-primary-row > button {
-    min-height: 48px;
-    font-size: 0.88rem;
+    min-width: 0;
+    width: 100%;
+    height: auto;
+    min-height: 46px;
+    font-size: clamp(0.68rem, 3.0vw, 0.86rem);
     font-weight: 800;
+    line-height: 1.22;
     margin: 0;
     border-radius: 12px;
-    padding: 6px 10px;
+    padding: 6px 6px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
     gap: 4px;
+    box-sizing: border-box;
 }
 
 .cs-day-secondary-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 6px;
 }
 
 .cs-day-secondary-row > button {
-    min-height: 40px;
-    font-size: 0.78rem;
+    min-width: 0;
+    width: 100%;
+    height: auto;
+    min-height: 42px;
+    font-size: clamp(0.66rem, 2.8vw, 0.8rem);
     font-weight: 700;
+    line-height: 1.22;
     margin: 0;
     border-radius: 10px;
-    padding: 4px 8px;
+    padding: 5px 6px;
+    white-space: normal;
+    word-break: break-word;
+    text-align: center;
+    box-sizing: border-box;
 }
 
 .cs-day-hint {
@@ -769,28 +792,38 @@
     margin-top: 3px;
 }
 
+#adventure-modes-root .modal .cs-modal-card .cs-craft-action-btn,
+#adventure-modes-root .cs-modal-card .cs-craft-action-btn,
+#adventure-modes-root .modal .cs-craft-action-btn,
 .cs-modal-card .cs-craft-action-btn,
 .modal .cs-craft-action-btn {
     width: auto;
     min-width: 68px;
+    max-width: 100%;
     min-height: 44px;
     padding: 6px 10px;
-    font-size: 0.82rem;
+    font-size: clamp(0.72rem, 3.0vw, 0.84rem);
+    line-height: 1.2;
     margin: 0;
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    white-space: normal;
 }
 
+#adventure-modes-root .modal .cs-modal-card .adv-btn-row > .menu-btn,
+#adventure-modes-root .cs-modal-card .adv-btn-row > .menu-btn,
 .cs-modal-card .adv-btn-row > .menu-btn,
 .modal .cs-modal-card .adv-btn-row > .menu-btn {
-    width: auto;
-    flex: 1 1 0;
+    width: 100%;
+    flex: none;
     min-height: 44px;
-    padding: 8px 10px;
-    font-size: 0.88rem;
+    padding: 9px 12px;
+    font-size: clamp(0.76rem, 3.4vw, 0.94rem);
+    line-height: 1.28;
     margin: 0;
+    white-space: normal;
 }
 
 /* 既存設備の管理カード */
@@ -820,7 +853,9 @@
 .cs-inspect-actions > button {
     min-height: 44px;
     margin: 0;
-    font-size: 0.86rem;
+    font-size: clamp(0.74rem, 3.2vw, 0.88rem);
+    line-height: 1.25;
+    white-space: normal;
 }
 
 /* 2:1 資源こうかんグリッド */
@@ -845,18 +880,23 @@
     font-weight: 800;
 }
 
+#adventure-modes-root .modal .cs-trade-row > .menu-btn,
+#adventure-modes-root .cs-trade-row > button,
 .modal .cs-trade-row > .menu-btn,
 .cs-trade-row > button {
     width: auto;
     min-height: 40px;
     min-width: 78px;
+    max-width: 100%;
     margin: 0;
-    font-size: 0.82rem;
+    font-size: clamp(0.72rem, 3.0vw, 0.84rem);
+    line-height: 1.2;
     padding: 6px 10px;
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    white-space: normal;
 }
 
 /* 見張り台キャラ選択リスト */
