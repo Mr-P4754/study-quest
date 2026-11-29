@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=12.0.0';
+} from './state.js?v=12.0.1';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getDisplayName,
     getGradeMultiplier,
     toggleMute
-} from './utils.js?v=12.0.0';
+} from './utils.js?v=12.0.1';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +27,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.0.0';
+} from './ui-manager.js?v=12.0.1';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,23 +54,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=12.0.0';
+} from './quiz-adapter.js?v=12.0.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.0.0';
+} from './qr-share-core.js?v=12.0.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.0.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.0.1';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.0.0';
+} from './adventure-tutorial.js?v=12.0.1';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義

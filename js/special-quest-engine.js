@@ -5,12 +5,12 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.0.0';
-import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=12.0.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.0.0';
-import { cloudSync } from './api.js?v=12.0.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
-import { addFarmExp } from './farm-engine.js?v=12.0.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.0.1';
+import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=12.0.1';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.0.1';
+import { cloudSync } from './api.js?v=12.0.1';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
+import { addFarmExp } from './farm-engine.js?v=12.0.1';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義

@@ -8,7 +8,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=12.0.0';
+} from './state.js?v=12.0.1';
 
 import {
     getDisplayName,
@@ -18,10 +18,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.0.0';
+} from './utils.js?v=12.0.1';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.0.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.0';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.0.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -589,6 +589,9 @@ export function openCategory(categoryId) {
         switchSpecialTab(runtimeState.specialActiveTab || 'classic');
     }
     document.getElementById('cat-' + categoryId + '-overlay')?.classList.remove('hidden');
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.syncModalGuides === 'function') {
+        window.OnboardingEngine.syncModalGuides();
+    }
 }
 
 export function closeCategory(categoryId) {

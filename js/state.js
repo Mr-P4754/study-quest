@@ -944,6 +944,12 @@ export function loadSaveData() {
     } catch(e) {
         gameState.xp = 0;
     }
+    // キャラクター所持データ・ショップ強化レベルのロード（装備・ファーム検証より先に復元）
+    const loadedCharaInv = safeParse('sq_inventory', {});
+    gameState.charaInventory = (loadedCharaInv && typeof loadedCharaInv === 'object' && !Array.isArray(loadedCharaInv)) ? loadedCharaInv : {};
+    const loadedItemLevels = safeParse('sq_items_v2', {});
+    gameState.itemLevels = (loadedItemLevels && typeof loadedItemLevels === 'object' && !Array.isArray(loadedItemLevels)) ? loadedItemLevels : {};
+
     // スロット解放数および装備パーティーのロードとマイグレーション
     const loadedSlots = parseInt(safeStorageGet('sq_unlocked_slots') || '1', 10);
     gameState.unlockedSlots = Math.min(3, Math.max(1, isNaN(loadedSlots) ? 1 : loadedSlots));
@@ -1165,16 +1171,15 @@ export function loadSaveData() {
     gameState.survivalCraft = normalizeSurvivalCraftState(safeParse('sq_survival_craft', backupForAdv?.survivalCraft || null));
     gameState.tutorialSeen = normalizeTutorialSeenState(safeParse('sq_tutorial_seen', backupForAdv?.tutorialSeen || null));
 
-    // オンボーディング進捗＆マイ学年のロード（既存プレイヤーは自動完了扱いで邪魔しない）
+    // オンボーディング進捗＆マイ学年のロード（プレイ実績のある既存ベテランは自動完了扱いで邪魔しない）
     const rawOnboarding = safeParse('sq_onboarding', backupForAdv?.onboarding || null);
     if (rawOnboarding && typeof rawOnboarding === 'object') {
         gameState.onboarding = normalizeOnboardingState(rawOnboarding);
     } else {
         const ownedCount = Object.keys(gameState.charaInventory || {}).length;
         const hasPlayed = (Number(gameState.stats?.totalPlay) || 0) > 0 || (Number(gameState.stats?.totalCorrect) || 0) > 0;
-        const hasPastLogin = Boolean(safeStorageGet('sq_last_login')) || (Number(gameState.stats?.loginDays) || 0) > 0;
-        const hasSubstantialXp = (Number(gameState.xp) || 0) >= 3000;
-        const isExistingVeteran = ownedCount >= 2 || hasPlayed || hasPastLogin || hasSubstantialXp;
+        const hasMultiDayLogin = (Number(gameState.stats?.loginDays) || 0) >= 2;
+        const isExistingVeteran = ownedCount >= 2 || hasPlayed || hasMultiDayLogin;
         if (isExistingVeteran) {
             gameState.onboarding = {
                 myGrade: '',

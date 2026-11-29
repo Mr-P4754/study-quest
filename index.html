@@ -17,20 +17,20 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.0.0">
-    <link rel="stylesheet" href="css/layout.css?v=12.0.0">
-    <link rel="stylesheet" href="css/components.css?v=12.0.0">
-    <link rel="stylesheet" href="css/quests.css?v=12.0.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.0.0">
-    <link rel="stylesheet" href="css/studyel.css?v=12.0.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.0.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.0.0">
-    <link rel="stylesheet" href="css/paint.css?v=12.0.0">
-    <link rel="stylesheet" href="css/defense.css?v=12.0.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.0.0">
-    <link rel="stylesheet" href="css/pocket.css?v=12.0.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.0.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.0.0">
+    <link rel="stylesheet" href="css/base.css?v=12.0.1">
+    <link rel="stylesheet" href="css/layout.css?v=12.0.1">
+    <link rel="stylesheet" href="css/components.css?v=12.0.1">
+    <link rel="stylesheet" href="css/quests.css?v=12.0.1">
+    <link rel="stylesheet" href="css/special-quest.css?v=12.0.1">
+    <link rel="stylesheet" href="css/studyel.css?v=12.0.1">
+    <link rel="stylesheet" href="css/adventure-common.css?v=12.0.1">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.0.1">
+    <link rel="stylesheet" href="css/paint.css?v=12.0.1">
+    <link rel="stylesheet" href="css/defense.css?v=12.0.1">
+    <link rel="stylesheet" href="css/tycoon.css?v=12.0.1">
+    <link rel="stylesheet" href="css/pocket.css?v=12.0.1">
+    <link rel="stylesheet" href="css/craft-survival.css?v=12.0.1">
+    <link rel="stylesheet" href="css/onboarding.css?v=12.0.1">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -71,7 +71,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.0.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 12.0.1</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -128,16 +128,16 @@
     <div class="modal modal-w450">
         <h2 class="text-red mt-0">▶ メインクエスト</h2>
         <div class="sub-menu-grid">
-            <button class="rich-menu-btn" onclick="openUnitSelection();">
-                <div class="rich-btn-title">▶ クエスト <span class="ob-tag ob-tag-rec">🌟 まずはここから</span></div>
+            <button id="cat-btn-normal" class="rich-menu-btn" onclick="openUnitSelection();">
+                <div class="rich-btn-title">▶ クエスト <span class="ob-tag-group"><span id="ob-cat-normal-start-tag" class="ob-tag ob-tag-start hidden">🌟 まずはここから</span><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span></div>
                 <div class="rich-btn-desc">基本の問題はここから！ボスを倒してXP獲得！</div>
             </button>
             <button class="rich-menu-btn" onclick="openRandomMenu();">
-                <div class="rich-btn-title">🎲 ランダム <span class="ob-tag ob-tag-mid">⚡ EXP1.5倍</span></div>
-                <div class="rich-btn-desc">全範囲から出題。なれたらおすすめ！</div>
+                <div class="rich-btn-title">🎲 ランダム <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span></div>
+                <div class="rich-btn-desc">全範囲からランダム出題！報酬EXP 1.5倍！</div>
             </button>
             <button class="rich-menu-btn" onclick="openTypingMenu();">
-                <div class="rich-btn-title">⌨️ タイピング <span id="ob-typing-pc-tag" class="ob-tag ob-tag-pc">🖥️ PC専用</span></div>
+                <div class="rich-btn-title">⌨️ タイピング <span class="ob-tag-group"><span id="ob-typing-pc-tag" class="ob-tag ob-tag-pc">🖥️ PC専用</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span></div>
                 <div id="ob-typing-pc-desc" class="rich-btn-desc">物理キーボード専用。タイピングでEXP獲得！</div>
             </button>
         </div>
@@ -156,46 +156,46 @@
 
         <div id="special-pane-classic" class="sub-menu-grid">
             <button class="rich-menu-btn" onclick="openTeamBattleSetup();">
-                <div class="rich-btn-title">⚔️ チームバトル <span class="ob-tag ob-tag-mid">🔥 中級〜</span></div>
+                <div class="rich-btn-title">⚔️ チームバトル <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ 2〜3分</span></span></div>
                 <div class="rich-btn-desc">3体パーティーで挑む属性相性バトル！</div>
             </button>
             <button class="rich-menu-btn" onclick="openRogueMenu();">
-                <div class="rich-btn-title">🧭 探索 <span class="ob-tag ob-tag-mid">🔥 中級〜</span></div>
+                <div class="rich-btn-title">🧭 探索 <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ じっくり</span></span></div>
                 <div class="rich-btn-desc">ローグライク形式で大量XPを獲得！</div>
             </button>
             <button class="rich-menu-btn" onclick="openSurvivalMenu();">
-                <div class="rich-btn-title">🔥 サバイバル <span class="ob-tag ob-tag-info">⏱ エンドレス</span></div>
+                <div class="rich-btn-title">🔥 サバイバル <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ エンドレス</span></span></div>
                 <div class="rich-btn-desc">体力尽きるまで特訓！装備キャラ直接成長！</div>
             </button>
             <button class="rich-menu-btn" onclick="openCalcMenu();">
-                <div class="rich-btn-title">🧮 計算クエスト <span class="ob-tag ob-tag-rec">👍 初心者◎</span></div>
+                <div class="rich-btn-title">🧮 計算クエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 3分</span></span></div>
                 <div class="rich-btn-desc">タイムアタックで強化ページ(📕📘)を獲得！</div>
             </button>
             <button class="rich-menu-btn" onclick="startRevengeMode();">
-                <div class="rich-btn-title">💀 リベンジ <span class="ob-tag ob-tag-info">📝 復習</span> <div id="revenge-badge" class="badge hidden">0</div></div>
-                <div class="rich-btn-desc">間違えた問題に再挑戦！</div>
+                <div class="rich-btn-title">💀 リベンジ <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span> <div id="revenge-badge" class="badge hidden">0</div></div>
+                <div class="rich-btn-desc">間違えた問題の復習＆再挑戦！</div>
             </button>
         </div>
 
         <div id="special-pane-adventure" class="sub-menu-grid hidden">
             <button class="rich-menu-btn" onclick="openPaintSetup();">
-                <div class="rich-btn-title">🎨 ペイントクエスト <span class="ob-tag ob-tag-rec">⏱1分 / 初心者◎</span></div>
+                <div class="rich-btn-title">🎨 ペイントクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 1分</span></span></div>
                 <div class="rich-btn-desc">60秒インク陣取り！ブキ切替＆SP大逆転！</div>
             </button>
             <button class="rich-menu-btn" onclick="openDefenseSetup();">
-                <div class="rich-btn-title">🏰 キャッスルクエスト <span class="ob-tag ob-tag-rec">👍 初心者◎</span></div>
+                <div class="rich-btn-title">🏰 キャッスルクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 2〜3分</span></span></div>
                 <div class="rich-btn-desc">最大6体を出撃！文房具軍団で敵の城を落とせ！</div>
             </button>
             <button class="rich-menu-btn" onclick="openTycoonBase();">
-                <div class="rich-btn-title rich-btn-flex-title">🏠 ルームクエスト <span class="ob-tag ob-tag-rec">👍 初心者◎</span> <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
+                <div class="rich-btn-title rich-btn-flex-title">🏠 ルームクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ コツコツ</span></span> <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
                 <div class="rich-btn-desc">学習連動の秘密基地！推し配置＆転生インフレ！</div>
             </button>
             <button class="rich-menu-btn" onclick="openPocketSetup();">
-                <div class="rich-btn-title">🃏 カードクエスト <span class="ob-tag ob-tag-info">👍 じっくり</span></div>
+                <div class="rich-btn-title">🃏 カードクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ じっくり</span></span></div>
                 <div class="rich-btn-desc">じっくり考える3ポイント先取カードバトル！</div>
             </button>
             <button class="rich-menu-btn" onclick="openCraftSurvivalSetup();">
-                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフトクエスト <span class="ob-tag ob-tag-mid">🔥 中級〜</span> <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
+                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフトクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ じっくり</span></span> <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
                 <div class="rich-btn-desc">昼に拠点クラフト、夜を生き抜け！目指せ99夜！</div>
             </button>
         </div>
@@ -208,25 +208,26 @@
 <div id="cat-gacha-overlay" class="overlay overlay-z220 hidden">
     <div class="modal modal-w450">
         <h2 class="text-orange mt-0">💎 ガチャ・合成・図鑑</h2>
+        <div id="ob-cat-gacha-guide" class="ob-inline-guide hidden"></div>
         <div class="sub-menu-grid">
-            <button class="rich-menu-btn" onclick="openGachaMenu();">
-                <div class="rich-btn-title">💎 ガチャ <span id="ob-cat-gacha-tag" class="ob-tag ob-tag-info">✨ キャラ召喚</span></div>
-                <div class="rich-btn-desc">XPを消費して新たなキャラを召喚！</div>
+            <button id="cat-btn-gacha" class="rich-menu-btn" onclick="openGachaMenu();">
+                <div class="rich-btn-title">💎 ガチャ <span id="ob-cat-gacha-tag" class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
+                <div class="rich-btn-desc">XPを消費して新たなキャラ・持ち物を召喚！</div>
             </button>
-            <button class="rich-menu-btn" onclick="openZukanMenu();">
-                <div class="rich-btn-title">📖 キャラ図鑑 <span id="ob-cat-zukan-tag" class="ob-tag ob-tag-info">👑 装備・強化</span></div>
+            <button id="cat-btn-zukan" class="rich-menu-btn" onclick="openZukanMenu();">
+                <div class="rich-btn-title">📖 キャラ図鑑 <span id="ob-cat-zukan-tag" class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
                 <div class="rich-btn-desc">獲得キャラの一覧・詳細・装備・強化！</div>
             </button>
-            <button class="rich-menu-btn" onclick="openFarmMenu();">
-                <div class="rich-btn-title">🏡 キャラファーム <span id="ob-cat-farm-tag" class="ob-tag ob-tag-rec">💡 自動育成</span></div>
+            <button id="cat-btn-farm" class="rich-menu-btn" onclick="openFarmMenu();">
+                <div class="rich-btn-title">🏡 キャラファーム <span id="ob-cat-farm-tag" class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
                 <div class="rich-btn-desc">預けるだけでクイズ正解から自動レベルUP！</div>
             </button>
             <button class="rich-menu-btn" onclick="openShop();">
-                <div class="rich-btn-title">🛒 ショップ <span class="ob-tag ob-tag-info">⚡ 永続強化</span></div>
+                <div class="rich-btn-title">🛒 ショップ <span class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
                 <div class="rich-btn-desc">育成アイテムや限定アバターパーツを購入！</div>
             </button>
             <button class="rich-menu-btn" onclick="openMixerMenu();">
-                <div class="rich-btn-title">🧪 ミキサー合成 <span class="ob-tag ob-tag-mid">🔥 中級〜</span></div>
+                <div class="rich-btn-title">🧪 ミキサー合成 <span class="ob-tag ob-tag-mid">🔥 中級者向け</span></div>
                 <div class="rich-btn-desc">ダブり同レア10体合成で上位レアキャラ生成！</div>
             </button>
         </div>
@@ -770,6 +771,7 @@
             </div>
             <button class="nav-pill-btn btn-zukan-link" onclick="openZukanMenu()">📖 図鑑へ ➔</button>
         </div>
+        <div id="ob-gacha-guide" class="ob-inline-guide hidden"></div>
         <div class="gacha-panel">
             <div class="modal-header-row-sm mb-10">
                 <span class="font-bold text-dark">所持XP: <span id="gacha-menu-xp" class="text-orange">0</span></span>
@@ -820,6 +822,7 @@
             </div>
             <button class="nav-pill-btn btn-gacha-link" onclick="openGachaMenu()">💎 ガチャへ ➔</button>
         </div>
+        <div id="ob-zukan-guide" class="ob-inline-guide hidden"></div>
 
         <!-- 図鑑表示切り替えタブ -->
         <div class="zukan-tab-group">
@@ -910,6 +913,7 @@
             </div>
             <button class="modal-close-icon" onclick="closeFarmMenu()">✕</button>
         </div>
+        <div id="ob-farm-guide" class="ob-inline-guide hidden"></div>
 
         <!-- ステータスバー（解放枠・預け数・通算お世話回数） -->
         <div id="farm-status-info" class="farm-status-bar"></div>
@@ -1433,7 +1437,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.0.0（最新：初見オンボーディング全面刷新・マイ学年＆はじめての3ステップ・ソフト誘導・次の一手・3行ビジュアルガイド）</h4>
+            <h4>Ver 12.0.1（最新：オンボーディング細部ポリッシュ・階層横断アクション誘導・2軸ラベル統一）</h4>
+            <ul>
+                <li>✨ <b>「はじめての3ステップ」初回自動提示の自然化</b>: 未プレイかつ初期キャラ1体のデータ初期状態ユーザーにも3ステップを自動提示するよう判定を精緻化し、マイ学年モーダルやログインボーナス閉鎖後の重ならないタイミングでふわっと登場するようにしました。一時的に閉じた際もタイトル画面の極小チップから1タップで再表示できます。</li>
+                <li>🎯 <b>「つぎはここ！」の下層画面まで途切れない具体誘導</b>: ホーム画面のバッジを所持XPに応じて「💎 ガチャを引こう！」「🏡 預ける／装備しよう！」と具体化し、カテゴリー内・ガチャ画面・キャラファーム・キャラ図鑑／詳細画面まで「次に押すボタン」を1行ガイド＆光るハイライトで連動させました。</li>
+                <li>🏷️ <b>2軸ラベル表現の完全統一</b>: 全13モード＋育成メニューのラベルを<b>①対象レベル軸</b>（<code>🌱 初心者向け</code>／<code>🔥 中級者向け</code>／<code>🖥️ PC専用</code>）と<b>②時間感覚軸</b>（<code>⏱ 1分</code>／<code>⏱ 1〜2分</code>／<code>⏱ 2〜3分</code>／<code>⏱ 3分</code>／<code>⏱ じっくり</code>／<code>⏱ コツコツ</code>／<code>⏱ エンドレス</code>）に揃え、一覧でひと目で比較できるようにしました。</li>
+            </ul>
+            <h4>Ver 12.0.0（初見オンボーディング全面刷新・マイ学年＆はじめての3ステップ・ソフト誘導・次の一手・3行ビジュアルガイド）</h4>
             <ul>
                 <li>🚀 <b>初回「マイ学年」1タップ登録＆「はじめての3ステップ」ガイド</b>: 新規プレイヤー向けに、学習→ガチャ→装備/育成の基本ループを体験できる3ステップガイド（Step 1: +20,000 XP／Step 2: +30,000 XP＋📕赤のページ×2／Step 3: +40,000 XP＝合計 <b>+90,000 XP</b>）を新設！3ステップ達成後に初回ログインボーナス（<b>+30,000 EXP</b>）が解禁されます。登録したマイ学年は全モードに自動反映され、「データ管理」からいつでも変更できます。</li>
                 <li>🌟 <b>案A（ソフト誘導）推奨バッジ＆ハイライト</b>: 全モードを最初から自由に遊べるまま、「🌟 まずはここから」「👍 おすすめ」「🔥 中級者向け」「🖥️ PC専用」などのひと目バッジと、進行ステップ連動の強調ハイライトを追加しました。</li>
@@ -1808,7 +1818,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.0.0"></script>
+<script type="module" src="js/main.js?v=12.0.1"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

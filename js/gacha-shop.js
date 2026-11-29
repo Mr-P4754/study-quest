@@ -24,7 +24,7 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from './state.js?v=12.0.0';
+} from './state.js?v=12.0.1';
 
 import {
     getDisplayName,
@@ -34,7 +34,7 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=12.0.0';
+} from './utils.js?v=12.0.1';
 
 import {
     showAlert,
@@ -43,13 +43,13 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from './ui-manager.js?v=12.0.0';
+} from './ui-manager.js?v=12.0.1';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from './avatar-engine.js?v=12.0.0';
+} from './avatar-engine.js?v=12.0.1';
 
 let selectedMaterials = {};
 let viewingCharaId = null;
@@ -85,6 +85,9 @@ export function openGachaMenu() {
     document.getElementById('zukan-overlay')?.classList.add('hidden');
     document.getElementById('mixer-overlay')?.classList.add('hidden');
     updateAllXpDisplays();
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.syncModalGuides === 'function') {
+        window.OnboardingEngine.syncModalGuides();
+    }
 }
 
 /** ガチャ専用メニューを閉じる */
@@ -102,6 +105,9 @@ export function openZukanMenu() {
     document.getElementById('mixer-overlay')?.classList.add('hidden');
     switchZukanTab('chara');
     updateAllXpDisplays();
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.syncModalGuides === 'function') {
+        window.OnboardingEngine.syncModalGuides();
+    }
 }
 
 /** 図鑑専用メニューを閉じる */
@@ -905,6 +911,9 @@ export function openCharaDetail(id) {
     const cdImg = document.getElementById('cd-img');
     if (cdImg) applySafeImgSrc(cdImg, c.imageUrl, 'full');
     document.getElementById('chara-detail-overlay')?.classList.remove('hidden'); 
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.syncModalGuides === 'function') {
+        window.OnboardingEngine.syncModalGuides();
+    }
     
     const evoContainer = document.getElementById('evo-container'); 
     if(evoContainer) {
@@ -1940,6 +1949,9 @@ export function checkLoginBonus() {
 
 export function closeLoginBonus() { 
     document.getElementById('login-bonus-overlay')?.classList.add('hidden'); 
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.onLoginBonusClosed === 'function') {
+        window.OnboardingEngine.onLoginBonusClosed();
+    }
 }
 
 export function checkMissionDate() { 

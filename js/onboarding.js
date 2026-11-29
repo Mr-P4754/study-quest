@@ -16,9 +16,9 @@ import {
     saveGame,
     getDefaultOnboardingState,
     normalizeOnboardingState
-} from './state.js?v=12.0.0';
+} from './state.js?v=12.0.1';
 
-import { playSE, isGradeMatch } from './utils.js?v=12.0.0';
+import { playSE, isGradeMatch } from './utils.js?v=12.0.1';
 
 const ELEMENTARY_GRADES = ['小1', '小2', '小3', '小4', '小5', '小6'];
 const UPPER_GRADES = ['中1', '中2', '中3', '高1', '高2', '高3'];
@@ -61,10 +61,12 @@ let _domMounted = false;
 let _pendingCelebrationKey = null;
 
 function ensureOnboardingState() {
+    const normalized = normalizeOnboardingState(gameState.onboarding);
     if (!gameState.onboarding || typeof gameState.onboarding !== 'object') {
-        gameState.onboarding = getDefaultOnboardingState();
+        gameState.onboarding = normalized;
+    } else {
+        Object.assign(gameState.onboarding, normalized);
     }
-    gameState.onboarding = normalizeOnboardingState(gameState.onboarding);
     return gameState.onboarding;
 }
 
@@ -117,14 +119,27 @@ function mountOnboardingDom() {
     if (_domMounted) return;
     _domMounted = true;
 
-    // 1. タイトル画面の「はじめての3ステップ」カード（6ボタン構成の上部に配置）
+    // 1. タイトル画面の「はじめての3ステップ」カード＆一時閉鎖時の極小再表示チップ（6ボタン構成の上部に配置）
     const titleScreen = document.getElementById('title-screen');
     const menuContainer = titleScreen?.querySelector('.title-menu-container');
-    if (titleScreen && menuContainer && !document.getElementById('onboarding-title-card')) {
-        const card = document.createElement('div');
-        card.id = 'onboarding-title-card';
-        card.className = 'ob-title-card hidden';
-        titleScreen.insertBefore(card, menuContainer);
+    if (titleScreen && menuContainer) {
+        if (!document.getElementById('onboarding-title-card')) {
+            const card = document.createElement('div');
+            card.id = 'onboarding-title-card';
+            card.className = 'ob-title-card hidden';
+            titleScreen.insertBefore(card, menuContainer);
+        }
+        if (!document.getElementById('onboarding-reopen-chip')) {
+            const chip = document.createElement('button');
+            chip.id = 'onboarding-reopen-chip';
+            chip.type = 'button';
+            chip.className = 'ob-reopen-chip hidden';
+            chip.addEventListener('click', () => {
+                playSE('select');
+                reopenOnboardingCard();
+            });
+            titleScreen.insertBefore(chip, menuContainer);
+        }
     }
 
     // 2. 初回＆いつでも変更できる「マイ学年」選択モーダル (#ob-grade-overlay)
@@ -196,11 +211,42 @@ function mountOnboardingDom() {
     }
 }
 
+export function triggerCardEntrance() {
+    const ob = ensureOnboardingState();
+    if (ob.completed || ob.dismissed) return;
+    const card = document.getElementById('onboarding-title-card');
+    if (!card || card.classList.contains('hidden')) return;
+    card.classList.remove('ob-card-entrance');
+    // リフローさせて毎回自然にスライドイン
+    void card.offsetWidth;
+    card.classList.add('ob-card-entrance');
+    const titleScreen = document.getElementById('title-screen');
+    if (titleScreen && !titleScreen.classList.contains('hidden')) {
+        try {
+            titleScreen.scrollTop = 0;
+        } catch (e) {}
+    }
+}
+
+export function onLoginBonusClosed() {
+    const ob = ensureOnboardingState();
+    if (!ob.completed) {
+        updateOnboardingUI();
+        triggerCardEntrance();
+    }
+}
+
 export function openMyGradeModal(isFirstBoot = false) {
     mountOnboardingDom();
     const ob = ensureOnboardingState();
     const overlay = document.getElementById('ob-grade-overlay');
     if (!overlay) return;
+
+    // 初回起動時、万一ログインボーナスや他モーダルが先に開いている場合は重ねない
+    if (isFirstBoot) {
+        const loginVisible = !document.getElementById('login-bonus-overlay')?.classList.contains('hidden');
+        if (loginVisible) return;
+    }
 
     overlay.dataset.mode = isFirstBoot ? 'first' : 'edit';
     const title = document.getElementById('ob-grade-title');
@@ -229,6 +275,7 @@ export function openMyGradeModal(isFirstBoot = false) {
 
 export function closeMyGradeModal(markPrompted = true) {
     const overlay = document.getElementById('ob-grade-overlay');
+    const wasFirst = overlay?.dataset.mode === 'first';
     if (overlay) overlay.classList.add('hidden');
     if (markPrompted) {
         const ob = ensureOnboardingState();
@@ -236,6 +283,10 @@ export function closeMyGradeModal(markPrompted = true) {
             ob.gradePrompted = true;
             saveGame();
         }
+    }
+    if (wasFirst) {
+        updateOnboardingUI();
+        triggerCardEntrance();
     }
 }
 
@@ -310,7 +361,8 @@ export function updateOnboardingUI() {
             });
             document.getElementById('ob-card-dismiss-btn')?.addEventListener('click', () => {
                 playSE('select');
-                ob.dismissed = true;
+                const cur = ensureOnboardingState();
+                cur.dismissed = true;
                 saveGame();
                 updateOnboardingUI();
             });
@@ -327,11 +379,23 @@ export function updateOnboardingUI() {
         }
     }
 
-    // 2. タイトル画面6ボタンのステップ連動ソフト誘導（案A）
+    // 1b. 一時閉鎖時の極小再表示チップ
+    const reopenChip = document.getElementById('onboarding-reopen-chip');
+    if (reopenChip) {
+        if (!ob.completed && ob.dismissed) {
+            reopenChip.textContent = `🚀 はじめての3ステップを再表示（のこり ${3 - doneCount} ステップ）`;
+            reopenChip.classList.remove('hidden');
+        } else {
+            reopenChip.classList.add('hidden');
+        }
+    }
+
+    // 2. タイトル画面6ボタンのステップ連動ソフト誘導（案A・具体的な次の小アクション表記）
     const mainBtn = document.getElementById('title-btn-main');
     const gachaBtn = document.getElementById('title-btn-gacha');
     const mainBadge = document.getElementById('ob-title-main-badge');
     const gachaBadge = document.getElementById('ob-title-gacha-badge');
+    const currentXp = Number(gameState.xp) || 0;
 
     if (mainBtn) mainBtn.classList.toggle('ob-target-glow', !ob.completed && focusStep === 'play1');
     if (gachaBtn) gachaBtn.classList.toggle('ob-target-glow', !ob.completed && (focusStep === 'gacha1' || focusStep === 'nurture1'));
@@ -339,54 +403,28 @@ export function updateOnboardingUI() {
     if (mainBadge) {
         if (!ob.completed && focusStep === 'play1') {
             mainBadge.textContent = '🌟 まずはここから';
-            mainBadge.classList.remove('hidden');
+            mainBadge.className = 'ob-tag ob-tag-start';
         } else {
-            mainBadge.classList.add('hidden');
+            mainBadge.className = 'ob-tag ob-tag-start hidden';
         }
     }
     if (gachaBadge) {
         if (!ob.completed && focusStep === 'gacha1') {
-            gachaBadge.textContent = '🌟 つぎはここ！';
-            gachaBadge.classList.remove('hidden');
+            gachaBadge.textContent = currentXp >= 3000 ? '💎 ガチャを引こう！' : '🌟 つぎはここ！';
+            gachaBadge.className = 'ob-tag ob-tag-start';
         } else if (!ob.completed && focusStep === 'nurture1') {
-            gachaBadge.textContent = '🌟 あと1歩！';
-            gachaBadge.classList.remove('hidden');
+            gachaBadge.textContent = '🏡 預ける／装備しよう！';
+            gachaBadge.className = 'ob-tag ob-tag-start';
+        } else if (!ob.completed && focusStep === 'play1' && currentXp >= 3000) {
+            gachaBadge.textContent = '💎 ガチャOK';
+            gachaBadge.className = 'ob-tag ob-tag-info';
         } else {
-            gachaBadge.classList.add('hidden');
+            gachaBadge.className = 'ob-tag ob-tag-start hidden';
         }
     }
 
-    // 3. ガチャ・図鑑・ファームカテゴリ内の動的ステップバッジ
-    const catGachaTag = document.getElementById('ob-cat-gacha-tag');
-    const catZukanTag = document.getElementById('ob-cat-zukan-tag');
-    const catFarmTag = document.getElementById('ob-cat-farm-tag');
-    if (catGachaTag) {
-        if (!ob.completed && focusStep === 'gacha1') {
-            catGachaTag.textContent = '🌟 Step 2!';
-            catGachaTag.className = 'ob-tag ob-tag-start';
-        } else {
-            catGachaTag.textContent = '✨ キャラ召喚';
-            catGachaTag.className = 'ob-tag ob-tag-info';
-        }
-    }
-    if (catZukanTag) {
-        if (!ob.completed && focusStep === 'nurture1') {
-            catZukanTag.textContent = '🌟 Step 3!';
-            catZukanTag.className = 'ob-tag ob-tag-start';
-        } else {
-            catZukanTag.textContent = '👑 装備・強化';
-            catZukanTag.className = 'ob-tag ob-tag-info';
-        }
-    }
-    if (catFarmTag) {
-        if (!ob.completed && focusStep === 'nurture1') {
-            catFarmTag.textContent = '🌟 Step 3!';
-            catFarmTag.className = 'ob-tag ob-tag-start';
-        } else {
-            catFarmTag.textContent = '💡 自動育成';
-            catFarmTag.className = 'ob-tag ob-tag-rec';
-        }
-    }
+    // 3. 下層モーダル（カテゴリー・ガチャ・ファーム・図鑑・詳細）の具体誘導を同期
+    syncModalGuides();
 
     // 4. データ管理モーダルのマイ学年表示
     const syncGradeDesc = document.getElementById('sync-mygrade-desc');
@@ -403,6 +441,139 @@ export function updateOnboardingUI() {
     }
 
     updateTypingDeviceHint();
+}
+
+/**
+ * ホームの先の各モーダル（カテゴリー・ガチャ・ファーム・図鑑・キャラ詳細）でも
+ * 「今押すべき次の小さなアクション」がひと目で目に入るように同期する
+ */
+export function syncModalGuides() {
+    const ob = ensureOnboardingState();
+    const focusStep = getCurrentFocusStep(ob);
+    const currentXp = Number(gameState.xp) || 0;
+    const isStep1 = !ob.completed && focusStep === 'play1';
+    const isStep2 = !ob.completed && focusStep === 'gacha1';
+    const isStep3 = !ob.completed && focusStep === 'nurture1';
+
+    // A. メインクエストカテゴリー (#cat-main-overlay)
+    const catNormalBtn = document.getElementById('cat-btn-normal');
+    const catNormalStartTag = document.getElementById('ob-cat-normal-start-tag');
+    if (catNormalBtn) catNormalBtn.classList.toggle('ob-target-glow', isStep1);
+    if (catNormalStartTag) catNormalStartTag.classList.toggle('hidden', !isStep1);
+
+    // B. ガチャ・合成・図鑑カテゴリー (#cat-gacha-overlay)
+    const catGachaGuide = document.getElementById('ob-cat-gacha-guide');
+    const catGachaBtn = document.getElementById('cat-btn-gacha');
+    const catZukanBtn = document.getElementById('cat-btn-zukan');
+    const catFarmBtn = document.getElementById('cat-btn-farm');
+    const catGachaTag = document.getElementById('ob-cat-gacha-tag');
+    const catZukanTag = document.getElementById('ob-cat-zukan-tag');
+    const catFarmTag = document.getElementById('ob-cat-farm-tag');
+
+    if (catGachaGuide) {
+        if (isStep2) {
+            catGachaGuide.innerHTML = currentXp >= 3000
+                ? '✨ <b>Step 2</b>：下の光っている<b>「💎 ガチャ」</b>でなかまを1体ゲットしよう！（達成で <b>+30,000 XP ＆ 📕×2</b>）'
+                : `💡 <b>Step 2</b>：あと <b>${(3000 - currentXp).toLocaleString()} XP</b> でガチャが引けるよ！まずはクエストを1回遊ぼう！`;
+            catGachaGuide.classList.remove('hidden');
+        } else if (isStep3) {
+            catGachaGuide.innerHTML = '✨ <b>Step 3</b>：<b>「🏡 キャラファーム」</b>に預けるか、<b>「📖 キャラ図鑑」</b>で装備しよう！（達成で <b>+40,000 XP</b>）';
+            catGachaGuide.classList.remove('hidden');
+        } else {
+            catGachaGuide.classList.add('hidden');
+        }
+    }
+
+    if (catGachaBtn) catGachaBtn.classList.toggle('ob-target-glow', isStep2 && currentXp >= 3000);
+    if (catZukanBtn) catZukanBtn.classList.toggle('ob-target-glow', isStep3);
+    if (catFarmBtn) catFarmBtn.classList.toggle('ob-target-glow', isStep3);
+
+    if (catGachaTag) {
+        if (isStep2) {
+            catGachaTag.textContent = currentXp >= 3000 ? '🌟 Step 2! ガチャを引く' : '🌟 Step 2!';
+            catGachaTag.className = 'ob-tag ob-tag-start';
+        } else {
+            catGachaTag.textContent = '🌱 初心者向け';
+            catGachaTag.className = 'ob-tag ob-tag-easy';
+        }
+    }
+    if (catZukanTag) {
+        if (isStep3) {
+            catZukanTag.textContent = '🌟 Step 3! 装備・強化';
+            catZukanTag.className = 'ob-tag ob-tag-start';
+        } else {
+            catZukanTag.textContent = '🌱 初心者向け';
+            catZukanTag.className = 'ob-tag ob-tag-easy';
+        }
+    }
+    if (catFarmTag) {
+        if (isStep3) {
+            catFarmTag.textContent = '🌟 Step 3! 預けて育てる';
+            catFarmTag.className = 'ob-tag ob-tag-start';
+        } else {
+            catFarmTag.textContent = '🌱 初心者向け';
+            catFarmTag.className = 'ob-tag ob-tag-easy';
+        }
+    }
+
+    // C. ガチャモーダル (#gacha-menu-overlay)
+    const gachaGuide = document.getElementById('ob-gacha-guide');
+    const singleBtn = document.querySelector('#gacha-menu-overlay .gacha-btn-single');
+    const tenBtn = document.querySelector('#gacha-menu-overlay .gacha-btn-ten');
+    const needGachaStep = !ob.completed && !ob.steps.gacha1;
+    if (gachaGuide) {
+        if (needGachaStep) {
+            if (currentXp >= 30000) {
+                gachaGuide.innerHTML = '✨ <b>Step 2</b>：下の光っている<b>「通常 1回」</b>または<b>「通常 10連」</b>を引こう！（達成で <b>+30,000 XP ＆ 📕×2</b>）';
+            } else if (currentXp >= 3000) {
+                gachaGuide.innerHTML = '✨ <b>Step 2</b>：下の光っている<b>「💎 3,000 XP 通常 1回」</b>を引いてなかまをゲットしよう！（達成で <b>+30,000 XP ＆ 📕×2</b>）';
+            } else {
+                gachaGuide.innerHTML = `💡 あと <b>${(3000 - currentXp).toLocaleString()} XP</b> でガチャが引けます！クエストを1回遊んでXPを貯めよう！`;
+            }
+            gachaGuide.classList.remove('hidden');
+        } else {
+            gachaGuide.classList.add('hidden');
+        }
+    }
+    if (singleBtn) singleBtn.classList.toggle('ob-target-glow', needGachaStep && currentXp >= 3000);
+    if (tenBtn) tenBtn.classList.toggle('ob-target-glow', needGachaStep && currentXp >= 30000);
+
+    // D. キャラファームモーダル (#farm-overlay)
+    const farmGuide = document.getElementById('ob-farm-guide');
+    const needNurtureStep = !ob.completed && !ob.steps.nurture1;
+    const farmSlots = Array.isArray(gameState.farm?.slots) ? gameState.farm.slots : [];
+    const hasAnyFarmed = farmSlots.some(s => s && s.charId);
+    const ownedCount = Object.keys(gameState.charaInventory || {}).length;
+    if (farmGuide) {
+        if (needNurtureStep) {
+            farmGuide.innerHTML = '✨ <b>Step 3</b>：下の光っている<b>「➕ キャラを預ける」</b>から1体預けると <b>+40,000 XP</b> ＆ ログインボーナス解禁！';
+            farmGuide.classList.remove('hidden');
+        } else if (!hasAnyFarmed && ownedCount >= 2) {
+            farmGuide.innerHTML = '💡 <b>おすすめ</b>：キャラを預けておくと、クイズ1問正解ごとに自動でEXPが入ります！';
+            farmGuide.classList.remove('hidden');
+        } else {
+            farmGuide.classList.add('hidden');
+        }
+    }
+    const assignBtns = document.querySelectorAll('#farm-slots-grid .farm-assign-btn');
+    assignBtns.forEach((btn, idx) => {
+        btn.classList.toggle('ob-target-glow', needNurtureStep && idx === 0);
+    });
+
+    // E. 図鑑モーダル (#zukan-overlay) ＆ キャラ詳細 (#chara-detail-overlay)
+    const zukanGuide = document.getElementById('ob-zukan-guide');
+    if (zukanGuide) {
+        if (needNurtureStep) {
+            zukanGuide.innerHTML = '✨ <b>Step 3</b>：下のキャラをタップして<b>「🛡️ メイン / 🗡️ サブ」</b>に装備してみよう！（達成で <b>+40,000 XP</b>）';
+            zukanGuide.classList.remove('hidden');
+        } else {
+            zukanGuide.classList.add('hidden');
+        }
+    }
+    const equipSlotBtns = document.querySelector('#chara-detail-overlay .equip-slot-buttons');
+    if (equipSlotBtns) {
+        equipSlotBtns.classList.toggle('ob-target-glow', needNurtureStep);
+    }
 }
 
 function closeActiveSubModalsForJump() {
@@ -456,6 +627,7 @@ export function reopenOnboardingCard() {
         window.closeCategory('guide');
     }
     updateOnboardingUI();
+    triggerCardEntrance();
 }
 
 /**
@@ -801,6 +973,8 @@ export function initOnboarding() {
     const ob = ensureOnboardingState();
     if (!ob.completed && !ob.gradePrompted && !hasShareParam) {
         openMyGradeModal(true);
+    } else if (!ob.completed && !ob.dismissed && !hasShareParam) {
+        triggerCardEntrance();
     }
 }
 
@@ -813,6 +987,9 @@ export const OnboardingEngine = {
     openMyGradeModal,
     closeMyGradeModal,
     updateUI: updateOnboardingUI,
+    syncModalGuides,
+    onLoginBonusClosed,
+    triggerCardEntrance,
     notifyAction: notifyOnboardingAction,
     flushPendingCelebration,
     renderResultNextActions,

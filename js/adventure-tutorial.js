@@ -5,9 +5,9 @@
 // Layer 2: 実画面スポットライト・コーチツアー（各モード4ステップ）
 // ==========================================
 
-import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=12.0.0';
-import { playSE } from './utils.js?v=12.0.0';
-import { GuideModule } from './ui-manager.js?v=12.0.0';
+import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=12.0.1';
+import { playSE } from './utils.js?v=12.0.1';
+import { GuideModule } from './ui-manager.js?v=12.0.1';
 
 // ==========================================
 // モード別 チュートリアルコンテンツ定義（小学3年生にわかる漢字＋やさしい表現）
