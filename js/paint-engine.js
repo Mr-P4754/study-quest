@@ -9,7 +9,7 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=11.6.0';
+} from './state.js?v=11.6.1';
 
 import {
     playSE,
@@ -18,7 +18,7 @@ import {
     toggleMute,
     getGradeMultiplier,
     parseSkillTypes
-} from './utils.js?v=11.6.0';
+} from './utils.js?v=11.6.1';
 
 import {
     closeAllCategoryModals,
@@ -26,9 +26,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.6.0';
+} from './ui-manager.js?v=11.6.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.6.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.6.1';
 
 import {
     loadQuestionPool,
@@ -51,21 +51,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=11.6.0';
+} from './quiz-adapter.js?v=11.6.1';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.6.0';
+} from './qr-share-core.js?v=11.6.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.6.0';
+} from './adventure-tutorial.js?v=11.6.1';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義
@@ -79,7 +79,7 @@ const DIFFICULTY_PRESETS = {
         size: 7,
         aiInterval: 6.5,
         aiCount: 3,
-        aiSwitchInterval: 0,
+        aiSwitchInterval: 20.0,
         lockMode: 'center',
         diffMult: 1.0,
         enemyName: 'ペイントスライム団',
@@ -92,7 +92,7 @@ const DIFFICULTY_PRESETS = {
         size: 7,
         aiInterval: 5.0,
         aiCount: 4,
-        aiSwitchInterval: 0,
+        aiSwitchInterval: 16.0,
         lockMode: 'half',
         diffMult: 1.3,
         enemyName: 'スプラ文房具隊',
@@ -1400,8 +1400,10 @@ function onUnifiedTick() {
     updateMatchClockUI();
 
     // 残り15秒ラストスパート突入チェック
+    let triggeredSpurtThisTick = false;
     if (!ptState.isLastSpurt && ptState.matchTimeLeft <= LAST_SPURT_SEC && ptState.matchTimeLeft > 0) {
         triggerLastSpurt();
+        triggeredSpurtThisTick = true;
     }
 
     // 持ち物 PINCH_SHIELD チェック（残り15秒以下で負けている時に1回のみ自動救援）
@@ -1442,16 +1444,21 @@ function onUnifiedTick() {
         executeEnemyAiShot(false);
     }
 
-    if (ptState.aiSwitchInterval > 0) {
+    if (ptState.aiSwitchInterval > 0 && ptState.enemyTeam.length > 1) {
         ptState.aiSwitchTimer = +(ptState.aiSwitchTimer - 0.1).toFixed(2);
         if (ptState.aiSwitchTimer <= 0) {
             ptState.aiSwitchTimer = ptState.aiSwitchInterval;
             ptState.enemyActiveIdx = (ptState.enemyActiveIdx + 1) % ptState.enemyTeam.length;
-            syncEnemyStatusChip();
+            syncEnemyStatusChip(true);
             renderPartySwapBar();
             const curEnemy = getActiveEnemyMember();
             const ew = getWeaponInfo(curEnemy.primaryAttr);
-            showBoardBanner(`敵ブキ切替！ ${ew.emoji}${ew.short}`, '');
+            if (triggeredSpurtThisTick) {
+                showBoardBanner(`🔥 LAST 15 SEC! 敵:${ew.emoji}${ew.short}`, 'is-spurt');
+            } else {
+                showBoardBanner(`🔄 敵ブキ切替！ ${ew.emoji}${ew.short}`, '');
+                playSE('count');
+            }
         }
     }
 
@@ -2134,13 +2141,18 @@ function renderPartySwapBar() {
     });
 }
 
-function syncEnemyStatusChip() {
+function syncEnemyStatusChip(animate = false) {
     const chip = document.getElementById('pt-enemy-status');
     if (!chip) return;
     const enemy = getActiveEnemyMember();
     const w = getWeaponInfo(enemy.primaryAttr);
     const prefix = ptState.isFriendMatch ? '友' : '敵';
     chip.textContent = `${prefix}: ${w.emoji}${w.short}`;
+    chip.classList.remove('is-switched');
+    if (animate) {
+        void chip.offsetWidth;
+        chip.classList.add('is-switched');
+    }
 }
 
 function syncComboUI() {

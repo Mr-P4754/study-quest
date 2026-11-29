@@ -500,6 +500,23 @@
     white-space: nowrap;
 }
 
+.pt-enemy-chip.is-switched {
+    animation: ptEnemySwitchFlash 0.7s ease-out;
+}
+
+@keyframes ptEnemySwitchFlash {
+    0% {
+        background: #f97316;
+        color: #ffffff;
+        box-shadow: 0 0 12px rgba(249, 115, 22, 0.85);
+        transform: scale(1.12);
+    }
+    100% {
+        box-shadow: 0 0 0 rgba(249, 115, 22, 0);
+        transform: scale(1);
+    }
+}
+
 .pt-combo-chip {
     background: linear-gradient(135deg, #f59e0b, #ef4444);
     color: #ffffff;
