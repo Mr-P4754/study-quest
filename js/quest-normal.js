@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=10.5.0';
+} from './state.js?v=11.4.0';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=10.5.0';
+} from './utils.js?v=11.4.0';
 
 import {
     showCutIn,
@@ -29,19 +29,19 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=10.5.0';
+} from './battle-core.js?v=11.4.0';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=10.5.0';
+} from './gacha-shop.js?v=11.4.0';
 
 import {
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=10.5.0';
+} from './ui-manager.js?v=11.4.0';
 
-import { addFarmExp } from './farm-engine.js?v=10.5.0';
+import { addFarmExp } from './farm-engine.js?v=11.4.0';
 
 // ==========================================
 // 通常クエスト
@@ -281,6 +281,9 @@ export function judge(isCorrect, btn) {
         if (!playData.isSurvival && !playData.isCalculation && !(typeof rogueData !== 'undefined' && rogueData.active)) {
             const targetQ = playData.isTyping ? playData.typingTarget : playData.currentQ;
             addFarmExp(targetQ);
+            if (typeof window !== 'undefined' && typeof window.addTycoonQuizBc === 'function') {
+                window.addTycoonQuizBc(targetQ);
+            }
         }
 
         if (playData.isRevenge && playData.currentQ && playData.currentQ.id) { 
@@ -933,8 +936,11 @@ export function handleTypingInput(e) {
             if (typeof window !== 'undefined' && typeof window.StudyelEngine?.onAnswer === 'function') {
                 window.StudyelEngine.onAnswer(true, playData.typingTarget);
             }
-            // ファーム（牧場）EXP分配
+            // ファーム（牧場）EXP分配＆タイクーンBC貯蔵
             addFarmExp(playData.typingTarget);
+            if (typeof window !== 'undefined' && typeof window.addTycoonQuizBc === 'function') {
+                window.addTycoonQuizBc(playData.typingTarget);
+            }
             const stats = getCharaStats(); 
             const baseAtk = 100; 
             const rawRatio = gameState.timeLeft / gameState.maxTime; 

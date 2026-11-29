@@ -17,12 +17,18 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=10.5.0">
-    <link rel="stylesheet" href="css/layout.css?v=10.5.0">
-    <link rel="stylesheet" href="css/components.css?v=10.5.0">
-    <link rel="stylesheet" href="css/quests.css?v=10.5.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=10.5.0">
-    <link rel="stylesheet" href="css/studyel.css?v=10.5.0">
+    <link rel="stylesheet" href="css/base.css?v=11.4.0">
+    <link rel="stylesheet" href="css/layout.css?v=11.4.0">
+    <link rel="stylesheet" href="css/components.css?v=11.4.0">
+    <link rel="stylesheet" href="css/quests.css?v=11.4.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=11.4.0">
+    <link rel="stylesheet" href="css/studyel.css?v=11.4.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=11.4.0">
+    <link rel="stylesheet" href="css/paint.css?v=11.4.0">
+    <link rel="stylesheet" href="css/defense.css?v=11.4.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=11.4.0">
+    <link rel="stylesheet" href="css/pocket.css?v=11.4.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=11.4.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -63,7 +69,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 10.6.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 11.4.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -77,7 +83,7 @@
         </button>
         <button class="rich-menu-btn border-left-purple" onclick="openCategory('special')">
             <div class="rich-btn-title rich-btn-flex-title">✨ スペシャルクエスト <div id="badge-special" class="badge hidden rich-btn-inline-badge">!</div></div>
-            <div class="rich-btn-desc">大量XP獲得！ローグライクやタイムアタック！</div>
+            <div class="rich-btn-desc">陣取り・防衛・基地・カード・サバイバルなど全10種！</div>
         </button>
         <button class="rich-menu-btn border-left-orange" onclick="openCategory('gacha')">
             <div class="rich-btn-title">💎 ガチャ・合成・図鑑</div>
@@ -137,11 +143,16 @@
     </div>
 </div>
 
-<!-- カテゴリー：スペシャルクエスト -->
+<!-- カテゴリー：スペシャルクエスト（2タブ構成：クラシック / アドベンチャー） -->
 <div id="cat-special-overlay" class="overlay overlay-z220 hidden">
     <div class="modal modal-w450">
         <h2 class="text-purple mt-0">✨ スペシャルクエスト</h2>
-        <div class="sub-menu-grid">
+        <div class="special-tab-bar">
+            <button type="button" id="special-tab-classic" class="special-tab-btn active" onclick="switchSpecialTab('classic')">⚔️ クラシック</button>
+            <button type="button" id="special-tab-adventure" class="special-tab-btn" onclick="switchSpecialTab('adventure')">🎮 アドベンチャー <span class="adv-new-tag">NEW</span></button>
+        </div>
+
+        <div id="special-pane-classic" class="sub-menu-grid">
             <button class="rich-menu-btn" onclick="openTeamBattleSetup();">
                 <div class="rich-btn-title">⚔️ チームバトル</div>
                 <div class="rich-btn-desc">3体パーティーで挑む属性相性バトル！</div>
@@ -163,6 +174,30 @@
                 <div class="rich-btn-desc">間違えた問題に再挑戦！</div>
             </button>
         </div>
+
+        <div id="special-pane-adventure" class="sub-menu-grid hidden">
+            <button class="rich-menu-btn" onclick="openPaintSetup();">
+                <div class="rich-btn-title">🎨 ペイント・テリトリー</div>
+                <div class="rich-btn-desc">60秒インク陣取り！ブキ切替＆SP大逆転！</div>
+            </button>
+            <button class="rich-menu-btn" onclick="openDefenseSetup();">
+                <div class="rich-btn-title">🏰 スタディ・ディフェンス</div>
+                <div class="rich-btn-desc">最大6体を出撃！文房具軍団で敵の城を落とせ！</div>
+            </button>
+            <button class="rich-menu-btn" onclick="openTycoonBase();">
+                <div class="rich-btn-title rich-btn-flex-title">🏠 スタディ・タイクーン <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
+                <div class="rich-btn-desc">学習連動の秘密基地！推し配置＆転生インフレ！</div>
+            </button>
+            <button class="rich-menu-btn" onclick="openPocketSetup();">
+                <div class="rich-btn-title">🃏 スタディ・ポケット</div>
+                <div class="rich-btn-desc">じっくり考える3ポイント先取カードバトル！</div>
+            </button>
+            <button class="rich-menu-btn" onclick="openCraftSurvivalSetup();">
+                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフト＆ナイト <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
+                <div class="rich-btn-desc">昼に拠点クラフト、夜を生き抜け！目指せ99夜！</div>
+            </button>
+        </div>
+
         <button class="menu-btn mt-20 btn-gray" onclick="closeCategory('special')">閉じる</button>
     </div>
 </div>
@@ -1325,7 +1360,15 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 10.6.0（最新：ギフトコード機能・複数属性/ALL表示対応・各種バランス＆不具合調整）</h4>
+            <h4>Ver 11.4.0（最新：新規5アドベンチャーモード一挙追加＆共通QR共有基盤）</h4>
+            <ul>
+                <li>🎨 <b>ペイント・テリトリー</b>: 60〜90秒の高速インク陣取りバトル！属性別ブキ（ボム・レーザー・スプリンクラー・スター）とSPメガペイントボム、ラスト15秒スパート＆QRフレンド対決！</li>
+                <li>🏰 <b>スタディ・ディフェンス（文房具大戦争）</b>: 最大6体デッキで挑む2Dライン攻防タワーディフェンス！全10ステージ＋エンドレス防衛＋拠点キャノン必殺技＆QR軍団迎撃！</li>
+                <li>🏠 <b>スタディ・タイクーン（文房具ベース）</b>: 完全学習連動の秘密基地！他クエスト含むクイズ正解でBCを貯蔵・フィーバー学習で最大5倍生産、推し特設台座・転生・ノーリスク怪盗ボーナス＆強化ページ交換所を搭載！</li>
+                <li>🃏 <b>スタディ・ポケット（軽量カードバトル）</b>: 制限20秒でじっくり解ける3ポイント先取・ターン制カード戦！6枚コスト制デッキ・コイントス・強化ページグッズ＆QRデッキ対戦！</li>
+                <li>🏕️ <b>クラフト＆ナイト・サバイバル</b>: 昼に教科別クイズで素材を採掘し7×7拠点をクラフト、夜にモンスター襲撃を耐え抜くサバイバル！中断セーブ＆Day 7/30/99ボスナイト＆QR拠点見学！</li>
+            </ul>
+            <h4>Ver 10.6.0（ギフトコード機能・複数属性/ALL表示対応・各種バランス＆不具合調整）</h4>
             <ul>
                 <li>🎟️ <b>ギフトコード機能の新設</b>: 「🏆 実績・ギフト」メニューに8文字のギフトコード入力機能が登場！イベントや特典コードを入力することで、特別キャラクター・持ち物・アイテム・大量XPを獲得できます。</li>
                 <li>📖 <b>複数属性および「ALL」属性の表示対応</b>: 初期から2つの属性を持つキャラ（TIME・ATKなど）が図鑑や詳細画面で個別の属性バッジとして表示されるようになり、転生などで全属性を習得した際は「ALL」属性として統合表示されるよう改善。</li>
@@ -1660,7 +1703,10 @@
     </div>
 </div>
 
-<script type="module" src="js/main.js?v=10.5.0"></script>
+<!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
+<div id="adventure-modes-root"></div>
+
+<script type="module" src="js/main.js?v=11.4.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

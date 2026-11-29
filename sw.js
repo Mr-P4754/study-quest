@@ -1,9 +1,9 @@
 // ============================================================================
 // STUDY QUEST RPG - Service Worker (sw.js)
-// Ver 10.6.1: GIFアニメーション・WebP軽量化対応＆画像専用CORSキャッシュ（上限管理付き）
+// Ver 11.4.0: 新規5アドベンチャーモード＆共通基盤（quiz-adapter / qr-share-core）対応
 // ============================================================================
 
-const CACHE_NAME = 'sq-static-v10.6.1';
+const CACHE_NAME = 'sq-static-v11.4.0';
 const IMG_CACHE_NAME = 'sq-img-v1';
 const IMG_CACHE_MAX_ENTRIES = 300;
 
@@ -14,25 +14,38 @@ const PRECACHE_ASSETS = [
     './manifest.json',
     './icons/icon-192.svg',
     './icons/icon-512.svg',
-    './css/base.css?v=10.5.0',
-    './css/layout.css?v=10.5.0',
-    './css/components.css?v=10.5.0',
-    './css/quests.css?v=10.5.0',
-    './css/special-quest.css?v=10.5.0',
-    './css/studyel.css?v=10.5.0',
-    './js/main.js?v=10.5.0',
-    './js/state.js?v=10.5.0',
-    './js/studyel-engine.js?v=10.5.0',
-    './js/utils.js?v=10.5.0',
-    './js/api.js?v=10.5.0',
-    './js/battle-core.js?v=10.5.0',
-    './js/quest-normal.js?v=10.5.0',
-    './js/quest-explore.js?v=10.5.0',
-    './js/gacha-shop.js?v=10.5.0',
-    './js/ui-manager.js?v=10.5.0',
-    './js/special-quest-engine.js?v=10.5.0',
-    './js/avatar-engine.js?v=10.5.0',
-    './js/farm-engine.js?v=10.5.0',
+    './css/base.css?v=11.4.0',
+    './css/layout.css?v=11.4.0',
+    './css/components.css?v=11.4.0',
+    './css/quests.css?v=11.4.0',
+    './css/special-quest.css?v=11.4.0',
+    './css/studyel.css?v=11.4.0',
+    './css/adventure-common.css?v=11.4.0',
+    './css/paint.css?v=11.4.0',
+    './css/defense.css?v=11.4.0',
+    './css/tycoon.css?v=11.4.0',
+    './css/pocket.css?v=11.4.0',
+    './css/craft-survival.css?v=11.4.0',
+    './js/main.js?v=11.4.0',
+    './js/state.js?v=11.4.0',
+    './js/studyel-engine.js?v=11.4.0',
+    './js/utils.js?v=11.4.0',
+    './js/api.js?v=11.4.0',
+    './js/battle-core.js?v=11.4.0',
+    './js/quest-normal.js?v=11.4.0',
+    './js/quest-explore.js?v=11.4.0',
+    './js/gacha-shop.js?v=11.4.0',
+    './js/ui-manager.js?v=11.4.0',
+    './js/special-quest-engine.js?v=11.4.0',
+    './js/avatar-engine.js?v=11.4.0',
+    './js/farm-engine.js?v=11.4.0',
+    './js/quiz-adapter.js?v=11.4.0',
+    './js/qr-share-core.js?v=11.4.0',
+    './js/paint-engine.js?v=11.4.0',
+    './js/defense-engine.js?v=11.4.0',
+    './js/tycoon-engine.js?v=11.4.0',
+    './js/pocket-engine.js?v=11.4.0',
+    './js/craft-survival-engine.js?v=11.4.0',
     './bgm/おさかなシャトル.mp3',
     'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
     'https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap'

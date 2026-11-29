@@ -2,8 +2,12 @@
 // js/api.js (GASバックエンド通信・クラウド同期)
 // ==========================================
 
-import { API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame, FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS } from './state.js?v=10.5.0';
-import { isGradeMatch, ALL_GRADES } from './utils.js?v=10.5.0';
+import {
+    API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
+    FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
+    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState
+} from './state.js?v=11.4.0';
+import { isGradeMatch, ALL_GRADES } from './utils.js?v=11.4.0';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -285,7 +289,12 @@ export function createSavePayload() {
             farm: gameState.farm || { unlockedSlots: FARM_DEFAULT_SLOTS, slots: Array(FARM_MAX_SLOTS).fill(null), totalCareCount: 0 },
             avatar: gameState.avatar || {},
             unlockedAvatars: Array.isArray(gameState.unlockedAvatars) ? gameState.unlockedAvatars : [],
-            theme: gameState.theme || 'dark'
+            theme: gameState.theme || 'dark',
+            paint: gameState.paint || {},
+            defense: gameState.defense || {},
+            tycoon: gameState.tycoon || {},
+            pocket: gameState.pocket || {},
+            survivalCraft: gameState.survivalCraft || {}
         }
     };
 }
@@ -711,6 +720,13 @@ export async function downloadData() {
                     totalCareCount: Math.max(0, parseInt(fData.totalCareCount, 10) || 0)
                 };
             }
+
+            // 新規5アドベンチャーモードのクラウド復元（旧データ欠損時は安全デフォルトへ自動補完）
+            gameState.paint = normalizePaintState(data.paint ? forceObj(data.paint) : null);
+            gameState.defense = normalizeDefenseState(data.defense ? forceObj(data.defense) : null);
+            gameState.tycoon = normalizeTycoonState(data.tycoon ? forceObj(data.tycoon) : null);
+            gameState.pocket = normalizePocketState(data.pocket ? forceObj(data.pocket) : null);
+            gameState.survivalCraft = normalizeSurvivalCraftState(data.survivalCraft ? forceObj(data.survivalCraft) : null);
 
             // ユーザーIDの確実な保存
             runtimeState.currentUserId = inputId;

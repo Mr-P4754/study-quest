@@ -1,0 +1,1966 @@
+/* ==========================================
+   css/tycoon.css
+   Phase 3: スタディ・タイクーン（文房具ベース）専用スタイル
+   ダーク＆ライトテーマ完全対応 / 360px縦画面レスポンシブ
+   ========================================== */
+
+/* ------------------------------------------
+   1. 画面シェル・ヘッダー・ステータスバー
+   ------------------------------------------ */
+.ty-screen {
+    background: #0f172a;
+    color: #f8fafc;
+}
+
+.ty-header {
+    padding: 6px 8px;
+}
+
+.ty-header-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+.ty-rebirth-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
+}
+
+.ty-status-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 8px;
+    background: #1e293b;
+    border-bottom: 1.5px solid #334155;
+    flex-shrink: 0;
+}
+
+.ty-stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 4px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1.5px solid #334155;
+    min-width: 0;
+}
+
+.ty-stat-label {
+    font-size: 0.66rem;
+    color: #94a3b8;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.ty-stat-value {
+    font-size: clamp(0.84rem, 3.1vw, 1.02rem);
+    font-weight: 900;
+    color: #fde047;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    margin-top: 2px;
+}
+
+.ty-stat-rate .ty-stat-value {
+    color: #38bdf8;
+}
+
+.ty-stat-stored {
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.2s;
+}
+
+.ty-stat-stored .ty-stat-value {
+    color: #cbd5e1;
+}
+
+.ty-stat-stored.has-stored {
+    border-color: #f59e0b;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(234, 88, 12, 0.25));
+    animation: tyStoredPulse 1.3s ease-in-out infinite;
+}
+
+.ty-stat-stored.has-stored .ty-stat-value {
+    color: #fef08a;
+}
+
+@keyframes tyStoredPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(245, 158, 11, 0.2); }
+    50% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.65); }
+}
+
+/* シナジーバー */
+.ty-synergy-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    background: rgba(15, 23, 42, 0.92);
+    border-bottom: 1px solid #334155;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+    scrollbar-width: none;
+}
+
+.ty-synergy-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.ty-syn-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    background: rgba(99, 102, 241, 0.25);
+    border: 1px solid rgba(129, 140, 248, 0.55);
+    color: #e0e7ff;
+    flex-shrink: 0;
+}
+
+/* ------------------------------------------
+   2. メインスクロール＆基地テーマ背景（5種）
+   ------------------------------------------ */
+.ty-main-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    padding: 8px;
+}
+
+.ty-room-stage {
+    position: relative;
+    border-radius: 16px;
+    padding: 10px 8px 14px;
+    border: 2.5px solid rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+    min-height: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.25);
+}
+
+/* テーマ1: 木のおうち */
+.ty-theme-wood_room {
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 237, 213, 0.06) 0px,
+            rgba(255, 237, 213, 0.06) 28px,
+            rgba(120, 53, 15, 0.14) 28px,
+            rgba(120, 53, 15, 0.14) 30px
+        ),
+        linear-gradient(180deg, #5c3a21 0%, #7c4d2b 52%, #4a2e19 100%);
+    border-color: #b45309;
+}
+
+/* テーマ2: お菓子の城 */
+.ty-theme-candy_castle {
+    background:
+        repeating-linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.12) 0px,
+            rgba(255, 255, 255, 0.12) 18px,
+            rgba(244, 114, 182, 0.12) 18px,
+            rgba(244, 114, 182, 0.12) 36px
+        ),
+        linear-gradient(180deg, #9d174d 0%, #db2777 50%, #831843 100%);
+    border-color: #f9a8d4;
+}
+
+/* テーマ3: 宇宙ステーション */
+.ty-theme-space_station {
+    background:
+        radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.65) 1.5px, transparent 2px),
+        radial-gradient(circle at 78% 15%, rgba(196, 181, 253, 0.8) 2px, transparent 2.5px),
+        radial-gradient(circle at 60% 42%, rgba(125, 211, 252, 0.7) 1.5px, transparent 2px),
+        radial-gradient(circle at 30% 75%, rgba(255, 255, 255, 0.55) 1.5px, transparent 2px),
+        linear-gradient(180deg, #0b1026 0%, #1e1b4b 55%, #0f172a 100%);
+    border-color: #6366f1;
+}
+
+/* テーマ4: サイバー秘密基地 */
+.ty-theme-cyber_base {
+    background:
+        linear-gradient(rgba(6, 182, 212, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(217, 70, 239, 0.14) 1px, transparent 1px),
+        linear-gradient(180deg, #042f2e 0%, #0f172a 48%, #3b0764 100%);
+    background-size: 24px 24px, 24px 24px, 100% 100%;
+    border-color: #22d3ee;
+}
+
+/* テーマ5: さくら庭園 */
+.ty-theme-sakura_garden {
+    background:
+        radial-gradient(circle at 15% 15%, rgba(254, 205, 211, 0.25) 0%, transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(251, 113, 133, 0.22) 0%, transparent 45%),
+        linear-gradient(180deg, #881337 0%, #be185d 45%, #4c0519 100%);
+    border-color: #fda4af;
+}
+
+/* 背景デコレーション */
+.ty-theme-decos {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.ty-deco-item {
+    position: absolute;
+    font-size: 1.5rem;
+    opacity: 0.26;
+    animation: tyDecoFloat 5.5s ease-in-out infinite;
+}
+
+.ty-deco-0 { top: 8px; left: 10px; animation-delay: 0s; }
+.ty-deco-1 { top: 12px; right: 14px; animation-delay: 1.2s; }
+.ty-deco-2 { bottom: 18px; left: 16px; animation-delay: 2.4s; }
+.ty-deco-3 { bottom: 14px; right: 18px; animation-delay: 3.4s; }
+
+@keyframes tyDecoFloat {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(-7px) rotate(5deg); }
+}
+
+.ty-room-stage > *:not(.ty-theme-decos):not(.ty-particle-layer) {
+    position: relative;
+    z-index: 2;
+}
+
+/* パーティクル＆トースト */
+.ty-particle-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 20;
+}
+
+.ty-fly-coin {
+    position: absolute;
+    font-size: 1.3rem;
+    animation: tyCoinFly 0.85s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+
+@keyframes tyCoinFly {
+    0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+    20% { transform: translate(calc(-50% + var(--ty-dx, 0px) * 0.3), -75%) scale(1.25); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--ty-dx, 0px)), -190px) scale(0.75); opacity: 0; }
+}
+
+.ty-toast {
+    background: rgba(15, 23, 42, 0.92);
+    color: #fef08a;
+    border: 1.5px solid #facc15;
+    border-radius: 12px;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.ty-toast-pop {
+    animation: tyToastIn 0.22s ease-out;
+}
+
+@keyframes tyToastIn {
+    0% { transform: translateY(-6px) scale(0.95); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ------------------------------------------
+   3. 怪盗ボーナスバナー＆収穫アクション
+   ------------------------------------------ */
+.ty-raid-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.92), rgba(219, 39, 119, 0.92));
+    border: 2px solid #fde047;
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(219, 39, 119, 0.4);
+}
+
+.ty-raid-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+}
+
+.ty-raid-icon {
+    font-size: 1.8rem;
+    flex-shrink: 0;
+    animation: float 1.8s ease-in-out infinite;
+}
+
+.ty-raid-title {
+    font-size: 0.85rem;
+    font-weight: 900;
+    color: #fef08a;
+}
+
+.ty-raid-sub {
+    font-size: 0.7rem;
+    color: #f8fafc;
+    line-height: 1.3;
+}
+
+.ty-raid-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.ty-raid-actions > button {
+    flex: 1;
+}
+
+.ty-harvest-wrap {
+    margin-bottom: 8px;
+}
+
+.ty-harvest-btn {
+    width: 100%;
+    min-height: 46px;
+    border: 2px solid #fef08a;
+    border-bottom: 4px solid #b45309;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 900;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.55);
+    animation: tyHarvestBounce 1.4s ease-in-out infinite;
+}
+
+.ty-harvest-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+}
+
+@keyframes tyHarvestBounce {
+    0%, 100% { filter: brightness(100%); box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35); }
+    50% { filter: brightness(112%); box-shadow: 0 4px 18px rgba(250, 204, 21, 0.75); }
+}
+
+.ty-study-hint {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px dashed rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #f1f5f9;
+}
+
+/* ------------------------------------------
+   4. 中央ラウンジ（プレイヤーアバター＆スタディエル）
+   ------------------------------------------ */
+.ty-lounge-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.ty-lounge-card {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 7px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.62);
+    color: #f8fafc;
+    text-align: left;
+    min-height: 58px;
+    transition: transform 0.12s;
+}
+
+.ty-lounge-card:active {
+    transform: scale(0.97);
+}
+
+.ty-lounge-visual {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.ty-lounge-visual svg,
+.ty-studyel-img {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+}
+
+.ty-lounge-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.ty-lounge-name {
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ty-lounge-speech {
+    font-size: 0.65rem;
+    color: #e2e8f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.ty-lounge-buff {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #86efac;
+    margin-top: 2px;
+}
+
+/* ------------------------------------------
+   5. 4×4 基地展示グリッド＆台座・推しエフェクト
+   ------------------------------------------ */
+.ty-grid-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.ty-grid-count {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.ty-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.ty-plot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 98px;
+    padding: 4px 3px 5px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.76);
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    color: #f8fafc;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
+    user-select: none;
+}
+
+.ty-plot:active {
+    transform: scale(0.96);
+}
+
+/* 未解放区画 */
+.ty-plot-locked {
+    justify-content: center;
+    gap: 2px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1.5px dashed rgba(148, 163, 184, 0.4);
+    opacity: 0.72;
+}
+
+.ty-plot-next-lock {
+    opacity: 1;
+    border: 2px dashed #fbbf24;
+    background: rgba(120, 53, 15, 0.48);
+}
+
+.ty-lock-ico {
+    font-size: 1.15rem;
+}
+
+.ty-lock-lbl {
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: #cbd5e1;
+}
+
+.ty-lock-cost {
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: #fde047;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 1px 5px;
+    border-radius: 999px;
+}
+
+/* 空き区画 */
+.ty-plot-empty {
+    justify-content: space-between;
+    border-style: dashed;
+    background: rgba(30, 41, 59, 0.65);
+}
+
+.ty-empty-plus {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: #94a3b8;
+    line-height: 1;
+}
+
+.ty-empty-txt {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #cbd5e1;
+}
+
+/* 台座タイプ別の枠装飾 */
+.ty-ped-ATK {
+    border-color: #f97316;
+    background: linear-gradient(180deg, rgba(154, 52, 18, 0.65), rgba(15, 23, 42, 0.85));
+}
+
+.ty-ped-TIME {
+    border-color: #38bdf8;
+    background: linear-gradient(180deg, rgba(7, 89, 133, 0.65), rgba(15, 23, 42, 0.85));
+}
+
+.ty-ped-EXP {
+    border-color: #facc15;
+    background: linear-gradient(180deg, rgba(113, 63, 18, 0.65), rgba(15, 23, 42, 0.85));
+}
+
+.ty-ped-OSHI {
+    border-color: #fde047;
+    background: linear-gradient(180deg, rgba(161, 98, 7, 0.72), rgba(88, 28, 135, 0.78));
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+}
+
+.ty-plot-oshi-glow {
+    box-shadow: 0 0 16px rgba(253, 224, 71, 0.65), inset 0 0 14px rgba(253, 224, 71, 0.25);
+}
+
+.ty-oshi-spotlight {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 30%, rgba(254, 240, 138, 0.42), transparent 68%);
+    pointer-events: none;
+    animation: tyOshiGlow 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes tyOshiGlow {
+    0% { opacity: 0.55; }
+    100% { opacity: 1; }
+}
+
+.ty-plot-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    z-index: 2;
+}
+
+.ty-ped-tag {
+    font-size: 0.68rem;
+    line-height: 1;
+}
+
+.ty-lv-tag {
+    font-size: 0.58rem;
+    font-weight: 800;
+    background: rgba(15, 23, 42, 0.75);
+    color: #e2e8f0;
+    padding: 1px 4px;
+    border-radius: 6px;
+}
+
+.ty-plot-edit-btn {
+    border: none;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border-radius: 6px;
+    width: 22px;
+    height: 22px;
+    font-size: 0.68rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.ty-plot-edit-btn:active {
+    transform: scale(0.9);
+}
+
+.ty-chara-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 2px 0;
+    animation: tyCharaBob 2.8s ease-in-out infinite;
+    z-index: 2;
+}
+
+@keyframes tyCharaBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.ty-chara-img {
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.ty-oshi-img {
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.8);
+    transform: scale(1.06);
+}
+
+.ty-held-dot {
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    font-size: 0.68rem;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
+.ty-chara-name {
+    width: 100%;
+    font-size: 0.62rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    line-height: 1.15;
+    z-index: 2;
+}
+
+.ty-plot-foot {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    flex-wrap: wrap;
+    z-index: 2;
+}
+
+.ty-plot-bc {
+    font-size: 0.6rem;
+    font-weight: 900;
+    color: #fef08a;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 1px 4px;
+    border-radius: 999px;
+}
+
+.ty-plot-syn {
+    font-size: 0.56rem;
+    font-weight: 900;
+    padding: 1px 4px;
+    border-radius: 999px;
+    color: #ffffff;
+}
+
+.ty-syn-oshi {
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+}
+
+.ty-syn-corner {
+    background: #16a34a;
+}
+
+/* なでる反応アニメ */
+.ty-pet-bounce {
+    animation: tyPetJump 0.36s ease-out;
+}
+
+@keyframes tyPetJump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.08) translateY(-4px); }
+    100% { transform: scale(1); }
+}
+
+.ty-pet-heart {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    font-size: 1.25rem;
+    pointer-events: none;
+    z-index: 10;
+    animation: tyHeartRise 0.72s ease-out forwards;
+}
+
+@keyframes tyHeartRise {
+    0% { transform: translate(-50%, 0) scale(0.5); opacity: 0; }
+    25% { transform: translate(-50%, -14px) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%, -44px) scale(0.9); opacity: 0; }
+}
+
+/* ------------------------------------------
+   6. 下部固定アクションドック（4ボタン）
+   ------------------------------------------ */
+.ty-dock {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: #0f172a;
+    border-top: 2px solid #334155;
+    flex-shrink: 0;
+}
+
+.ty-dock-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    border: 1.5px solid #475569;
+    border-bottom: 3px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-weight: 800;
+    transition: transform 0.1s;
+}
+
+.ty-dock-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 1.5px;
+}
+
+.ty-dock-fever {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #fde047;
+    border-bottom-color: #9a3412;
+    color: #ffffff;
+}
+
+.ty-dock-ico {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.ty-dock-lbl {
+    font-size: clamp(0.62rem, 2.3vw, 0.74rem);
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.ty-dock-dot {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ef4444;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
+}
+
+/* ------------------------------------------
+   7. ミニボタン＆モーダル共通
+   ------------------------------------------ */
+.ty-mini-btn {
+    min-height: 34px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    border: none;
+    border-bottom: 3px solid rgba(0, 0, 0, 0.25);
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    transition: transform 0.1s;
+}
+
+.ty-mini-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.ty-mini-gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.ty-mini-ghost { background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.45); }
+.ty-mini-indigo { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+.ty-mini-red { background: #dc2626; }
+.ty-mini-green { background: #16a34a; }
+.ty-mini-blue { background: #2563eb; }
+.ty-mini-orange { background: #ea580c; }
+.ty-mini-disabled { background: #94a3b8; color: #f8fafc; cursor: not-allowed; border-bottom-color: #64748b; }
+
+.ty-modal {
+    padding: 14px;
+    max-height: 88dvh;
+}
+
+.ty-modal .modal-close-icon {
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.95rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ty-modal .modal-close-icon:active {
+    transform: scale(0.92);
+}
+
+.ty-modal-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    padding-right: 2px;
+    text-align: left;
+}
+
+.ty-modal-bc-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fef9c3;
+    border: 1.5px solid #facc15;
+    border-radius: 10px;
+    padding: 7px 10px;
+    margin: 8px 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #713f12;
+}
+
+.ty-tab-bar {
+    margin-bottom: 8px;
+}
+
+.ty-modal-section {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+}
+
+.ty-sec-title {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.ty-sec-sub {
+    font-size: 0.74rem;
+    color: #475569;
+    line-height: 1.4;
+}
+
+/* ------------------------------------------
+   8. 区画設定モーダル (#ty-plot-modal)
+   ------------------------------------------ */
+.ty-plot-cur-empty {
+    background: #f1f5f9;
+    border: 1.5px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #475569;
+}
+
+.ty-plot-cur-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fffbeb;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 8px;
+}
+
+.ty-plot-cur-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.ty-cur-name {
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: #0f172a;
+}
+
+.ty-cur-meta {
+    font-size: 0.72rem;
+    color: #475569;
+    margin-top: 2px;
+}
+
+.ty-cur-rate {
+    font-size: 0.76rem;
+    color: #b45309;
+    margin-top: 3px;
+}
+
+.ty-cur-syn {
+    display: inline-block;
+    background: #ede9fe;
+    color: #6d28d9;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    margin-left: 4px;
+}
+
+.ty-ped-up-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ty-ped-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.ty-ped-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-weight: 800;
+}
+
+.ty-ped-choice.active {
+    border-color: #6366f1;
+    background: #eef2ff;
+    color: #312e81;
+    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+}
+
+.ty-ped-choice-ico {
+    font-size: 1.05rem;
+}
+
+.ty-ped-choice-lbl {
+    font-size: 0.62rem;
+    line-height: 1.1;
+}
+
+.ty-filter-row {
+    display: flex;
+    gap: 5px;
+    margin: 7px 0;
+}
+
+.ty-filter-pill {
+    flex: 1;
+    min-height: 34px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.74rem;
+    font-weight: 800;
+}
+
+.ty-filter-pill.active {
+    background: #2563eb;
+    border-color: #1d4ed8;
+    color: #ffffff;
+}
+
+.ty-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 2px;
+}
+
+.ty-pick-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    text-align: center;
+}
+
+.ty-pick-card.is-current {
+    border-color: #f59e0b;
+    background: #fffbeb;
+}
+
+.ty-pick-card.is-placed {
+    opacity: 0.52;
+    background: #e2e8f0;
+    cursor: not-allowed;
+}
+
+.ty-pick-name {
+    font-size: 0.68rem;
+    font-weight: 800;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ty-pick-sub {
+    font-size: 0.62rem;
+    color: #475569;
+}
+
+.ty-pick-bc {
+    font-size: 0.66rem;
+    font-weight: 900;
+    color: #b45309;
+}
+
+.ty-pick-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 0.56rem;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 6px;
+    color: #ffffff;
+}
+
+.ty-pick-badge.cur { background: #16a34a; }
+.ty-pick-badge.used { background: #64748b; }
+
+.ty-empty-list {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 14px;
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+/* ------------------------------------------
+   9. 増築・テーマ・転生・交換所モーダル
+   ------------------------------------------ */
+.ty-card-box {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.ty-progress-bar {
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+}
+
+.ty-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #3b82f6);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.ty-max-banner {
+    background: #dcfce7;
+    border: 1.5px solid #22c55e;
+    color: #166534;
+    font-weight: 900;
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 8px;
+    border-radius: 10px;
+}
+
+.ty-tip-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 0.75rem;
+    color: #334155;
+    line-height: 1.55;
+}
+
+.ty-theme-list,
+.ty-shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ty-theme-row,
+.ty-shop-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px;
+}
+
+.ty-theme-row.equipped {
+    border-color: #6366f1;
+    background: #eef2ff;
+}
+
+.ty-theme-swatch {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.ty-theme-meta,
+.ty-shop-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.ty-theme-name,
+.ty-shop-name {
+    font-size: 0.86rem;
+    font-weight: 900;
+    color: #0f172a;
+}
+
+.ty-theme-desc,
+.ty-shop-desc {
+    font-size: 0.71rem;
+    color: #475569;
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+.ty-shop-ico {
+    font-size: 1.8rem;
+    width: 40px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.ty-page-stock-bar {
+    display: flex;
+    justify-content: space-around;
+    gap: 6px;
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 10px;
+    padding: 7px 8px;
+    margin-bottom: 8px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #1e3a8a;
+}
+
+.ty-limit-note {
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    color: #991b1b;
+    padding: 8px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 800;
+}
+
+/* 転生カード */
+.ty-rebirth-card {
+    background: linear-gradient(180deg, #faf5ff, #eff6ff);
+    border: 2px solid #c084fc;
+    border-radius: 14px;
+    padding: 12px;
+}
+
+.ty-rebirth-hero {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #581c87;
+    text-align: center;
+}
+
+.ty-cond-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ty-cond-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    font-size: 0.78rem;
+    color: #334155;
+}
+
+.ty-cond-row.ok {
+    border-color: #22c55e;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.ty-reward-box {
+    background: #ffffff;
+    border: 1.5px solid #e9d5ff;
+    border-radius: 10px;
+    padding: 9px;
+}
+
+.ty-keep-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 0.72rem;
+    line-height: 1.5;
+}
+
+.ty-keep-ok { color: #15803d; }
+.ty-keep-reset { color: #475569; margin-top: 3px; }
+
+/* ------------------------------------------
+   10. クイズモーダル（フィーバー5問／怪盗／フレンド潜入）
+   ------------------------------------------ */
+.ty-quiz-modal-box {
+    border-color: #f59e0b;
+}
+
+.ty-quiz-intro {
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.ty-intro-fever {
+    background: linear-gradient(135deg, #fff7ed, #fef3c7);
+    border: 2px solid #f59e0b;
+}
+
+.ty-intro-raid {
+    background: linear-gradient(135deg, #fdf4ff, #fce7f3);
+    border: 2px solid #d946ef;
+}
+
+.ty-intro-friend {
+    background: linear-gradient(135deg, #eff6ff, #ecfeff);
+    border: 2px solid #0ea5e9;
+}
+
+.ty-intro-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #fde047;
+    font-size: 0.74rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+}
+
+.ty-intro-desc {
+    font-size: 0.78rem;
+    color: #1e293b;
+    line-height: 1.55;
+}
+
+.ty-safe-note {
+    display: inline-block;
+    margin-top: 4px;
+    font-weight: 800;
+    color: #15803d;
+}
+
+.ty-loading-box {
+    padding: 30px 10px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #475569;
+}
+
+.ty-fever-combo-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.ty-combo-step {
+    text-align: center;
+    padding: 4px 2px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    background: #e2e8f0;
+    color: #64748b;
+    border: 1.5px solid #cbd5e1;
+}
+
+.ty-combo-step.next {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #f59e0b;
+}
+
+.ty-combo-step.done {
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #ffffff;
+    border-color: #fbbf24;
+}
+
+.ty-quiz-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 4px;
+}
+
+.ty-norisk-pill {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-bottom: 4px;
+}
+
+.ty-q-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 5px 0;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #475569;
+}
+
+.ty-q-tag {
+    background: #e2e8f0;
+    color: #1e293b;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.ty-q-timer-txt {
+    color: #ea580c;
+}
+
+.ty-q-box {
+    max-height: 110px;
+    min-height: 60px;
+    margin-bottom: 6px;
+}
+
+.ty-q-feedback {
+    min-height: 22px;
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-align: center;
+    margin-bottom: 6px;
+}
+
+.ty-q-feedback.ok { color: #16a34a; }
+.ty-q-feedback.ng { color: #dc2626; }
+
+.ty-choices-grid {
+    gap: 8px;
+}
+
+.ty-choice-btn {
+    min-height: 50px;
+}
+
+/* リザルト */
+.ty-result-box {
+    text-align: center;
+    padding: 6px 2px;
+}
+
+.ty-result-perfect {
+    background: radial-gradient(circle at 50% 0%, rgba(254, 240, 138, 0.45), transparent 65%);
+    border-radius: 12px;
+}
+
+.ty-result-icon {
+    font-size: 2.3rem;
+    margin-bottom: 4px;
+}
+
+.ty-result-title {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #0f172a;
+    margin-bottom: 10px;
+}
+
+.ty-result-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px;
+}
+
+.ty-res-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.84rem;
+    color: #334155;
+}
+
+.ty-res-row.highlight {
+    font-size: 0.94rem;
+    color: #b45309;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 6px;
+}
+
+.ty-raid-notice {
+    background: #fdf4ff;
+    border: 1.5px solid #e879f9;
+    color: #701a75;
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 0.78rem;
+}
+
+.ty-sticker-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #fffbeb;
+    border: 2px solid #facc15;
+    border-radius: 12px;
+    padding: 8px;
+    text-align: left;
+}
+
+/* ------------------------------------------
+   11. フレンド基地＆記念スタンプ帳 (#ty-friend-modal)
+   ------------------------------------------ */
+.ty-qr-btn-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ty-qr-btn-row > button {
+    font-size: 0.84rem !important;
+    padding: 10px 6px !important;
+}
+
+.ty-friend-empty {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 18px 12px;
+    text-align: center;
+}
+
+.ty-friend-empty-ico {
+    font-size: 2rem;
+    margin-bottom: 6px;
+}
+
+.ty-friend-preview {
+    border-radius: 14px;
+    padding: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+}
+
+.ty-fr-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 8px;
+}
+
+.ty-fr-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.ty-fr-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.ty-fr-title {
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #fef08a;
+}
+
+.ty-fr-msg {
+    font-size: 0.72rem;
+    color: #f8fafc;
+    margin-top: 2px;
+}
+
+.ty-fr-stats {
+    font-size: 0.68rem;
+    color: #cbd5e1;
+    margin-top: 3px;
+}
+
+.ty-fr-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.ty-fr-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.76);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    padding: 4px 3px;
+}
+
+.ty-fr-tile.is-oshi {
+    border-color: #fde047;
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.55);
+}
+
+.ty-fr-tile-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #e2e8f0;
+}
+
+.ty-fr-tile-name {
+    font-size: 0.6rem;
+    font-weight: 800;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.ty-stamp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.ty-stamp-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fffbeb;
+    border: 2px solid #facc15;
+    border-radius: 12px;
+    padding: 7px 4px;
+    text-align: center;
+}
+
+.ty-stamp-card.is-raid {
+    background: #fdf4ff;
+    border-color: #d946ef;
+}
+
+.ty-stamp-seal {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    font-size: 0.72rem;
+}
+
+.ty-stamp-lbl {
+    font-size: 0.64rem;
+    font-weight: 900;
+    color: #92400e;
+    margin-top: 3px;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ty-stamp-card.is-raid .ty-stamp-lbl {
+    color: #86198f;
+}
+
+.ty-stamp-name {
+    font-size: 0.66rem;
+    font-weight: 800;
+    color: #0f172a;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ty-stamp-date {
+    font-size: 0.58rem;
+    color: #64748b;
+    margin-top: 1px;
+}
+
+/* ------------------------------------------
+   12. ライトテーマ（body.theme-light）完全対応
+   ------------------------------------------ */
+body.theme-light .ty-screen {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+body.theme-light .ty-status-bar {
+    background: #ffffff;
+    border-bottom-color: #cbd5e1;
+}
+
+body.theme-light .ty-stat-card {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+body.theme-light .ty-stat-label {
+    color: #475569;
+}
+
+body.theme-light .ty-stat-bc .ty-stat-value {
+    color: #b45309;
+}
+
+body.theme-light .ty-stat-rate .ty-stat-value {
+    color: #0369a1;
+}
+
+body.theme-light .ty-stat-stored .ty-stat-value {
+    color: #475569;
+}
+
+body.theme-light .ty-stat-stored.has-stored {
+    background: #fef3c7;
+    border-color: #d97706;
+}
+
+body.theme-light .ty-stat-stored.has-stored .ty-stat-value {
+    color: #b45309;
+}
+
+body.theme-light .ty-synergy-bar {
+    background: #e2e8f0;
+    border-bottom-color: #cbd5e1;
+}
+
+body.theme-light .ty-syn-pill {
+    background: #ffffff;
+    border-color: #818cf8;
+    color: #3730a3;
+}
+
+body.theme-light .ty-theme-wood_room {
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 251, 235, 0.25) 0px,
+            rgba(255, 251, 235, 0.25) 28px,
+            rgba(180, 83, 9, 0.14) 28px,
+            rgba(180, 83, 9, 0.14) 30px
+        ),
+        linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+    border-color: #b45309;
+}
+
+body.theme-light .ty-theme-candy_castle {
+    background:
+        repeating-linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.35) 0px,
+            rgba(255, 255, 255, 0.35) 18px,
+            rgba(244, 114, 182, 0.14) 18px,
+            rgba(244, 114, 182, 0.14) 36px
+        ),
+        linear-gradient(180deg, #fce7f3 0%, #fbcfe8 55%, #f9a8d4 100%);
+    border-color: #ec4899;
+}
+
+body.theme-light .ty-theme-sakura_garden {
+    background:
+        radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.5) 0%, transparent 40%),
+        linear-gradient(180deg, #fff1f2 0%, #fecdd3 55%, #fda4af 100%);
+    border-color: #e11d48;
+}
+
+body.theme-light .ty-theme-wood_room .ty-grid-count,
+body.theme-light .ty-theme-candy_castle .ty-grid-count,
+body.theme-light .ty-theme-sakura_garden .ty-grid-count {
+    color: #0f172a;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+body.theme-light .ty-lounge-card {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .ty-lounge-speech {
+    color: #475569;
+}
+
+body.theme-light .ty-lounge-buff {
+    color: #15803d;
+}
+
+body.theme-light .ty-study-hint {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: #94a3b8;
+    color: #1e293b;
+}
+
+body.theme-light .ty-plot {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+body.theme-light .ty-plot-locked {
+    background: rgba(241, 245, 249, 0.85);
+    border-color: #94a3b8;
+}
+
+body.theme-light .ty-lock-lbl {
+    color: #475569;
+}
+
+body.theme-light .ty-plot-next-lock {
+    background: #fef3c7;
+    border-color: #d97706;
+}
+
+body.theme-light .ty-lock-cost {
+    background: #92400e;
+    color: #fef08a;
+}
+
+body.theme-light .ty-plot-empty {
+    background: rgba(248, 250, 252, 0.9);
+}
+
+body.theme-light .ty-empty-txt {
+    color: #475569;
+}
+
+body.theme-light .ty-ped-ATK {
+    border-color: #ea580c;
+    background: linear-gradient(180deg, #ffedd5, #ffffff);
+}
+
+body.theme-light .ty-ped-TIME {
+    border-color: #0284c7;
+    background: linear-gradient(180deg, #e0f2fe, #ffffff);
+}
+
+body.theme-light .ty-ped-EXP {
+    border-color: #ca8a04;
+    background: linear-gradient(180deg, #fef9c3, #ffffff);
+}
+
+body.theme-light .ty-ped-OSHI {
+    border-color: #d97706;
+    background: linear-gradient(180deg, #fef3c7, #fdf4ff);
+}
+
+body.theme-light .ty-lv-tag {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+body.theme-light .ty-plot-edit-btn {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+body.theme-light .ty-plot-bc {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+}
+
+body.theme-light .ty-dock {
+    background: #ffffff;
+    border-top-color: #cbd5e1;
+}
+
+body.theme-light .ty-dock-btn {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    border-bottom-color: #94a3b8;
+    color: #0f172a;
+}
+
+body.theme-light .ty-dock-fever {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #d97706;
+    border-bottom-color: #9a3412;
+    color: #ffffff;
+}
+
+/* ------------------------------------------
+   13. 360px 小型スマホ縦画面レスポンシブ調整
+   ------------------------------------------ */
+@media (max-width: 380px) {
+    .ty-main-scroll {
+        padding: 6px 4px;
+    }
+
+    .ty-room-stage {
+        padding: 8px 5px 10px;
+    }
+
+    .ty-grid {
+        gap: 4px;
+    }
+
+    .ty-plot {
+        min-height: 90px;
+        padding: 3px 2px 4px;
+        border-radius: 10px;
+    }
+
+    .ty-chara-name {
+        font-size: 0.58rem;
+    }
+
+    .ty-plot-bc {
+        font-size: 0.56rem;
+    }
+
+    .ty-ped-grid {
+        gap: 3px;
+    }
+
+    .ty-ped-choice-lbl {
+        font-size: 0.56rem;
+    }
+
+    .ty-pick-grid,
+    .ty-stamp-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ty-dock {
+        gap: 4px;
+        padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .ty-dock-btn {
+        min-height: 48px;
+    }
+}

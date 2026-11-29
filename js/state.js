@@ -382,6 +382,101 @@ export const GUIDE_DATA = {
                 <h4>③ 🎁 ギフト＆🔑 ギフトコード</h4>
                 <p>・<b>「🏆 実績・ギフト」</b>＞<b>「🔑 ギフトコード」</b>から、運営から配布された<b>8文字のコード</b>を入力すると、特別なキャラクター・持ち物・育成アイテム・XPなどを受け取れます。</p>
             `
+        },
+        'paint': {
+            categoryId: 'special',
+            title: 'ペイント・テリトリー',
+            icon: '🎨',
+            summary: '60秒〜90秒の高速インク陣取りバトル！属性ブキとSP大逆転で盤面を塗りつぶそう！',
+            contentHtml: `
+                <h4>① ルールと遊び方</h4>
+                <p>・3体チームで出撃し、制限時間内に盤面（7×7／9×9）を自分の色で広く塗ったチームの勝ち！<br>
+                ・クイズに<b>すばやく正解</b>するほど、たくさんのマスを塗れるよ！<br>
+                ・盤面の好きなマスをタップしておくと、その場所をねらって撃てるよ（未指定なら自動で最適な場所へ発射）。</p>
+
+                <h4>② 属性ごとのブキ特性</h4>
+                <p>・🔥 <b>ATK（ボム型）</b>: 周囲3×3マスをドカンと塗り替え！<br>
+                ・💧 <b>TIME（レーザー型）</b>: タテ・ヨコ1列を貫通塗り＋制限時間延長！<br>
+                ・⚡ <b>EXP（スプリンクラー型）</b>: 十字塗り＋3秒ごとに自動で周りを追加塗り！<br>
+                ・✨ <b>ALL（スター型）</b>: 星形9マス塗り＋相手インクを確実に上書き！</p>
+
+                <h4>③ ラストスパート＆SP大逆転</h4>
+                <p>・5コンボごとに溜まるSPで<b>「メガペイントボム（最大15マス塗り）」</b>が発動！<br>
+                ・残り15秒からは塗り範囲が拡大するラストスパート！QRコードで友達のチームとも対決できるよ！</p>
+            `
+        },
+        'defense': {
+            categoryId: 'special',
+            title: 'スタディ・ディフェンス（文房具大戦争）',
+            icon: '🏰',
+            summary: '手持ちキャラ最大6体を出撃！クイズでENをためて敵の城を押しつぶそう！',
+            contentHtml: `
+                <h4>① 遊び方</h4>
+                <p>・最大6体のデッキを編成して出撃！（おすすめ自動編成ボタンもあるよ）<br>
+                ・クイズに正解すると<b>出撃エネルギー（EN）</b>が溜まり、光ったキャラボタンをタップすると味方が次々に出撃！<br>
+                ・敵の城のHPを0にすれば勝利！全10ステージ＋エンドレス防衛に挑戦しよう！</p>
+
+                <h4>② レア度コストと属性ロール</h4>
+                <p>・N(20EN)〜UR(60EN)のコスト制。低コストのN/Rキャラを壁役にして、高コストのエースを守るのがコツ！<br>
+                ・🔥 <b>ATK</b>: 近接高火力＆クリティカル ／ 💧 <b>TIME</b>: 遠距離＆敵を遅くする<br>
+                ・⚡ <b>EXP</b>: 範囲攻撃＆撃破時EN回収 ／ ✨ <b>ALL</b>: 範囲攻撃＆味方強化オーラ</p>
+
+                <h4>③ 拠点キャノン（SP必殺技）</h4>
+                <p>・5コンボで溜まるSPを使って、リーダー属性に応じた強力な拠点キャノンを発射できるよ！</p>
+            `
+        },
+        'tycoon': {
+            categoryId: 'special',
+            title: 'スタディ・タイクーン（文房具ベース）',
+            icon: '🏠',
+            summary: '完全学習連動の秘密基地！クイズ正解でBCを生産して基地を増築＆転生しよう！',
+            contentHtml: `
+                <h4>① 完全学習連動の秘密基地</h4>
+                <p>・お気に入りの文房具キャラを基地の台座（最大16区画）に飾ろう！<br>
+                ・放置ではなく<b>クイズに正解するたびにベースコイン（BC）が生産</b>されるよ！<br>
+                ・他のクエストで勉強した分も「貯蔵庫」にたまり、基地を開いてまとめて収穫できるよ！</p>
+
+                <h4>② シナジー＆フィーバー学習</h4>
+                <p>・炎・水・雷コーナーに同じ属性を並べたり、👑<b>推し特設台座</b>に飾ると生産力が大幅アップ！<br>
+                ・基地内の<b>「⚡ フィーバー学習（5問）」</b>では連続正解で最大<b>5倍</b>のBCを獲得！</p>
+
+                <h4>③ 安心の怪盗ボーナス＆転生</h4>
+                <p>・怪盗ボーナスチャンスや友達のQR基地潜入は、<b>負けてもBCやキャラを一切失わない完全ノーリスク</b>！勝てば記念スタンプやボーナスBCをGET！<br>
+                ・BCは基地の増築・テーマ着せ替え・転生（永続倍率+50%）・強化ページ（📕📘）交換に使えるよ！</p>
+            `
+        },
+        'pocket': {
+            categoryId: 'special',
+            title: 'スタディ・ポケット（カードバトル）',
+            icon: '🃏',
+            summary: '焦らずじっくり考えられる3ポイント先取のターン制文房具カードバトル！',
+            contentHtml: `
+                <h4>① 3ポイント先取のカード戦</h4>
+                <p>・所持キャラ6枚（合計コスト20以内）でデッキを組んで勝負！<br>
+                ・相手カードを倒すとポイント獲得（N〜SRは<b>1pt</b>、強力なSSR・URは<b>2pt</b>）。先に<b>3pt</b>集めた方の勝ち！</p>
+
+                <h4>② クイズでエネルギーをためてワザ発動</h4>
+                <p>・毎ターン制限20秒のクイズに挑戦！正解でエネルギー+1（速答で+2）を好きな場のカードに付けよう。<br>
+                ・強化ページ（📕パワーアップ／📘きずぐすり）は手持ちを減らさず1試合各1回グッズとして使えるよ！</p>
+
+                <h4>③ 弱点＆QRデッキ対戦</h4>
+                <p>・有利属性への攻撃は<b>+30ダメージ</b>！自分の自慢デッキをQRコードにして友達と対戦しよう！</p>
+            `
+        },
+        'craft_survival': {
+            categoryId: 'special',
+            title: 'クラフト＆ナイト・サバイバル',
+            icon: '🏕️',
+            summary: '昼に素材を集めて拠点をクラフト、夜にモンスターから守り抜け！目指せ99夜生存！',
+            contentHtml: `
+                <h4>① 昼と夜のサバイバルサイクル</h4>
+                <p>・<b>☀️ 昼フェーズ</b>: クイズで木(🪵)・石(🪨)・魔石(💎)を採掘し、7×7マスに壁・トラップ・タレット・見張り台を建築しよう！見張り台には所持キャラを最大4体配置できるよ！<br>
+                ・<b>🌙 夜フェーズ</b>: 四方から迫るモンスターをクイズ正解の一斉攻撃で迎撃！焚き火を絶やさず朝まで守り抜こう！</p>
+
+                <h4>② 中断セーブ＆ブラッドムーン</h4>
+                <p>・夜明けごとに自動セーブされるので、毎日少しずつ進めて<b>Day 7 / Day 30 / Day 99</b>の節目ボス撃破を目指そう！<br>
+                ・QRコードで友達の拠点を見学したり模擬防衛に挑戦することもできるよ！</p>
+            `
         }
     }
 };
@@ -500,8 +595,77 @@ export const gameState = {
         msgId: 0
     },
     unlockedAvatars: [],
-    theme: 'dark'
+    theme: 'dark',
+    paint: getDefaultPaintState(),
+    defense: getDefaultDefenseState(),
+    tycoon: getDefaultTycoonState(),
+    pocket: getDefaultPocketState(),
+    survivalCraft: getDefaultSurvivalCraftState()
 };
+
+/**
+ * 新規5アドベンチャーモードの初期状態ファクトリ関数群
+ */
+export function getDefaultPaintState() {
+    return {
+        bestAreaPct: 0,
+        wins: { easy: 0, normal: 0, hard: 0, friend: 0 },
+        currentStreak: 0,
+        bestStreak: 0,
+        colorTheme: 'blue_orange'
+    };
+}
+
+export function getDefaultDefenseState() {
+    return {
+        deck: ['1', null, null, null, null, null],
+        maxClearedStage: 0,
+        stageStars: {},
+        endlessBestWave: 0,
+        totalWins: 0
+    };
+}
+
+export function getDefaultTycoonState() {
+    return {
+        bc: 0,
+        storedBc: 0,
+        totalEarnedBc: 0,
+        totalQuizProduced: 0,
+        rebirths: 0,
+        unlockedPlots: 4,
+        themeId: 'wood_room',
+        unlockedThemes: ['wood_room'],
+        plots: Array.from({ length: 16 }, (_, idx) => ({
+            c: idx === 0 ? '1' : null,
+            lv: 1,
+            t: idx === 0 ? 'OSHI' : 'FREE'
+        })),
+        pendingRaid: false,
+        raidCounter: 0,
+        dailyPageExchanged: { date: '', count: 0 },
+        stamps: []
+    };
+}
+
+export function getDefaultPocketState() {
+    return {
+        deck: ['1', null, null, null, null, null],
+        rankPoints: 0,
+        wins: 0,
+        losses: 0,
+        bestStreak: 0,
+        currentStreak: 0
+    };
+}
+
+export function getDefaultSurvivalCraftState() {
+    return {
+        bestDay: 0,
+        totalNightsSurvived: 0,
+        activeRun: null
+    };
+}
 
 /**
  * スタディエルの初期状態オブジェクトを生成するヘルパー関数
@@ -854,9 +1018,147 @@ export function loadSaveData() {
         window.applyTheme(gameState.theme);
     }
 
+    // 新規5アドベンチャーモードのロードと正規化
+    const backupForAdv = safeParse('sq_save_backup', null);
+    gameState.paint = normalizePaintState(safeParse('sq_paint', backupForAdv?.paint || null));
+    gameState.defense = normalizeDefenseState(safeParse('sq_defense', backupForAdv?.defense || null));
+    gameState.tycoon = normalizeTycoonState(safeParse('sq_tycoon', backupForAdv?.tycoon || null));
+    gameState.pocket = normalizePocketState(safeParse('sq_pocket', backupForAdv?.pocket || null));
+    gameState.survivalCraft = normalizeSurvivalCraftState(safeParse('sq_survival_craft', backupForAdv?.survivalCraft || null));
+
     if (typeof window !== 'undefined' && typeof window.StudyelEngine?.restoreCharacters === 'function') {
         window.StudyelEngine.restoreCharacters();
     }
+}
+
+export function normalizePaintState(raw) {
+    const def = getDefaultPaintState();
+    if (!raw || typeof raw !== 'object') return def;
+    return {
+        bestAreaPct: Math.max(0, Math.min(100, Number(raw.bestAreaPct) || 0)),
+        wins: Object.assign({}, def.wins, (raw.wins && typeof raw.wins === 'object') ? raw.wins : {}),
+        currentStreak: Math.max(0, parseInt(raw.currentStreak, 10) || 0),
+        bestStreak: Math.max(0, parseInt(raw.bestStreak, 10) || 0),
+        colorTheme: typeof raw.colorTheme === 'string' ? raw.colorTheme : 'blue_orange'
+    };
+}
+
+export function normalizeDefenseState(raw) {
+    const def = getDefaultDefenseState();
+    if (!raw || typeof raw !== 'object') return def;
+    const rawDeck = Array.isArray(raw.deck) ? raw.deck : def.deck;
+    const deck = Array.from({ length: 6 }, (_, i) => {
+        const id = rawDeck[i];
+        return (id && gameState.charaInventory && gameState.charaInventory[String(id)]) ? String(id) : null;
+    });
+    if (!deck.some(Boolean)) deck[0] = (gameState.equipped && gameState.charaInventory[gameState.equipped]) ? String(gameState.equipped) : '1';
+    return {
+        deck,
+        maxClearedStage: Math.max(0, parseInt(raw.maxClearedStage, 10) || 0),
+        stageStars: (raw.stageStars && typeof raw.stageStars === 'object') ? raw.stageStars : {},
+        endlessBestWave: Math.max(0, parseInt(raw.endlessBestWave, 10) || 0),
+        totalWins: Math.max(0, parseInt(raw.totalWins, 10) || 0)
+    };
+}
+
+export function normalizeTycoonState(raw) {
+    const def = getDefaultTycoonState();
+    if (!raw || typeof raw !== 'object') return def;
+    const unlockedPlots = Math.min(16, Math.max(4, parseInt(raw.unlockedPlots, 10) || 4));
+    const rawPlots = Array.isArray(raw.plots) ? raw.plots : [];
+    const seen = new Set();
+    const plots = Array.from({ length: 16 }, (_, idx) => {
+        const src = rawPlots[idx] && typeof rawPlots[idx] === 'object' ? rawPlots[idx] : {};
+        let cId = src.c ? String(src.c) : null;
+        if (cId && (!gameState.charaInventory || !gameState.charaInventory[cId] || seen.has(cId))) {
+            cId = null;
+        }
+        if (cId) seen.add(cId);
+        const lv = Math.min(5, Math.max(1, parseInt(src.lv, 10) || 1));
+        const allowedT = ['FREE', 'ATK', 'TIME', 'EXP', 'OSHI'];
+        const t = allowedT.includes(src.t) ? src.t : (idx === 0 ? 'OSHI' : 'FREE');
+        return { c: cId, lv, t };
+    });
+    const themes = Array.isArray(raw.unlockedThemes) && raw.unlockedThemes.length > 0 ? Array.from(new Set(raw.unlockedThemes)) : ['wood_room'];
+    if (!themes.includes('wood_room')) themes.unshift('wood_room');
+    const stamps = Array.isArray(raw.stamps) ? raw.stamps.slice(-30) : [];
+    return {
+        bc: Math.max(0, Math.floor(Number(raw.bc) || 0)),
+        storedBc: Math.max(0, Math.floor(Number(raw.storedBc) || 0)),
+        totalEarnedBc: Math.max(0, Math.floor(Number(raw.totalEarnedBc) || 0)),
+        totalQuizProduced: Math.max(0, parseInt(raw.totalQuizProduced, 10) || 0),
+        rebirths: Math.max(0, parseInt(raw.rebirths, 10) || 0),
+        unlockedPlots,
+        themeId: themes.includes(raw.themeId) ? raw.themeId : 'wood_room',
+        unlockedThemes: themes,
+        plots,
+        pendingRaid: Boolean(raw.pendingRaid),
+        raidCounter: Math.max(0, parseInt(raw.raidCounter, 10) || 0),
+        dailyPageExchanged: (raw.dailyPageExchanged && typeof raw.dailyPageExchanged === 'object')
+            ? { date: String(raw.dailyPageExchanged.date || ''), count: Math.max(0, parseInt(raw.dailyPageExchanged.count, 10) || 0) }
+            : { date: '', count: 0 },
+        stamps
+    };
+}
+
+export function normalizePocketState(raw) {
+    const def = getDefaultPocketState();
+    if (!raw || typeof raw !== 'object') return def;
+    const rawDeck = Array.isArray(raw.deck) ? raw.deck : def.deck;
+    const deck = Array.from({ length: 6 }, (_, i) => {
+        const id = rawDeck[i];
+        return (id && gameState.charaInventory && gameState.charaInventory[String(id)]) ? String(id) : null;
+    });
+    if (!deck.some(Boolean)) deck[0] = (gameState.equipped && gameState.charaInventory[gameState.equipped]) ? String(gameState.equipped) : '1';
+    return {
+        deck,
+        rankPoints: Math.max(0, parseInt(raw.rankPoints, 10) || 0),
+        wins: Math.max(0, parseInt(raw.wins, 10) || 0),
+        losses: Math.max(0, parseInt(raw.losses, 10) || 0),
+        bestStreak: Math.max(0, parseInt(raw.bestStreak, 10) || 0),
+        currentStreak: Math.max(0, parseInt(raw.currentStreak, 10) || 0)
+    };
+}
+
+export function normalizeSurvivalCraftState(raw) {
+    const def = getDefaultSurvivalCraftState();
+    if (!raw || typeof raw !== 'object') return def;
+    let activeRun = null;
+    if (raw.activeRun && typeof raw.activeRun === 'object' && Number(raw.activeRun.day) >= 1) {
+        const r = raw.activeRun;
+        const cleanGuards = {};
+        if (r.guards && typeof r.guards === 'object') {
+            Object.keys(r.guards).forEach(k => {
+                const cId = String(r.guards[k]);
+                if (gameState.charaInventory && gameState.charaInventory[cId]) {
+                    cleanGuards[k] = cId;
+                }
+            });
+        }
+        activeRun = {
+            day: Math.max(1, parseInt(r.day, 10) || 1),
+            phase: r.phase === 'night' ? 'day' : 'day', // 強制終了時は安全に朝フェーズから再開
+            ap: Math.min(5, Math.max(0, parseInt(r.ap, 10) ?? 5)),
+            grade: String(r.grade || '小3'),
+            subject: String(r.subject || 'ALL'),
+            unit: String(r.unit || 'ALL'),
+            baseHp: Math.max(1, Math.floor(Number(r.baseHp) || 500)),
+            baseMaxHp: Math.max(500, Math.floor(Number(r.baseMaxHp) || 500)),
+            res: {
+                w: Math.max(0, parseInt(r.res?.w, 10) || 0),
+                s: Math.max(0, parseInt(r.res?.s, 10) || 0),
+                m: Math.max(0, parseInt(r.res?.m, 10) || 0)
+            },
+            tiles: Array.isArray(r.tiles) ? r.tiles.filter(t => Array.isArray(t) && t.length >= 4) : [],
+            guards: cleanGuards,
+            pendingXp: Math.max(0, Math.floor(Number(r.pendingXp) || 0))
+        };
+    }
+    return {
+        bestDay: Math.max(0, parseInt(raw.bestDay, 10) || 0),
+        totalNightsSurvived: Math.max(0, parseInt(raw.totalNightsSurvived, 10) || 0),
+        activeRun
+    };
 }
 
 export function saveGame() {
@@ -891,6 +1193,11 @@ export function saveGame() {
     safeStorageSet('sq_avatar', JSON.stringify(gameState.avatar));
     safeStorageSet('sq_unlocked_avatars', JSON.stringify(gameState.unlockedAvatars || []));
     safeStorageSet('sq_theme', gameState.theme || 'dark');
+    safeStorageSet('sq_paint', JSON.stringify(gameState.paint || getDefaultPaintState()));
+    safeStorageSet('sq_defense', JSON.stringify(gameState.defense || getDefaultDefenseState()));
+    safeStorageSet('sq_tycoon', JSON.stringify(gameState.tycoon || getDefaultTycoonState()));
+    safeStorageSet('sq_pocket', JSON.stringify(gameState.pocket || getDefaultPocketState()));
+    safeStorageSet('sq_survival_craft', JSON.stringify(gameState.survivalCraft || getDefaultSurvivalCraftState()));
 
     // 【自動バックアップ二重保存】万一の破損時に備え、正常なセーブデータのスナップショットを別キーへ退避保存
     try {
@@ -914,7 +1221,12 @@ export function saveGame() {
             studyel: gameState.studyel,
             avatar: gameState.avatar,
             unlockedAvatars: gameState.unlockedAvatars || [],
-            theme: gameState.theme || 'dark'
+            theme: gameState.theme || 'dark',
+            paint: gameState.paint || getDefaultPaintState(),
+            defense: gameState.defense || getDefaultDefenseState(),
+            tycoon: gameState.tycoon || getDefaultTycoonState(),
+            pocket: gameState.pocket || getDefaultPocketState(),
+            survivalCraft: gameState.survivalCraft || getDefaultSurvivalCraftState()
         };
         safeStorageSet('sq_save_backup', JSON.stringify(backupSnapshot));
     } catch (backupErr) {

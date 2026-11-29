@@ -8,7 +8,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=10.5.0';
+} from './state.js?v=11.4.0';
 
 import {
     getDisplayName,
@@ -18,10 +18,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=10.5.0';
+} from './utils.js?v=11.4.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=10.5.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=10.5.0';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=11.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -519,8 +519,32 @@ export function updateTitleInfo() {
 export function updateCategoryBadges() {
     const revenge = document.getElementById('revenge-badge');
     const badgeSpecial = document.getElementById('badge-special');
+    const tycoonBadge = document.getElementById('tycoon-menu-badge');
+    const survivalBadge = document.getElementById('craft-survival-menu-badge');
+
+    const hasTycoonNotice = Boolean(gameState.tycoon && ((gameState.tycoon.storedBc || 0) > 0 || gameState.tycoon.pendingRaid));
+    const hasCraftRun = Boolean(gameState.survivalCraft && gameState.survivalCraft.activeRun);
+
+    if (tycoonBadge) {
+        if (hasTycoonNotice) {
+            tycoonBadge.textContent = gameState.tycoon.pendingRaid ? 'チャンス!' : '収穫!';
+            tycoonBadge.classList.remove('hidden');
+        } else {
+            tycoonBadge.classList.add('hidden');
+        }
+    }
+    if (survivalBadge) {
+        if (hasCraftRun) {
+            survivalBadge.textContent = `Day ${gameState.survivalCraft.activeRun.day}`;
+            survivalBadge.classList.remove('hidden');
+        } else {
+            survivalBadge.classList.add('hidden');
+        }
+    }
+
     if (badgeSpecial) {
-        if (revenge && !revenge.classList.contains('hidden')) badgeSpecial.classList.remove('hidden');
+        const hasRevenge = revenge && !revenge.classList.contains('hidden');
+        if (hasRevenge || hasTycoonNotice || hasCraftRun) badgeSpecial.classList.remove('hidden');
         else badgeSpecial.classList.add('hidden');
     }
 
@@ -541,9 +565,22 @@ export function updateCategoryBadges() {
     }
 }
 
+export function switchSpecialTab(tabName = 'classic') {
+    const isAdv = tabName === 'adventure';
+    document.getElementById('special-tab-classic')?.classList.toggle('active', !isAdv);
+    document.getElementById('special-tab-adventure')?.classList.toggle('active', isAdv);
+    document.getElementById('special-pane-classic')?.classList.toggle('hidden', isAdv);
+    document.getElementById('special-pane-adventure')?.classList.toggle('hidden', !isAdv);
+    runtimeState.specialActiveTab = isAdv ? 'adventure' : 'classic';
+}
+
 export function openCategory(categoryId) {
     closeAllCategoryModals();
     runtimeState.currentCategory = categoryId;
+    if (categoryId === 'special') {
+        updateCategoryBadges();
+        switchSpecialTab(runtimeState.specialActiveTab || 'classic');
+    }
     document.getElementById('cat-' + categoryId + '-overlay')?.classList.remove('hidden');
 }
 
@@ -556,6 +593,9 @@ export function closeCategory(categoryId) {
 export function closeAllCategoryModals() {
     ['main', 'special', 'gacha', 'achievement', 'guide', 'sync'].forEach(c => {
         document.getElementById(`cat-${c}-overlay`)?.classList.add('hidden');
+    });
+    ['pt-setup-overlay', 'td-setup-overlay', 'pk-setup-overlay', 'cs-setup-overlay'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
     });
 }
 

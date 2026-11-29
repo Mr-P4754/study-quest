@@ -5,12 +5,12 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=10.5.0';
-import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=10.5.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=10.5.0';
-import { cloudSync } from './api.js?v=10.5.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=10.5.0';
-import { addFarmExp } from './farm-engine.js?v=10.5.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=11.4.0';
+import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=11.4.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=11.4.0';
+import { cloudSync } from './api.js?v=11.4.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=11.4.0';
+import { addFarmExp } from './farm-engine.js?v=11.4.0';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -1514,8 +1514,11 @@ export function judgeTbAnswer(selectedChoice, buttonElement) {
         playSE('hit');
         tbState.score += 100;
 
-        // ファーム（牧場）EXP分配
+        // ファーム（牧場）EXP分配＆タイクーンBC貯蔵
         addFarmExp(q);
+        if (typeof window !== 'undefined' && typeof window.addTycoonQuizBc === 'function') {
+            window.addTycoonQuizBc(q);
+        }
 
         // 通常クエストと完全共通化されたステータス補正計算
         const stats = getTbCharaStats(activePlayer);

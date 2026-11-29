@@ -2,9 +2,9 @@
 // js/avatar-engine.js (アバター描画エンジン & UI制御)
 // ==========================================
 
-import { gameState, saveGame } from './state.js?v=10.5.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, updateTitleInfo, updateCategoryBadges } from './ui-manager.js?v=10.5.0';
-import { playSE } from './utils.js?v=10.5.0';
+import { gameState, saveGame } from './state.js?v=11.4.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, updateTitleInfo, updateCategoryBadges } from './ui-manager.js?v=11.4.0';
+import { playSE } from './utils.js?v=11.4.0';
 
 export const AVATAR_MESSAGES = [
     "よろしくお願いします！",

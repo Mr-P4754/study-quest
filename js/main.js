@@ -31,9 +31,9 @@ import {
     initUserId,
     loadSaveData,
     saveGame
-} from './state.js?v=10.5.0';
+} from './state.js?v=11.4.0';
 
-import * as StudyelEngine from './studyel-engine.js?v=10.5.0';
+import * as StudyelEngine from './studyel-engine.js?v=11.4.0';
 window.StudyelEngine = StudyelEngine;
 
 import {
@@ -51,14 +51,14 @@ import {
     playMmlBGM,
     BGM_MML,
     resolveBgmUrl
-} from './utils.js?v=10.5.0';
+} from './utils.js?v=11.4.0';
 
 import {
     uploadData,
     downloadData,
     fetchData,
     cloudSync
-} from './api.js?v=10.5.0';
+} from './api.js?v=11.4.0';
 
 import {
     showCutIn,
@@ -79,7 +79,7 @@ import {
     triggerActiveSkill,
     showSkillCutIn,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=10.5.0';
+} from './battle-core.js?v=11.4.0';
 
 import {
     startNormalGameCheck,
@@ -114,7 +114,7 @@ import {
     toggleRelief,
     startOathGame,
     startReliefGame
-} from './quest-normal.js?v=10.5.0';
+} from './quest-normal.js?v=11.4.0';
 
 import {
     addRogueLog,
@@ -141,7 +141,7 @@ import {
     startRogueLoop,
     stopRogueLoop,
     resumeRogueLoop
-} from './quest-explore.js?v=10.5.0';
+} from './quest-explore.js?v=11.4.0';
 
 import {
     openGacha,
@@ -219,7 +219,7 @@ import {
     buyFarmSlotPermit,
     changeHeldItemZukanSort,
     changeHeldItemSelectSort
-} from './gacha-shop.js?v=10.5.0';
+} from './gacha-shop.js?v=11.4.0';
 
 import {
     initTitle,
@@ -279,8 +279,9 @@ import {
     updateThemeSelectionUI,
     selectTheme,
     openSettingsModal,
-    closeSettingsModal
-} from './ui-manager.js?v=10.5.0';
+    closeSettingsModal,
+    switchSpecialTab
+} from './ui-manager.js?v=11.4.0';
 
 import {
     openFarmMenu,
@@ -293,7 +294,7 @@ import {
     openFarmHelp,
     closeFarmHelp,
     addFarmExp
-} from './farm-engine.js?v=10.5.0';
+} from './farm-engine.js?v=11.4.0';
 
 import {
     openTeamBattleSetup,
@@ -344,7 +345,7 @@ import {
     stopTbQrScanner,
     setScannedData,
     clearScannedData
-} from './special-quest-engine.js?v=10.5.0';
+} from './special-quest-engine.js?v=11.4.0';
 
 import {
     openAvatarEditor,
@@ -356,7 +357,56 @@ import {
     saveAvatarSettings,
     generateAvatarSvg,
     isAvatarPartUnlocked
-} from './avatar-engine.js?v=10.5.0';
+} from './avatar-engine.js?v=11.4.0';
+
+import {
+    openQrShareModal,
+    closeQrShareModal,
+    switchQrShareTab,
+    copyQrShareUrl,
+    copyQrShareCode,
+    startQrShareCamera,
+    stopQrShareCamera,
+    submitManualShareCode,
+    dispatchIncomingShareUrl
+} from './qr-share-core.js?v=11.4.0';
+
+import {
+    openPaintSetup,
+    closePaintSetup,
+    initPaintEngine,
+    PaintEngine
+} from './paint-engine.js?v=11.4.0';
+
+import {
+    openDefenseSetup,
+    closeDefenseSetup,
+    initDefenseEngine,
+    DefenseEngine
+} from './defense-engine.js?v=11.4.0';
+
+import {
+    openTycoonBase,
+    closeTycoonBase,
+    addTycoonQuizBc,
+    calcTycoonBasePerQuiz,
+    initTycoonEngine,
+    TycoonEngine
+} from './tycoon-engine.js?v=11.4.0';
+
+import {
+    openPocketSetup,
+    closePocketSetup,
+    initPocketEngine,
+    PocketEngine
+} from './pocket-engine.js?v=11.4.0';
+
+import {
+    openCraftSurvivalSetup,
+    closeCraftSurvivalSetup,
+    initCraftSurvivalEngine,
+    CraftSurvivalEngine
+} from './craft-survival-engine.js?v=11.4.0';
 
 // ==========================================
 // インライン onclick / 動的UI互換用 window 一括バインド
@@ -707,7 +757,37 @@ Object.assign(globalScope, {
     removeFarmSlot,
     openFarmHelp,
     closeFarmHelp,
-    addFarmExp
+    addFarmExp,
+
+    // スペシャルクエスト2タブ切替・統一QR共有基盤
+    switchSpecialTab,
+    openQrShareModal,
+    closeQrShareModal,
+    switchQrShareTab,
+    copyQrShareUrl,
+    copyQrShareCode,
+    startQrShareCamera,
+    stopQrShareCamera,
+    submitManualShareCode,
+
+    // 新規5アドベンチャーモード（Phase 1〜5）
+    openPaintSetup,
+    closePaintSetup,
+    PaintEngine,
+    openDefenseSetup,
+    closeDefenseSetup,
+    DefenseEngine,
+    openTycoonBase,
+    closeTycoonBase,
+    addTycoonQuizBc,
+    calcTycoonBasePerQuiz,
+    TycoonEngine,
+    openPocketSetup,
+    closePocketSetup,
+    PocketEngine,
+    openCraftSurvivalSetup,
+    closeCraftSurvivalSetup,
+    CraftSurvivalEngine
 });
 
 // ==========================================
@@ -762,10 +842,21 @@ async function initApp() {
             if (e.target === modalOverlay) StudyelEngine.closeStudyelRoom();
         });
     }
+
+    // 新規5アドベンチャーモード初期化＆統一QR共有ディスパッチ登録
+    initPaintEngine();
+    initDefenseEngine();
+    initTycoonEngine();
+    initPocketEngine();
+    initCraftSurvivalEngine();
+    updateCategoryBadges();
+
+    // 統一共有URL (?sq_share=<mode>:<ver>:<payload>) の自動展開
+    const handledUnifiedShare = dispatchIncomingShareUrl();
     
-    // URLから対戦パスワードを読み取って自動展開する処理
+    // 従来URLから対戦パスワードを読み取って自動展開する処理（後方互換維持）
     const urlParams = new URLSearchParams(window.location.search);
-    const tbPass = urlParams.get('tb_pass');
+    const tbPass = !handledUnifiedShare ? urlParams.get('tb_pass') : null;
     if (tbPass) {
         if (typeof setScannedData === 'function') {
             setScannedData(tbPass);

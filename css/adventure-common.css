@@ -1,0 +1,447 @@
+/* ==========================================
+   css/adventure-common.css
+   新規5アドベンチャーモード共通スタイル（2タブ・統一QR・共通クイズ＆ライトテーマ対応）
+   ========================================== */
+
+/* スペシャルクエスト 2タブ切替バー */
+.special-tab-bar {
+    display: flex;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.25);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+
+.special-tab-btn {
+    flex: 1;
+    min-height: 44px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 0.9rem;
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.special-tab-btn.active {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+}
+
+.adv-new-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+    font-weight: 800;
+}
+
+.adv-btn-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    background: #ef4444;
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: auto;
+    font-weight: 800;
+}
+
+/* 共通アドベンチャー画面シェル */
+.adv-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: #1a2433;
+    color: #f8fafc;
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+}
+
+.adv-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: #0f172a;
+    border-bottom: 2px solid #334155;
+    min-height: 46px;
+    flex-shrink: 0;
+}
+
+.adv-header-title {
+    font-weight: 800;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.adv-icon-btn {
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: 10px;
+    border: 1.5px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    flex-shrink: 0;
+}
+
+.adv-icon-btn:active {
+    transform: scale(0.95);
+}
+
+/* 共通クイズパネル（スマホ縦画面最適化） */
+.adv-quiz-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    background: #1e293b;
+    border-top: 2px solid #334155;
+    flex-shrink: 0;
+}
+
+.adv-timer-track {
+    width: 100%;
+    height: 10px;
+    background: #0f172a;
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.adv-timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #22c55e, #eab308);
+    transition: width 0.08s linear;
+}
+
+.adv-timer-fill.danger {
+    background: linear-gradient(90deg, #ef4444, #f97316);
+}
+
+.adv-q-box {
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: clamp(0.84rem, 2.8vw, 1rem);
+    font-weight: 700;
+    line-height: 1.35;
+    min-height: 46px;
+    max-height: 78px;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 2px solid #cbd5e1;
+}
+
+.adv-choices-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.adv-choice-btn {
+    min-height: 46px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 2px solid #475569;
+    border-bottom: 4px solid #334155;
+    background: #334155;
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: clamp(0.8rem, 2.6vw, 0.95rem);
+    line-height: 1.25;
+    word-break: break-word;
+    transition: transform 0.08s, background 0.15s;
+}
+
+.adv-choice-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+}
+
+.adv-choice-btn.correct {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    color: #fff !important;
+}
+
+.adv-choice-btn.wrong {
+    background: #dc2626 !important;
+    border-color: #ef4444 !important;
+    color: #fff !important;
+}
+
+.adv-choice-btn.hint-answer {
+    background: #0284c7 !important;
+    border-color: #38bdf8 !important;
+    color: #fff !important;
+}
+
+/* 共通セットアップ・フォームパーツ */
+.adv-setup-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    margin: 10px 0;
+}
+
+.adv-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.adv-form-row label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #475569;
+}
+
+.adv-select {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: inherit;
+}
+
+.adv-pill-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.adv-pill-btn {
+    flex: 1;
+    min-height: 40px;
+    min-width: 72px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 4px 8px;
+}
+
+.adv-pill-btn.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    border-color: #1d4ed8;
+    color: #ffffff;
+}
+
+.adv-stat-strip {
+    display: flex;
+    justify-content: space-around;
+    gap: 6px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px;
+    margin: 8px 0;
+    font-size: 0.8rem;
+    color: #1e293b;
+}
+
+.adv-stat-strip b {
+    color: #d97706;
+    font-size: 0.95rem;
+}
+
+.adv-btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.adv-btn-row > button {
+    flex: 1;
+}
+
+/* 統一QRコード共有モーダル */
+.sq-qr-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    padding: 12px;
+    border-radius: 14px;
+    border: 2px solid #e2e8f0;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+}
+
+.sq-share-btn-row {
+    display: flex;
+    gap: 8px;
+}
+
+.sq-share-btn-row > button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 0.85rem;
+}
+
+.sq-camera-box {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    background: #0f172a;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sq-camera-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sq-camera-status {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 6px 8px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.sq-text-input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 2px solid #cbd5e1;
+    font-size: 0.85rem;
+    font-family: inherit;
+    color: #0f172a;
+    background: #fff;
+}
+
+/* SP必殺ボタン共通 */
+.adv-sp-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 2px solid #64748b;
+    background: #334155;
+    color: #cbd5e1;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: all 0.2s;
+}
+
+.adv-sp-btn.ready {
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    border-color: #fde047;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+    animation: pulseRed 0.9s infinite alternate;
+}
+
+/* フレンド対戦バナー */
+.adv-friend-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.16));
+    border: 1.5px solid #10b981;
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin: 6px 0;
+    text-align: left;
+    font-size: 0.8rem;
+    color: #0f172a;
+}
+
+/* ==========================================
+   ライトテーマ（body.theme-light）対応
+   ========================================== */
+body.theme-light .special-tab-bar {
+    background: #e2e8f0;
+}
+
+body.theme-light .special-tab-btn {
+    color: #475569;
+}
+
+body.theme-light .adv-screen {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+body.theme-light .adv-header {
+    background: #ffffff;
+    border-bottom-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .adv-icon-btn {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .adv-quiz-panel {
+    background: #e2e8f0;
+    border-top-color: #cbd5e1;
+}
+
+body.theme-light .adv-timer-track {
+    background: #cbd5e1;
+}
+
+body.theme-light .adv-choice-btn {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #94a3b8;
+    border-bottom-color: #64748b;
+}

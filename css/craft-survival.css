@@ -1,0 +1,1232 @@
+/* ==========================================
+   css/craft-survival.css
+   Phase 5: クラフト＆ナイト・サバイバル（昼と夜の拠点防衛）
+   昼夜テーマ遷移・7×7グリッド・クラフトパレット・焚き火ゲージ・ライトテーマ完全対応
+   ========================================== */
+
+/* ------------------------------------------
+   画面シェル・昼夜シームレス背景遷移
+   ------------------------------------------ */
+.cs-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    transition: background 0.7s ease, color 0.5s ease;
+}
+
+/* 昼フェーズ（爽やかな青空と草原） */
+.cs-screen.cs-phase-day {
+    background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 22%, #15803d 60%, #14532d 100%);
+    color: #f8fafc;
+}
+
+/* 夜フェーズ（星空と深い紺紫の夜） */
+.cs-screen.cs-phase-night {
+    background: radial-gradient(circle at 50% 38%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+    color: #f8fafc;
+}
+
+/* ブラッドムーン（ボスナイト） */
+.cs-screen.cs-phase-night.cs-blood-moon {
+    background: radial-gradient(circle at 50% 35%, #7f1d1d 0%, #3b0764 48%, #09040e 100%);
+}
+
+/* 暗闇状態（焚き火0%） */
+.cs-screen.cs-phase-night.cs-darkness {
+    background: radial-gradient(circle at 50% 40%, #1e1b2e 0%, #05050a 65%, #000000 100%);
+}
+
+/* ------------------------------------------
+   ヘッダー（Dayバッジ・資源・本部HP・操作）
+   ------------------------------------------ */
+.cs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    min-height: 46px;
+    flex-shrink: 0;
+    transition: background 0.6s ease, border-color 0.6s ease;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+}
+
+.cs-phase-day .cs-header {
+    background: rgba(12, 74, 110, 0.84);
+}
+
+.cs-phase-night .cs-header {
+    background: rgba(15, 23, 42, 0.9);
+    border-bottom-color: #4338ca;
+}
+
+.cs-blood-moon .cs-header {
+    background: rgba(69, 10, 10, 0.92);
+    border-bottom-color: #ef4444;
+}
+
+.cs-day-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    transition: background 0.5s ease, color 0.5s ease;
+}
+
+.cs-phase-day .cs-day-badge {
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    color: #451a03;
+}
+
+.cs-phase-night .cs-day-badge {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #ffffff;
+}
+
+.cs-blood-moon .cs-day-badge {
+    background: linear-gradient(135deg, #ef4444, #991b1b);
+    color: #fef08a;
+    animation: pulseRed 1s infinite alternate;
+}
+
+.cs-header-stats {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.cs-res-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+}
+
+.cs-res-pill.cs-hp-pill {
+    background: rgba(153, 27, 27, 0.75);
+    border-color: rgba(252, 165, 165, 0.5);
+    color: #fef2f2;
+}
+
+.cs-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.cs-header-actions .adv-icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 6px;
+    font-size: 0.9rem;
+}
+
+/* ------------------------------------------
+   サブステータスバー（昼：AP / 夜：焚き火＆ウェーブ）
+   ------------------------------------------ */
+.cs-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 10px;
+    min-height: 32px;
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    transition: background 0.5s ease;
+}
+
+.cs-phase-day .cs-subbar {
+    background: rgba(2, 132, 199, 0.55);
+    color: #f0f9ff;
+}
+
+.cs-phase-night .cs-subbar {
+    background: rgba(30, 27, 75, 0.85);
+    color: #e0e7ff;
+    border-bottom: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+.cs-ap-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.cs-ap-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.45);
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+}
+
+.cs-ap-dot.filled {
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    border-color: #fef9c3;
+    box-shadow: 0 0 6px rgba(250, 204, 21, 0.7);
+}
+
+/* 焚き火ゲージ */
+.cs-bonfire-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+
+.cs-bonfire-track {
+    flex: 1;
+    height: 12px;
+    background: rgba(2, 6, 23, 0.8);
+    border: 1.5px solid rgba(251, 146, 60, 0.55);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.cs-bonfire-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ef4444, #f97316, #facc15);
+    transition: width 0.2s linear;
+}
+
+.cs-bonfire-fill.low {
+    background: linear-gradient(90deg, #7f1d1d, #dc2626);
+    animation: csBlink 0.7s infinite alternate;
+}
+
+.cs-night-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.cs-boss-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: rgba(127, 29, 29, 0.88);
+    border-bottom: 1.5px solid #ef4444;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #fef08a;
+    flex-shrink: 0;
+}
+
+.cs-boss-bar-track {
+    flex: 1;
+    height: 10px;
+    background: #1f0a0a;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #f87171;
+}
+
+.cs-boss-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #dc2626, #f59e0b);
+    transition: width 0.2s ease;
+}
+
+/* ------------------------------------------
+   中央エリア：7×7グリッド＆Canvasオーバーレイ
+   ------------------------------------------ */
+.cs-board-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 8px;
+    position: relative;
+    overflow: hidden;
+}
+
+.cs-board-frame {
+    position: relative;
+    width: min(92vw, 370px, calc(100dvh - 265px));
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 14px;
+    padding: 5px;
+    transition: background 0.6s ease, box-shadow 0.6s ease, width 0.35s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.cs-phase-day .cs-board-frame {
+    background: rgba(20, 83, 45, 0.88);
+    border: 2.5px solid rgba(134, 239, 172, 0.55);
+}
+
+.cs-phase-night .cs-board-frame {
+    width: min(80vw, 320px, calc(100dvh - 325px));
+    background: rgba(15, 23, 42, 0.92);
+    border: 2.5px solid rgba(99, 102, 241, 0.55);
+}
+
+.cs-blood-moon .cs-board-frame {
+    border-color: rgba(248, 113, 113, 0.78);
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.4);
+}
+
+.cs-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 2;
+}
+
+.cs-tile {
+    position: relative;
+    border-radius: 7px;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    padding: 1px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform 0.1s ease, border-color 0.2s ease, background 0.35s ease;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cs-phase-day .cs-tile {
+    background: rgba(34, 197, 94, 0.28);
+    color: #ffffff;
+}
+
+.cs-phase-day .cs-tile.cs-tile-edge {
+    background: rgba(22, 163, 74, 0.22);
+    border-style: dashed;
+    border-color: rgba(254, 240, 138, 0.32);
+}
+
+.cs-phase-day .cs-tile:active {
+    transform: scale(0.93);
+}
+
+.cs-phase-night .cs-tile {
+    background: rgba(30, 41, 59, 0.75);
+    border-color: rgba(71, 85, 105, 0.45);
+    cursor: default;
+}
+
+.cs-phase-night .cs-tile.cs-tile-edge {
+    background: rgba(51, 65, 85, 0.45);
+}
+
+/* 建築済みマス */
+.cs-tile.cs-tile-built {
+    background: rgba(30, 41, 59, 0.78) !important;
+    border-color: rgba(250, 204, 21, 0.55) !important;
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.35);
+}
+
+.cs-tile.cs-tile-type-W1 { border-color: #d97706 !important; background: rgba(120, 53, 15, 0.78) !important; }
+.cs-tile.cs-tile-type-W2 { border-color: #94a3b8 !important; background: rgba(51, 65, 85, 0.9) !important; }
+.cs-tile.cs-tile-type-T1 { border-color: #84cc16 !important; background: rgba(54, 83, 20, 0.82) !important; }
+.cs-tile.cs-tile-type-G1 { border-color: #38bdf8 !important; background: rgba(12, 74, 110, 0.85) !important; }
+.cs-tile.cs-tile-type-A1 { border-color: #c084fc !important; background: rgba(88, 28, 135, 0.85) !important; }
+.cs-tile.cs-tile-type-F1 { border-color: #fb923c !important; background: rgba(154, 52, 18, 0.85) !important; }
+.cs-tile.cs-tile-type-H1 { border-color: #2dd4bf !important; background: rgba(17, 94, 89, 0.85) !important; }
+
+.cs-tile.cs-tile-damaged {
+    border-color: #ef4444 !important;
+}
+
+/* 中央 HQ 本部マス */
+.cs-tile.cs-tile-hq {
+    background: radial-gradient(circle, rgba(251, 146, 60, 0.85) 0%, rgba(154, 52, 18, 0.92) 75%) !important;
+    border: 2px solid #fde047 !important;
+    box-shadow: 0 0 14px rgba(251, 146, 60, 0.75);
+    z-index: 3;
+}
+
+.cs-hq-visual {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cs-hq-avatar {
+    width: 82%;
+    height: 82%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cs-hq-avatar svg {
+    width: 100%;
+    height: 100%;
+}
+
+.cs-hq-studyel {
+    position: absolute;
+    right: -1px;
+    bottom: 3px;
+    width: 44%;
+    height: 44%;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
+.cs-hq-studyel svg,
+.cs-hq-studyel img {
+    width: 100%;
+    height: 100%;
+}
+
+.cs-hq-flame {
+    position: absolute;
+    top: -1px;
+    left: 1px;
+    font-size: clamp(0.6rem, 2.2vw, 0.85rem);
+    line-height: 1;
+    animation: csFlameFlicker 0.6s infinite alternate;
+    pointer-events: none;
+}
+
+.cs-tile-emoji {
+    font-size: clamp(0.95rem, 3.8vw, 1.45rem);
+    line-height: 1;
+    pointer-events: none;
+}
+
+.cs-tile-guard-wrap {
+    width: 82%;
+    height: 82%;
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cs-tile-guard-wrap img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    border-radius: 4px !important;
+}
+
+.cs-tile-lv {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    font-size: 0.55rem;
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #fde047;
+    pointer-events: none;
+}
+
+.cs-tile-attr {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    font-size: 0.56rem;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.cs-tile-hp-bar {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    bottom: 1px;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 99px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.cs-tile-hp-fill {
+    height: 100%;
+    background: #22c55e;
+    transition: width 0.15s ease;
+}
+
+.cs-tile-hp-fill.mid { background: #eab308; }
+.cs-tile-hp-fill.low { background: #ef4444; }
+
+.cs-tile-empty-plus {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.35);
+    font-weight: 700;
+    pointer-events: none;
+}
+
+/* FX Canvasオーバーレイ */
+.cs-fx-canvas {
+    position: absolute;
+    inset: 5px;
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
+    pointer-events: none;
+    z-index: 6;
+    border-radius: 10px;
+}
+
+/* 盤面内ステータス通知バナー */
+.cs-board-toast {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #facc15;
+    color: #fef08a;
+    font-size: 0.78rem;
+    font-weight: 900;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    animation: csToastPop 0.25s ease-out;
+}
+
+/* ------------------------------------------
+   下部コントロールエリア（昼 / 夜切替）
+   ------------------------------------------ */
+.cs-bottom-area {
+    flex-shrink: 0;
+    transition: background 0.5s ease;
+}
+
+.cs-day-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    background: rgba(15, 23, 42, 0.86);
+    border-top: 2px solid rgba(134, 239, 172, 0.45);
+}
+
+.cs-day-primary-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 8px;
+}
+
+.cs-day-primary-row > button {
+    min-height: 48px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    margin: 0;
+    border-radius: 12px;
+    padding: 6px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.cs-day-secondary-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.cs-day-secondary-row > button {
+    min-height: 40px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin: 0;
+    border-radius: 10px;
+    padding: 4px 8px;
+}
+
+.cs-day-hint {
+    font-size: 0.72rem;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 2px;
+}
+
+.cs-pulse-cta {
+    animation: csCtaGlow 1.1s infinite alternate;
+}
+
+/* 夜フェーズ下部クイズパネル */
+.cs-night-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 10px 8px;
+    background: rgba(15, 23, 42, 0.96);
+    border-top: 2px solid #4338ca;
+}
+
+.cs-night-top-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cs-night-timer-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.cs-night-q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #93c5fd;
+}
+
+.cs-sp-btn {
+    min-width: 112px;
+    min-height: 44px;
+    flex-shrink: 0;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+}
+
+.cs-night-controls .adv-q-box {
+    min-height: 44px;
+    max-height: 68px;
+    padding: 6px 8px;
+    font-size: clamp(0.82rem, 2.7vw, 0.96rem);
+}
+
+.cs-night-controls .adv-choice-btn {
+    min-height: 44px;
+    padding: 5px 6px;
+    font-size: clamp(0.78rem, 2.5vw, 0.92rem);
+}
+
+/* ------------------------------------------
+   セットアップ・サブモーダル共通カードデザイン
+   ------------------------------------------ */
+.cs-modal-card {
+    max-height: 90dvh;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.cs-resume-box {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.14));
+    border: 2px solid #10b981;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin: 8px 0 12px;
+}
+
+.cs-resume-title {
+    font-weight: 900;
+    font-size: 0.9rem;
+    color: #059669;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cs-resume-meta {
+    font-size: 0.78rem;
+    color: #334155;
+    margin-bottom: 8px;
+    line-height: 1.45;
+}
+
+.cs-cheer-notice {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(236, 72, 153, 0.14));
+    border: 1.5px solid #f59e0b;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #b45309;
+    margin-bottom: 8px;
+}
+
+/* クラフトパレット（設備一覧） */
+.cs-craft-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 8px 0;
+}
+
+.cs-craft-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.cs-craft-item.disabled {
+    opacity: 0.62;
+}
+
+.cs-craft-icon {
+    font-size: 1.65rem;
+    width: 36px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.cs-craft-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cs-craft-name {
+    font-weight: 900;
+    font-size: 0.86rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.cs-craft-count {
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.cs-craft-desc {
+    font-size: 0.72rem;
+    color: #475569;
+    line-height: 1.3;
+    margin-top: 2px;
+}
+
+.cs-craft-cost {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #b45309;
+    margin-top: 3px;
+}
+
+.cs-modal-card .cs-craft-action-btn,
+.modal .cs-craft-action-btn {
+    width: auto;
+    min-width: 68px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    margin: 0;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cs-modal-card .adv-btn-row > .menu-btn,
+.modal .cs-modal-card .adv-btn-row > .menu-btn {
+    width: auto;
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+    margin: 0;
+}
+
+/* 既存設備の管理カード */
+.cs-inspect-box {
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: #0f172a;
+    margin: 8px 0;
+}
+
+.cs-inspect-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.cs-inspect-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.cs-inspect-actions > button {
+    min-height: 44px;
+    margin: 0;
+    font-size: 0.86rem;
+}
+
+/* 2:1 資源こうかんグリッド */
+.cs-trade-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin: 8px 0;
+}
+
+.cs-trade-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.modal .cs-trade-row > .menu-btn,
+.cs-trade-row > button {
+    width: auto;
+    min-height: 40px;
+    min-width: 78px;
+    margin: 0;
+    font-size: 0.82rem;
+    padding: 6px 10px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 見張り台キャラ選択リスト */
+.cs-guard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 52dvh;
+    overflow-y: auto;
+    margin: 8px 0;
+    padding-right: 2px;
+}
+
+.cs-guard-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.cs-guard-card.assigned-here {
+    border-color: #10b981;
+    background: #ecfdf5;
+}
+
+.cs-guard-card.assigned-other {
+    opacity: 0.55;
+}
+
+.cs-guard-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.cs-guard-name {
+    font-weight: 900;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cs-guard-passive {
+    font-size: 0.71rem;
+    color: #475569;
+    line-height: 1.3;
+    margin-top: 2px;
+}
+
+.cs-guard-held {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+
+/* 採掘クイズモーダル */
+.cs-mining-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.cs-mining-loot-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.8rem;
+    font-weight: 800;
+    margin: 6px 0;
+}
+
+.cs-mining-feedback {
+    min-height: 24px;
+    font-size: 0.82rem;
+    font-weight: 900;
+    text-align: center;
+    margin: 4px 0;
+    color: #059669;
+}
+
+.cs-mining-feedback.wrong {
+    color: #dc2626;
+}
+
+/* リザルトモーダル */
+.cs-result-banner {
+    text-align: center;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    font-weight: 900;
+}
+
+.cs-result-banner.dawn {
+    background: linear-gradient(135deg, #fef08a, #fb923c);
+    color: #451a03;
+}
+
+.cs-result-banner.boss {
+    background: linear-gradient(135deg, #f59e0b, #dc2626);
+    color: #ffffff;
+}
+
+.cs-result-banner.gameover {
+    background: linear-gradient(135deg, #334155, #0f172a);
+    color: #f8fafc;
+}
+
+.cs-result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.cs-result-stat {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+    color: #0f172a;
+}
+
+.cs-result-stat-label {
+    font-size: 0.7rem;
+    color: #64748b;
+    font-weight: 700;
+}
+
+.cs-result-stat-val {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #0f172a;
+    margin-top: 2px;
+}
+
+.cs-milestone-box {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border: 2px solid #f59e0b;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    color: #78350f;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+/* フレンド拠点見学モーダル */
+.cs-friend-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    color: #0f172a;
+}
+
+.cs-friend-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    width: min(76vw, 240px);
+    aspect-ratio: 1 / 1;
+    margin: 8px auto;
+    padding: 4px;
+    border-radius: 10px;
+    background: #14532d;
+    border: 2px solid #86efac;
+}
+
+.cs-friend-mini-cell {
+    border-radius: 4px;
+    background: rgba(34, 197, 94, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    position: relative;
+}
+
+.cs-friend-mini-cell.hq {
+    background: #ea580c;
+    border: 1px solid #fde047;
+}
+
+.cs-friend-mini-cell.built {
+    background: #1e293b;
+    border: 1px solid rgba(250, 204, 21, 0.55);
+}
+
+.cs-friend-mini-lv {
+    position: absolute;
+    bottom: 0;
+    right: 1px;
+    font-size: 0.48rem;
+    font-weight: 900;
+    color: #fde047;
+}
+
+/* ------------------------------------------
+   アニメーション
+   ------------------------------------------ */
+@keyframes csFlameFlicker {
+    0% { transform: scale(0.95) rotate(-4deg); }
+    100% { transform: scale(1.12) rotate(4deg); }
+}
+
+@keyframes csBlink {
+    0% { opacity: 0.6; }
+    100% { opacity: 1; }
+}
+
+@keyframes csToastPop {
+    0% { transform: translate(-50%, -8px) scale(0.85); opacity: 0; }
+    100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+
+@keyframes csCtaGlow {
+    0% { box-shadow: 0 0 6px rgba(139, 92, 246, 0.5); }
+    100% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.85); }
+}
+
+/* ------------------------------------------
+   ライトテーマ（body.theme-light）対応
+   ------------------------------------------ */
+body.theme-light .cs-screen.cs-phase-day {
+    background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 26%, #bbf7d0 65%, #86efac 100%);
+    color: #0f172a;
+}
+
+body.theme-light .cs-phase-day .cs-header {
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom-color: #94a3b8;
+    color: #0f172a;
+}
+
+body.theme-light .cs-phase-day .cs-res-pill {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .cs-phase-day .cs-res-pill.cs-hp-pill {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+}
+
+body.theme-light .cs-phase-day .cs-subbar {
+    background: rgba(224, 242, 254, 0.92);
+    color: #0c4a6e;
+    border-bottom: 1px solid #bae6fd;
+}
+
+body.theme-light .cs-phase-day .cs-board-frame {
+    background: #dcfce7;
+    border-color: #4ade80;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+body.theme-light .cs-phase-day .cs-tile {
+    background: rgba(134, 239, 172, 0.55);
+    border-color: rgba(21, 128, 61, 0.25);
+    color: #0f172a;
+}
+
+body.theme-light .cs-phase-day .cs-tile-empty-plus {
+    color: rgba(21, 128, 61, 0.45);
+}
+
+body.theme-light .cs-phase-day .cs-day-controls {
+    background: rgba(255, 255, 255, 0.95);
+    border-top-color: #cbd5e1;
+}
+
+body.theme-light .cs-phase-day .cs-day-hint {
+    color: #334155;
+}
+
+/* 夜フェーズでもライトテーマの選択肢は高コントラストに */
+body.theme-light .cs-night-controls {
+    background: #1e1b4b;
+    border-top-color: #6366f1;
+}
+
+body.theme-light .cs-night-controls .adv-choice-btn {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #94a3b8;
+    border-bottom-color: #64748b;
+}
+
+body.theme-light .cs-mining-loot-bar {
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+}
+
+/* ------------------------------------------
+   小型スマホ（幅360px / 高さ640px）レスポンシブ最適化
+   ------------------------------------------ */
+@media (max-width: 400px) {
+    .cs-header {
+        padding: 4px 6px;
+        gap: 4px;
+    }
+
+    .cs-day-badge {
+        padding: 3px 7px;
+        font-size: 0.74rem;
+    }
+
+    .cs-res-pill {
+        padding: 2px 5px;
+        font-size: 0.7rem;
+    }
+
+    .cs-day-primary-row > button {
+        font-size: 0.8rem;
+        padding: 5px 6px;
+    }
+
+    .cs-sp-btn {
+        min-width: 98px;
+        font-size: 0.7rem;
+    }
+}
+
+@media (max-height: 670px) {
+    .cs-board-wrap {
+        padding: 3px 6px;
+    }
+
+    .cs-phase-night .cs-board-frame {
+        width: min(74vw, 256px, calc(100dvh - 308px));
+    }
+
+    .cs-night-controls {
+        padding: 5px 8px 6px;
+        gap: 4px;
+    }
+
+    .cs-night-controls .adv-q-box {
+        min-height: 40px;
+        max-height: 58px;
+        padding: 5px 7px;
+    }
+
+    .cs-night-controls .adv-choice-btn {
+        min-height: 42px;
+    }
+}
