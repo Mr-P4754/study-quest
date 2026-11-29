@@ -4,10 +4,10 @@
 // URLプロトコル: ?sq_share=<mode>:<version>:<base64url>
 // ==========================================
 
-import { gameState } from './state.js?v=11.5.0';
-import { playSE } from './utils.js?v=11.5.0';
-import { showAlert } from './ui-manager.js?v=11.5.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=11.5.0';
+import { gameState } from './state.js?v=11.5.1';
+import { playSE } from './utils.js?v=11.5.1';
+import { showAlert } from './ui-manager.js?v=11.5.1';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=11.5.1';
 
 const _shareHandlers = new Map();
 let _activeScanCallback = null;

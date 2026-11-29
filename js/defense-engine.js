@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getDisplayName,
     getGradeMultiplier,
     toggleMute
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +27,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.5.0';
+} from './ui-manager.js?v=11.5.1';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,23 +54,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.0';
+} from './quiz-adapter.js?v=11.5.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.5.0';
+} from './qr-share-core.js?v=11.5.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.5.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=11.5.1';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.0';
+} from './adventure-tutorial.js?v=11.5.1';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義
@@ -958,13 +958,13 @@ function bindStaticDomEvents() {
     const subjSel = document.getElementById('td-subject-select');
     const unitSel = document.getElementById('td-unit-select');
     gradeSel?.addEventListener('change', async () => {
-        const g = gradeSel.value;
-        try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {}
+        const g = gradeSel.value || '';
+        if (g) { try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {} }
         await populateSubjectSelect(g, subjSel, true);
         populateUnitSelect(g, subjSel?.value || 'ALL', unitSel, true);
     });
     subjSel?.addEventListener('change', () => {
-        populateUnitSelect(gradeSel?.value || '小3', subjSel.value, unitSel, true);
+        populateUnitSelect(gradeSel?.value || '', subjSel.value, unitSel, true);
     });
 
     // Deck editor modal
@@ -1139,16 +1139,13 @@ export async function openDefenseSetup(options = {}) {
 
     renderSetupUI();
 
-    // クイズ出題セレクト初期化
+    // クイズ出題セレクト初期化（デフォルト未選択「選択してください」）
     const gradeSel = document.getElementById('td-grade-select');
     const subjSel = document.getElementById('td-subject-select');
     const unitSel = document.getElementById('td-unit-select');
-    if (gradeSel && gradeSel.options.length === 0) {
-        populateGradeSelect(gradeSel);
-    }
-    const chosenGrade = gradeSel?.value || '小3';
-    await populateSubjectSelect(chosenGrade, subjSel, true);
-    populateUnitSelect(chosenGrade, subjSel?.value || 'ALL', unitSel, true);
+    populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect('', subjSel, true);
+    populateUnitSelect('', 'ALL', unitSel, true);
 
     maybeShowFirstTimeTutorial('defense');
 }
@@ -1629,7 +1626,13 @@ async function startBattle() {
         _selectedStage = 1;
     }
 
-    const grade = document.getElementById('td-grade-select')?.value || localStorage.getItem('sq_last_adv_grade') || '小3';
+    const gradeSel = document.getElementById('td-grade-select');
+    const grade = gradeSel?.value || '';
+    if (!grade) {
+        showAlert('もんだいの 学年を 選んでね！');
+        gradeSel?.focus();
+        return;
+    }
     const subject = document.getElementById('td-subject-select')?.value || 'ALL';
     const unit = document.getElementById('td-unit-select')?.value || 'ALL';
 
@@ -3338,11 +3341,11 @@ function updateDeployBarUI() {
     const fb = document.getElementById('td-quiz-feedback');
     if (fb && !fb.classList.contains('ok') && !fb.classList.contains('ng')) {
         if (battle.phase === 'playing' && battle.allies.length === 0 && hasReadySlot) {
-            fb.textContent = '👆 光っているキャラボタンをタップして出撃しよう！';
+            fb.textContent = '👆 光っている キャラのボタンを おして だそう！';
             fb.classList.add('is-coach-tip');
         } else if (fb.classList.contains('is-coach-tip')) {
             fb.classList.remove('is-coach-tip');
-            fb.textContent = 'クイズに答えてENをためよう！';
+            fb.textContent = 'クイズに こたえて EN をためよう！';
         }
     }
 

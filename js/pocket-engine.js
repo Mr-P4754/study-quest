@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     playSE,
@@ -22,7 +22,7 @@ import {
     getDisplayName,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
 import {
     closeAllCategoryModals,
@@ -30,16 +30,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.5.0';
+} from './ui-manager.js?v=11.5.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.5.0';
+} from './qr-share-core.js?v=11.5.1';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -62,14 +62,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.0';
+} from './quiz-adapter.js?v=11.5.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.0';
+} from './adventure-tutorial.js?v=11.5.1';
 
 // ==========================================
 // 定数・マスター定義
@@ -957,13 +957,13 @@ function bindStaticListeners() {
     const subjSel = document.getElementById('pk-subject-select');
     const unitSel = document.getElementById('pk-unit-select');
     gradeSel?.addEventListener('change', async () => {
-        const g = gradeSel.value;
-        try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {}
+        const g = gradeSel.value || '';
+        if (g) { try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {} }
         await populateSubjectSelect(g, subjSel, true);
         populateUnitSelect(g, subjSel?.value || 'ALL', unitSel, true);
     });
     subjSel?.addEventListener('change', () => {
-        populateUnitSelect(gradeSel?.value || '小3', subjSel.value || 'ALL', unitSel, true);
+        populateUnitSelect(gradeSel?.value || '', subjSel.value || 'ALL', unitSel, true);
     });
 
     document.getElementById('pk-open-deck-btn')?.addEventListener('click', openPocketDeckEditor);
@@ -1081,12 +1081,9 @@ export async function openPocketSetup() {
     const gradeSel = document.getElementById('pk-grade-select');
     const subjSel = document.getElementById('pk-subject-select');
     const unitSel = document.getElementById('pk-unit-select');
-    if (gradeSel && gradeSel.options.length === 0) {
-        populateGradeSelect(gradeSel);
-    }
-    const curGrade = gradeSel?.value || localStorage.getItem('sq_last_adv_grade') || '小3';
-    await populateSubjectSelect(curGrade, subjSel, true);
-    populateUnitSelect(curGrade, subjSel?.value || 'ALL', unitSel, true);
+    populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect('', subjSel, true);
+    populateUnitSelect('', 'ALL', unitSel, true);
 
     maybeShowFirstTimeTutorial('pocket');
 }
@@ -1370,7 +1367,13 @@ function renderDeckEditor() {
 
 async function startPocketBattleFromSetup() {
     ensurePocketDomMounted();
-    const grade = document.getElementById('pk-grade-select')?.value || localStorage.getItem('sq_last_adv_grade') || '小3';
+    const gradeSel = document.getElementById('pk-grade-select');
+    const grade = gradeSel?.value || '';
+    if (!grade) {
+        showAlert('もんだいの 学年を 選んでね！');
+        gradeSel?.focus();
+        return;
+    }
     const subject = document.getElementById('pk-subject-select')?.value || 'ALL';
     const unit = document.getElementById('pk-unit-select')?.value || 'ALL';
 
@@ -1388,7 +1391,7 @@ async function startPocketBattleFromSetup() {
     try {
         poolState = await loadQuestionPool({ grade, subject, unit, includeCalc: true });
     } catch (e) {
-        poolState = await loadQuestionPool({ grade: '小3', subject: 'ALL', unit: 'ALL', includeCalc: true });
+        poolState = await loadQuestionPool({ grade, subject: 'ALL', unit: 'ALL', includeCalc: true });
     } finally {
         if (startBtn) startBtn.disabled = false;
     }

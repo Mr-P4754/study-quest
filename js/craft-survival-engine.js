@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=11.5.0';
+} from './ui-manager.js?v=11.5.1';
 
 import {
     loadQuestionPool,
@@ -48,23 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.0';
+} from './quiz-adapter.js?v=11.5.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.5.0';
+} from './qr-share-core.js?v=11.5.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
-import { generateStudyelSvg } from './studyel-engine.js?v=11.5.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
+import { generateStudyelSvg } from './studyel-engine.js?v=11.5.1';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.0';
+} from './adventure-tutorial.js?v=11.5.1';
 
 // ==========================================
 // 定数・マスター定義
@@ -743,7 +743,7 @@ function ensureDomMounted() {
 
             <div class="cs-bottom-area">
                 <div id="cs-day-controls" class="cs-day-controls">
-                    <div id="cs-coach-hint" class="cs-coach-hint">💡 ステップ1：まずは「⛏️ 採掘クイズ」で木や石をあつめよう！</div>
+                    <div id="cs-coach-hint" class="cs-coach-hint">💡 ステップ1：まずは「⛏️ 採掘クイズ」で 木や石を 集めよう！</div>
                     <div class="cs-day-primary-row">
                         <button type="button" id="cs-btn-mine" class="menu-btn btn-green">⛏️ 採掘クイズ (3問)</button>
                         <button type="button" id="cs-btn-start-night" class="menu-btn btn-purple">🌙 夜をむかえる</button>
@@ -902,13 +902,13 @@ function bindStaticListeners() {
     const subjSel = document.getElementById('cs-subject-select');
     const unitSel = document.getElementById('cs-unit-select');
     gradeSel?.addEventListener('change', async () => {
-        const g = gradeSel.value || '小3';
-        try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {}
+        const g = gradeSel.value || '';
+        if (g) { try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {} }
         await populateSubjectSelect(g, subjSel, true);
         populateUnitSelect(g, subjSel.value || 'ALL', unitSel, true);
     });
     subjSel?.addEventListener('change', () => {
-        populateUnitSelect(gradeSel?.value || '小3', subjSel.value || 'ALL', unitSel, true);
+        populateUnitSelect(gradeSel?.value || '', subjSel.value || 'ALL', unitSel, true);
     });
 
     // メイン画面ヘッダー＆ボタン
@@ -1040,14 +1040,13 @@ export async function openCraftSurvivalSetup() {
         }
     }
 
-    // 学年・教科・単元プルダウン初期化
+    // 学年・教科・単元プルダウン初期化（デフォルト未選択「選択してください」）
     const gradeSel = document.getElementById('cs-grade-select');
     const subjSel = document.getElementById('cs-subject-select');
     const unitSel = document.getElementById('cs-unit-select');
-    const prefGrade = sc.activeRun?.grade || safeGetLastGrade('小3');
-    populateGradeSelect(gradeSel, prefGrade);
-    await populateSubjectSelect(gradeSel?.value || prefGrade, subjSel, true);
-    populateUnitSelect(gradeSel?.value || prefGrade, subjSel?.value || 'ALL', unitSel, true);
+    populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect('', subjSel, true);
+    populateUnitSelect('', 'ALL', unitSel, true);
 
     document.getElementById('cs-setup-overlay')?.classList.remove('hidden');
 
@@ -1060,13 +1059,20 @@ export function closeCraftSurvivalSetup() {
 }
 
 async function handleStartNewRunClick() {
+    const gradeSel = document.getElementById('cs-grade-select');
+    const grade = gradeSel?.value || '';
+    if (!grade) {
+        showAlert('もんだいの 学年を 選んでね！');
+        gradeSel?.focus();
+        return;
+    }
+
     const sc = ensureSurvivalState();
     if (sc.activeRun && Number(sc.activeRun.day) >= 1) {
         const ok = await showConfirm(`進行中の Day ${sc.activeRun.day} のセーブデータをリセットして、Day 1 から新しくサバイバルを始めますか？`);
         if (!ok) return;
     }
 
-    const grade = document.getElementById('cs-grade-select')?.value || '小3';
     const subject = document.getElementById('cs-subject-select')?.value || 'ALL';
     const unit = document.getElementById('cs-unit-select')?.value || 'ALL';
     try { localStorage.setItem('sq_last_adv_grade', grade); } catch (e) {}
@@ -1267,15 +1273,15 @@ function renderBottomControls() {
             const tileCount = runState.tiles ? runState.tiles.size : 0;
             const totalRes = (runState.res?.w || 0) + (runState.res?.s || 0) + (runState.res?.m || 0);
             if (tileCount === 0 && totalRes <= 8 && runState.ap === MAX_AP) {
-                coachEl.textContent = '💡 ステップ1：まずは「⛏️ 採掘クイズ」で木や石をあつめよう！（マスをタップしてすぐ建築もOK）';
+                coachEl.textContent = '💡 ステップ1：まずは「⛏️ 採掘クイズ」で 木や石を 集めよう！（マスをおして すぐ作ってもOK）';
             } else if (tileCount === 0) {
-                coachEl.textContent = '💡 ステップ2：上の7×7マスをタップして「🪵柵」や「🗼見張り台」を建てよう！';
+                coachEl.textContent = '💡 ステップ2：上のマスをおして「🪵木のさく」や「🗼見はり台」を たてよう！';
             } else if (towerCount > 0 && gCount < Math.min(towerCount, 4)) {
-                coachEl.textContent = '💡 ステップ3：建てた「🗼見張り台」をタップして所持キャラを配置しよう！';
+                coachEl.textContent = '💡 ステップ3：たてた「🗼見はり台」をおして じぶんのキャラを おこう！';
             } else if (runState.ap > 0) {
-                coachEl.textContent = '💡 準備OK！さらに「⛏️ 採掘」で強化するか、「🌙 夜をむかえる」で防衛開始！';
+                coachEl.textContent = '💡 じゅんびOK！もっと ざいりょうを集めるか、「🌙 夜をむかえる」で スタート！';
             } else {
-                coachEl.textContent = '💡 APを使い切ったよ！「🌙 夜をむかえる」をタップして夜を防衛しよう！';
+                coachEl.textContent = '💡 昼のじゅんび おわり！「🌙 夜をむかえる」をおして 夜をまもりぬこう！';
             }
         }
     }
@@ -3453,9 +3459,14 @@ function openFriendBaseOverlay(decoded) {
         <button type="button" id="cs-friend-cheer-btn" class="menu-btn ${alreadyCheered ? 'btn-gray' : 'btn-orange'} btn-full-w mt-10" ${alreadyCheered ? 'disabled' : ''}>
             ${alreadyCheered ? '✅ 応援スタンプ送信済み！' : '📣 応援スタンプを送る（全資源+2 GET!）'}
         </button>
+        <div class="adv-form-row mt-10">
+            <label for="cs-friend-grade-select">📘 模擬防衛の学年</label>
+            <select id="cs-friend-grade-select" class="adv-select"></select>
+        </div>
         <button type="button" id="cs-friend-mock-btn" class="menu-btn btn-purple btn-full-w mt-10">⚔️ この拠点レイアウトで1夜模擬防衛！</button>
     `;
 
+    populateGradeSelect(document.getElementById('cs-friend-grade-select'), '');
     document.getElementById('cs-friend-cheer-btn')?.addEventListener('click', handleCheerFriendBase);
     document.getElementById('cs-friend-mock-btn')?.addEventListener('click', startFriendMockDefense);
 
@@ -3503,6 +3514,13 @@ function handleCheerFriendBase() {
 
 function startFriendMockDefense() {
     if (!viewingFriendBlueprint) return;
+    const gradeSel = document.getElementById('cs-friend-grade-select');
+    const grade = gradeSel?.value || '';
+    if (!grade) {
+        showAlert('もんだいの 学年を 選んでね！');
+        gradeSel?.focus();
+        return;
+    }
     if (runState && !runState.isMockFriendRun) {
         persistActiveRun(false);
     }
@@ -3516,7 +3534,7 @@ function startFriendMockDefense() {
         mockTiles.set(idx, { ...t });
     });
 
-    const grade = safeGetLastGrade('小3');
+    try { localStorage.setItem('sq_last_adv_grade', grade); } catch (e) {}
     runState = {
         day: Math.max(1, Math.min(15, bp.day || 5)),
         phase: 'day',

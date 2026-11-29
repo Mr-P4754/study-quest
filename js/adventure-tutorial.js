@@ -1,16 +1,16 @@
 // ==========================================
 // js/adventure-tutorial.js
-// 新規5アドベンチャーモード共通 2層チュートリアルエンジン
+// 新規5アドベンチャーモード共通 2層チュートリアルエンジン（小学3年生向けやさしい表記）
 // Layer 1: 図解ビジュアルスライドモーダル（各モード4枚・全20図解）
 // Layer 2: 実画面スポットライト・コーチツアー（各モード4ステップ）
 // ==========================================
 
-import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=11.5.0';
-import { playSE } from './utils.js?v=11.5.0';
-import { GuideModule } from './ui-manager.js?v=11.5.0';
+import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=11.5.1';
+import { playSE } from './utils.js?v=11.5.1';
+import { GuideModule } from './ui-manager.js?v=11.5.1';
 
 // ==========================================
-// モード別 チュートリアルコンテンツ定義（小学2〜6年生向け図解＋短文）
+// モード別 チュートリアルコンテンツ定義（小学3年生にわかる漢字＋やさしい表現）
 // ==========================================
 
 const TUTORIAL_MODES = {
@@ -32,114 +32,114 @@ const TUTORIAL_MODES = {
                             <span class="at-pill blue">● あなた 62%</span>
                             <div style="margin:4px 0;font-size:0.7rem;">VS</div>
                             <span class="at-pill orange">▲ あいて 31%</span>
-                            <div style="margin-top:5px;"><span class="at-pill gold">⏱ 60〜90びょう</span></div>
+                            <div style="margin-top:5px;"><span class="at-pill gold">⏱ 60〜90秒</span></div>
                         </div>
                     </div>
                 `,
                 points: [
-                    'きみは <span class="adv-tut-em">青いインク（●）</span>、あいては <span class="adv-tut-em-warn">オレンジ（▲）</span>！',
-                    'じかん切れのときに <span class="adv-tut-em-gold">ぬった面積が ひろいチーム</span> の勝ちだよ！'
+                    'きみは <span class="adv-tut-em">青いインク（●）</span>、あいては <span class="adv-tut-em-warn">オレンジ（▲）</span> だよ！',
+                    'じかんが おわったとき、<span class="adv-tut-em-gold">ぬったマスが多い チーム</span> の勝ち！'
                 ]
             },
             {
-                title: '② すばやく 正解するほど たくさんぬれる！',
+                title: '② はやく せいかいするほど たくさんぬれる！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-gold" style="flex:1;">
                             <span class="at-big-ico">⚡</span>
                             <b>はやい！</b><br>
-                            <span class="adv-tut-em-gold">9マス</span> ぬり！
+                            <span class="adv-tut-em-gold">9マス</span> ぬれる！
                         </div>
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">✨</span>
                             <b>ふつう</b><br>
-                            <span class="adv-tut-em">5マス</span> ぬり！
+                            <span class="adv-tut-em">5マス</span> ぬれる！
                         </div>
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">👍</span>
                             <b>ゆっくり</b><br>
-                            <span class="adv-tut-em-ok">3マス</span> ぬり！
+                            <span class="adv-tut-em-ok">3マス</span> ぬれる！
                         </div>
                     </div>
                 `,
                 points: [
-                    'クイズに 正解すると <span class="adv-tut-em">インクが はっしゃ</span> されるよ！',
-                    'まちがえても ペナルティは 少しだけ。どんどん といて ぬりかえそう！'
+                    'クイズに せいかいすると <span class="adv-tut-em">インクが とんでいく</span> よ！',
+                    'まちがえても だいじょうぶ。どんどん といて ぬりかえそう！'
                 ]
             },
             {
-                title: '③ 3人こうたい＆マスをタップで ねらいうち！',
+                title: '③ 3人でブキチェンジ＆マスをおして ねらいうち！',
                 diagramHtml: `
                     <div class="at-pt-weapons">
-                        <div class="at-box accent-red">🔥 <b>ボム型</b><br>まわり3×3をドカン！</div>
-                        <div class="at-box accent-blue">💧 <b>レーザー型</b><br>タテヨコ1列＋時間UP</div>
-                        <div class="at-box accent-gold">⚡ <b>スプリンクラー</b><br>十字＋自動で追加ぬり</div>
-                        <div class="at-box accent-purple">✨ <b>スター型</b><br>星9マス＆上書き強い</div>
+                        <div class="at-box accent-red">🔥 <b>ボム</b><br>まわり 3×3を ドカン！</div>
+                        <div class="at-box accent-blue">💧 <b>レーザー</b><br>たて・よこ 1れつ！</div>
+                        <div class="at-box accent-gold">⚡ <b>まきちらし</b><br>十じ＋じどうで ぬる！</div>
+                        <div class="at-box accent-purple">✨ <b>スター</b><br>星のかたち 9マス！</div>
                     </div>
-                    <span class="at-pill gold">🎯 ばんめんをタップすると そこをねらいうち！</span>
+                    <span class="at-pill gold">🎯 マスをおすと そこを ねらえるよ！</span>
                 `,
                 points: [
-                    '下の3キャラをタップすると <span class="adv-tut-em">いつでも ブキを チェンジ</span> できるよ！',
-                    'すきなマスをタップすると <span class="adv-tut-em-gold">🎯ピン</span> がついて そこをねらえるよ！'
+                    '下の3人を おすと <span class="adv-tut-em">いつでも ブキを かえられる</span> よ！',
+                    'すきなマスを おすと <span class="adv-tut-em-gold">🎯マーク</span> がついて そこをねらえるよ！'
                 ]
             },
             {
-                title: '④ 5コンボSP＆残り15秒スパートで大ぎゃくてん！',
+                title: '④ 5回つづけて せいかいで メガボム！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-gold">
                             <span class="at-big-ico">🔥</span>
-                            5れんぞく正解
+                            5回つづけて<br>せいかい
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-purple">
                             <span class="at-big-ico">💥</span>
-                            <b>メガペイントボム</b><br>最大15マス一気ぬり！
+                            <b>メガボム！</b><br>15マス いっきぬり！
                         </div>
                     </div>
-                    <span class="at-pill red">⏱ のこり15びょう〜 ラストスパートでぬり範囲アップ！</span>
+                    <span class="at-pill red">⏱ のこり15秒〜 ぬれるマスが もっとふえるよ！</span>
                 `,
                 points: [
-                    '5コンボで <span class="adv-tut-em-gold">💥メガボム</span> が光ったら タップして 大ぎゃくてんしよう！',
-                    'のこり15びょうは ぬれるマスが 増えるから さいごまで あきらめないで！'
+                    '5回つづけて せいかいすると <span class="adv-tut-em-gold">💥メガボム</span> が光るよ！おして 大ぎゃくてん！',
+                    'のこり15秒は ぬれるマスが ふえるから さいごまで がんばろう！'
                 ]
             }
         ],
         spotlight: [
             {
                 selector: '#pt-board-grid',
-                title: '🎨 インクじんとりばんめん',
-                text: '青いマス（●）を たくさん ぬったほうが勝ち！すきなマスをタップすると 🎯ねらいうち もできるよ！'
+                title: '🎨 じんとりボード',
+                text: '青いマス（●）を たくさん ぬったほうが勝ち！すきなマスをおすと 🎯ねらいうち もできるよ！'
             },
             {
                 selector: '#pt-choices-grid',
-                title: '❓ クイズにこたえてインク発射！',
-                text: 'ここで 4たくクイズに こたえよう！すばやく正解するほど たくさん（最大9マス！）ぬれるよ！'
+                title: '❓ クイズにこたえよう！',
+                text: 'クイズに せいかいすると インクがとぶよ！はやく こたえるほど たくさん（いちばん多いと9マス！）ぬれるよ！'
             },
             {
                 selector: '#pt-member-0',
-                title: '👥 3キャラでブキこうたい',
-                text: '下の3人ボタンをタップすると、🔥ボム・💧レーザー・⚡スプリンクラーなどを いつでも切り替えられるよ！'
+                title: '👥 3人でブキをかえよう',
+                text: '下の3人をおすと、🔥ボムや 💧レーザーなど ぬりかたを いつでも かえられるよ！'
             },
             {
                 selector: '#pt-sp-btn',
-                title: '💥 5コンボでSPメガボム！',
-                text: '5れんぞく正解で SPがたまるよ！ボタンが光ったら タップして 最大15マスを一気にぬりかえそう！'
+                title: '💥 5回せいかいで メガボム！',
+                text: '5回つづけて せいかいすると 光るよ！おすと 15マスを いっきに ぬりかえせるよ！'
             }
         ]
     },
 
     defense: {
         badge: '🏰 スタディ・ディフェンス',
-        finalCta: '✨ わかった！出撃しよう！',
+        finalCta: '✨ わかった！あそぶ！',
         slides: [
             {
-                title: '① 味方をだして 敵の城を おとそう！',
+                title: '① 味方をだして てきのおしろを たおそう！',
                 diagramHtml: `
                     <div class="at-td-lane" aria-hidden="true">
                         <div class="at-td-castle">
                             <span style="font-size:1.5rem;">🏰</span>
-                            <span>じぶんの城</span>
+                            <span>じぶんのおしろ</span>
                         </div>
                         <div class="at-td-mid">
                             <span>⚔️✏️</span>
@@ -150,237 +150,237 @@ const TUTORIAL_MODES = {
                         </div>
                         <div class="at-td-castle">
                             <span style="font-size:1.5rem;">🏯</span>
-                            <span>敵の城</span>
+                            <span>てきのおしろ</span>
                         </div>
                     </div>
-                    <span class="at-pill green">🏆 右の「敵の城」のHPを 0 にしたら勝ち！</span>
+                    <span class="at-pill green">🏆 右の「てきのおしろ」のHPを 0 にしたら 勝ち！</span>
                 `,
                 points: [
-                    '左の <span class="adv-tut-em">じぶんの城</span> を守りながら、右の <span class="adv-tut-em-warn">敵の城</span> をこうげきしよう！',
-                    '全10ステージ＋<span class="adv-tut-em-gold">♾️エンドレス防衛</span> に ちょうせんできるよ！'
+                    '左の <span class="adv-tut-em">じぶんのおしろ</span> を守りながら、右の <span class="adv-tut-em-warn">てきのおしろ</span> を こうげきしよう！',
+                    'ぜんぶで 10ステージ！どこまで いけるか ためす <span class="adv-tut-em-gold">♾️エンドレス</span> もあるよ！'
                 ]
             },
             {
-                title: '② クイズ正解 ➔ ENため ➔ キャラをタップで出撃！',
+                title: '② クイズせいかい ➔ ENため ➔ キャラをおして だそう！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">❓</span>
-                            クイズ正解
+                            クイズ<br>せいかい
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-gold" style="flex:1;">
                             <span class="at-big-ico">⚡</span>
-                            ENたまる<br><small>速答+30EN</small>
+                            ENがたまる<br><small>はやいと +30</small>
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">👆</span>
-                            光るキャラを<br>タップ出撃！
+                            光るキャラを<br>おして だす！
                         </div>
                     </div>
                 `,
                 points: [
-                    'クイズに正解すると <span class="adv-tut-em-gold">⚡EN（エネルギー）</span> がたまるよ！',
-                    'ENがたまって <span class="adv-tut-em-ok">光ったキャラボタン</span> をタップすると 味方が とびだすよ！'
+                    'クイズに せいかいすると <span class="adv-tut-em-gold">⚡EN（エネルギー）</span> が たまるよ！',
+                    'ENがたまって <span class="adv-tut-em-ok">光ったキャラのボタン</span> を おすと 味方が とびだすよ！'
                 ]
             },
             {
-                title: '③ 安いN/Rキャラを「かべ役」にするのがコツ！',
+                title: '③ やすい N・R キャラを まもりやくに しよう！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">🛡️</span>
-                            <b>N / R (20〜30EN)</b><br>すぐ出せるかべ役！
+                            <b>N・R (20〜30EN)</b><br>すぐだせる まもりやく！
                         </div>
                         <span class="at-arrow">＋</span>
                         <div class="at-box accent-purple" style="flex:1;">
                             <span class="at-big-ico">⚔️</span>
-                            <b>SR〜UR (40〜60EN)</b><br>うしろから大ダメージ！
+                            <b>SR〜UR (40〜60EN)</b><br>うしろから 大ダメージ！
                         </div>
                     </div>
                     <div class="at-row">
-                        <span class="at-pill red">🔥近接つよい</span>
-                        <span class="at-pill blue">💧遠く＆おそく</span>
-                        <span class="at-pill gold">⚡範囲＆EN回収</span>
-                        <span class="at-pill purple">✨味方パワーUP</span>
+                        <span class="at-pill red">🔥ちかくで強い</span>
+                        <span class="at-pill blue">💧とおく・おそく</span>
+                        <span class="at-pill gold">⚡まとめてこうげき</span>
+                        <span class="at-pill purple">✨みんなを強く</span>
                     </div>
                 `,
                 points: [
-                    'さいしょは <span class="adv-tut-em-ok">コストの安い N/R キャラ</span> で 敵をくいとめよう！',
-                    'まよったら <span class="adv-tut-em">✨自動編成</span> ボタンで バランスのいい6体デッキが すぐ組めるよ！'
+                    'さいしょは <span class="adv-tut-em-ok">すぐだせる N・R キャラ</span> で てきを とめよう！',
+                    'まよったら <span class="adv-tut-em">✨自動編成（おまかせ）</span> ボタンで 6人を すぐに えらべるよ！'
                 ]
             },
             {
-                title: '④ 5コンボで 必殺「きょてんキャノン」はっしゃ！',
+                title: '④ 5回つづけて せいかいで「おしろキャノン」！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-gold">
                             <span class="at-big-ico">🔥</span>
-                            5コンボごとに<br>SP +1
+                            5回つづけて<br>せいかい
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-red">
                             <span class="at-big-ico">🏰💥</span>
-                            <b>きょてんキャノン！</b><br>敵を一気にふきとばす！
+                            <b>おしろキャノン！</b><br>てきを いっきに ふきとばす！
                         </div>
                     </div>
-                    <span class="at-pill blue">💡 負けても・とちゅう撤退でも がんばりXPがもらえるよ！</span>
+                    <span class="at-pill blue">💡 まけても とちゅうでやめても けいけんち(XP)が もらえるよ！</span>
                 `,
                 points: [
-                    'リーダーの属性で キャノンの効果がかわるよ（大ダメージ・凍結・EN回復・全体強化）！',
-                    'ピンチのときは 右の <span class="adv-tut-em-gold">🏰キャノンボタン</span> で 逆転しよう！'
+                    'リーダーの タイプによって キャノンの はたらきが かわるよ！',
+                    'ピンチのときは 右の <span class="adv-tut-em-gold">🏰キャノンボタン</span> を おして 大ぎゃくてんしよう！'
                 ]
             }
         ],
         spotlight: [
             {
                 selector: '#td-canvas',
-                title: '⚔️ ここがバトル戦場！',
-                text: '左が じぶんの城🏰、右が 敵の城🏯だよ。味方キャラを どんどん出して、右の敵の城HPを 0にしよう！'
+                title: '⚔️ ここが たたかうばしょ！',
+                text: '左が じぶんのおしろ🏰、右が てきのおしろ🏯だよ。味方をどんどん出して、右のおしろのHPを 0にしよう！'
             },
             {
                 selector: '#td-choices-grid',
-                title: '❓ クイズに答えて EN をためよう',
-                text: 'クイズに 正解すると ⚡EN がふえるよ！すばやく答えるほど たくさん（最大+30EN）たまるよ！'
+                title: '❓ クイズにこたえて EN をためよう',
+                text: 'クイズに せいかいすると ⚡EN がふえるよ！はやく こたえるほど たくさん（+30EN）たまるよ！'
             },
             {
                 selector: '#td-deploy-bar',
-                title: '👆 光ったキャラをタップで出撃！',
-                text: 'ENが足りて 光っているボタンをタップすると 味方が出撃！まずは安いN/Rキャラから出してみよう！'
+                title: '👆 光ったキャラをおして だそう！',
+                text: 'ENがたまって 光っているボタンをおすと 味方がでてくるよ！まずは やすい N・R キャラから だしてみよう！'
             },
             {
                 selector: '#td-cannon-btn',
-                title: '🏰 必殺！きょてんキャノン',
-                text: '5れんぞく正解で SPが1つたまるよ！たまったら ここをタップして 強力なキャノンを発射しよう！'
+                title: '🏰 ひっさつ！おしろキャノン',
+                text: '5回つづけて せいかいすると たまるよ！光ったら ここをおして つよいビームを うとう！'
             }
         ]
     },
 
     tycoon: {
         badge: '🏠 スタディ・タイクーン',
-        finalCta: '✨ わかった！基地を見てみよう！',
+        finalCta: '✨ わかった！きちを見る！',
         slides: [
             {
-                title: '① ほうちでは増えない！「勉強連動」のひみつきち',
+                title: '① 勉強するほど 育つ「ひみつきち」！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-red" style="flex:1;">
                             <span class="at-big-ico">💤❌</span>
-                            じかん放置では<br>増えないよ
+                            じかんがたつだけでは<br>ふえないよ
                         </div>
                         <div class="at-box accent-green" style="flex:1.2;">
                             <span class="at-big-ico">📚⭕</span>
-                            <b>クイズ1問正解ごとに</b><br><span class="adv-tut-em-gold">🪙BC（ベースコイン）生産！</span>
+                            <b>クイズ1問 せいかいで</b><br><span class="adv-tut-em-gold">🪙BC（コイン）ゲット！</span>
                         </div>
                     </div>
                 `,
                 points: [
-                    'お気に入りの文房具キャラを 台座にかざって <span class="adv-tut-em-gold">ひみつきち</span> をつくろう！',
-                    'キャラをかざるほど <span class="adv-tut-em">クイズ1問でもらえる BC</span> が どんどん増えるよ！'
+                    'すきな文ぼうぐキャラを へやに かざって <span class="adv-tut-em-gold">ひみつきち</span> をつくろう！',
+                    'キャラを たくさん かざるほど <span class="adv-tut-em">クイズ1問でもらえる コイン(BC)</span> が ふえるよ！'
                 ]
             },
             {
-                title: '② 他のクエストで勉強した分も「貯蔵庫」にたまる！',
+                title: '② ほかのクエストで 勉強したぶんも たまるよ！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">⚔️</span>
-                            いつもの<br>クエスト学習
+                            ほかのクエストで<br>勉強する
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-gold" style="flex:1;">
                             <span class="at-big-ico">📦</span>
-                            <b>貯蔵庫に</b><br>自動でたまる
+                            <b>コインばこに</b><br>じどうでたまる
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">💰</span>
-                            基地を開いて<br>まとめて収穫！
+                            きちを開いて<br>まとめてゲット！
                         </div>
                     </div>
                 `,
                 points: [
-                    '通常クエストや 計算・探索・陣取りなどで 正解した分も <span class="adv-tut-em-gold">📦貯蔵庫</span> にたまるよ！',
-                    '基地にきたら <span class="adv-tut-em-ok">💰まとめて収穫</span> をタップして 気持ちよくゲットしよう！'
+                    'いつものクエストや 計算・じんとりで せいかいしたぶんも <span class="adv-tut-em-gold">📦コインばこ（貯蔵庫）</span> に たまるよ！',
+                    'ひみつきちを 開いたら <span class="adv-tut-em-ok">💰まとめて収穫</span> を おして いっきに もらおう！'
                 ]
             },
             {
-                title: '③ 👑推し台座・シナジー・⚡フィーバーで最大5倍！',
+                title: '③ 👑おし台座 ＆ ⚡フィーバー学習で いっきに5倍！',
                 diagramHtml: `
                     <div class="at-ty-room">
-                        <div class="at-box accent-gold">👑 <b>推し台座</b><br>生産力 ×2.0倍！</div>
-                        <div class="at-box accent-red">🔥 <b>同じ属性</b><br>コーナー配置でUP！</div>
+                        <div class="at-box accent-gold">👑 <b>おし台座</b><br>コイン 2倍！</div>
+                        <div class="at-box accent-red">🔥 <b>おなじタイプ</b><br>ならべるとアップ！</div>
                     </div>
-                    <span class="at-pill purple">⚡ 基地内の「フィーバー学習(5問)」は 連続正解で 最大×5倍BC！</span>
+                    <span class="at-pill purple">⚡「フィーバー学習(5問)」は つづけてせいかいで 5倍コイン！</span>
                 `,
                 points: [
-                    '左上の <span class="adv-tut-em-gold">👑推し特設台座</span> には いちばん強いキャラを かざるのがおすすめ！',
-                    '迷ったら <span class="adv-tut-em">✨おまかせ配置</span> ボタンひとつで 最強にならべてくれるよ！'
+                    '左上の <span class="adv-tut-em-gold">👑おし台座</span> には いちばん強いキャラを おくのが おすすめ！',
+                    'まよったら <span class="adv-tut-em">✨おまかせ配置</span> をおすだけで じどうで うまく ならべてくれるよ！'
                 ]
             },
             {
-                title: '④ 増築・転生・📕📘ページ交換！怪盗も完全ノーリスク！',
+                title: '④ コインで へやをひろく！かいとうが出ても あんしん！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">🔨</span>
-                            増築＆転生<br><small>永続+50%!</small>
+                            へやをひろく<br><small>きせかえもOK</small>
                         </div>
                         <div class="at-box accent-purple" style="flex:1;">
                             <span class="at-big-ico">📕📘</span>
-                            ページ交換<br><small>本編XP交換なし</small>
+                            ページこうかん<br><small>XPはへらない</small>
                         </div>
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">🕵️🎁</span>
-                            怪盗ボーナス<br><small>負けても損ゼロ</small>
+                            かいとうチャンス<br><small>まけてもへらない</small>
                         </div>
                     </div>
                 `,
                 points: [
-                    'BCは <span class="adv-tut-em">基地の増築・テーマ着せ替え・転生・📕📘強化ページ</span> に使えるよ！',
-                    'ときどき来る <span class="adv-tut-em-ok">🕵️怪盗ボーナス</span> は 負けてもBCやキャラを ぜったい失わない安心設計だよ！'
+                    'ためたコイン(BC)は <span class="adv-tut-em">へやをひろくする・きせかえ・📕📘ページこうかん</span> に つかえるよ！',
+                    'ときどき来る <span class="adv-tut-em-ok">🕵️かいとう</span> に まけても、コインやキャラは 1つも へらないから あんしんだよ！'
                 ]
             }
         ],
         spotlight: [
             {
                 selector: '#ty-stored-card',
-                title: '📦 クイズ連動の「貯蔵庫」',
-                text: 'ほうちでは増えないよ！クイズに正解するたびに BC がつくられて、他のクエストで学んだ分もここにたまるよ！'
+                title: '📦 クイズでたまる コインばこ',
+                text: 'じかんがたつだけでは ふえないよ！ほかのクエストで クイズにせいかいしたぶんも ここにたまるよ！'
             },
             {
                 selector: '#ty-grid',
-                title: '👑 展示スペースにキャラをかざろう',
-                text: 'マスをタップして すきなキャラを配置しよう！左上の 👑推し台座 は生産2倍！上の「✨おまかせ配置」も便利だよ！'
+                title: '👑 キャラを かざろう！',
+                text: 'あいているマスをおして キャラをおこう！左上の 👑おし台座 はコイン2倍！上の「✨おまかせ配置」もべんりだよ！'
             },
             {
                 selector: '#ty-dock-fever',
                 title: '⚡ フィーバー学習（5問）',
-                text: '今すぐ BC をかせぎたいときは ここ！5問連続で正解すると 最大5倍 のBCを一気にゲットできるよ！'
+                text: 'いますぐ コインをためたいときは ここ！5問つづけて せいかいすると 5倍のコインが もらえるよ！'
             },
             {
                 selector: '#ty-dock-upgrade',
-                title: '🔨 増築・きせかえ＆ページ交換',
-                text: 'たまったBCで 部屋を広くしたり、テーマを着せかえたり、となりの 📖ページ交換所 で📕📘と交換しよう！'
+                title: '🔨 へやをひろく＆ページこうかん',
+                text: 'ためたコインで へやをひろくしたり きせかえたり、となりの 📖ページ交換所 で 📕📘をもらおう！'
             }
         ]
     },
 
     pocket: {
         badge: '🃏 スタディ・ポケット',
-        finalCta: '✨ わかった！カード対戦しよう！',
+        finalCta: '✨ わかった！あそぶ！',
         slides: [
             {
-                title: '① ★3ポイント 先にとったほうが 勝ち！',
+                title: '① ★を 3つ さきに あつめたほうが 勝ち！',
                 diagramHtml: `
                     <div class="at-pk-board" aria-hidden="true">
                         <div class="at-pk-slot-row">
                             <span class="at-pk-card">あいてバトル場</span>
-                            <span class="at-pill gold">★★★ 3pt先取！</span>
+                            <span class="at-pill gold">★★★ 3つで勝ち！</span>
                         </div>
                         <div class="at-pk-slot-row">
-                            <span class="at-pk-card active-card">🃏 じぶんバトル場 (1枚)</span>
+                            <span class="at-pk-card active-card">🃏 じぶんバトル場 (1まい)</span>
                         </div>
                         <div class="at-pk-slot-row">
                             <span class="at-pk-card">ベンチ1</span>
@@ -388,225 +388,225 @@ const TUTORIAL_MODES = {
                             <span class="at-pk-card">ベンチ3</span>
                         </div>
                     </div>
-                    <span class="at-pill purple">N〜SRを倒す＝★1pt ／ 強いSSR・URを倒す＝★2pt！</span>
+                    <span class="at-pill purple">N〜SRをたおす＝★1つ ／ 強いSSR・UR＝★2つ！</span>
                 `,
                 points: [
-                    '6枚のカードデッキで たたかう <span class="adv-tut-em">じっくりターン制</span> カードバトルだよ！',
-                    '相手のカードを倒して <span class="adv-tut-em-gold">先に ★3ポイント</span> 集めたほうの勝ち！'
+                    '6まいのカードで じゅんばんに たたかう <span class="adv-tut-em">カードバトル</span> だよ！',
+                    'あいてのカードを たおして <span class="adv-tut-em-gold">さきに ★を3つ</span> あつめたほうが 勝ち！'
                 ]
             },
             {
-                title: '② 毎ターン 20秒クイズで ⚡エネルギーを つけよう！',
+                title: '② 20秒クイズで ⚡エネルギーを つけよう！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">⏰</span>
-                            20秒ゆったり<br>クイズに挑戦
+                            20秒 ゆっくり<br>クイズに挑戦
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-gold" style="flex:1;">
                             <span class="at-big-ico">⚡</span>
-                            正解で +1<br><small>速答なら +2!</small>
+                            せいかいで +1<br><small>はやいと +2!</small>
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">🃏</span>
-                            すきなカードに<br>タップで付与！
+                            すきなカードに<br>おして つける！
                         </div>
                     </div>
                 `,
                 points: [
-                    '制限時間は <span class="adv-tut-em">たっぷり20びょう</span>！あわてず じっくり考えてOKだよ！',
-                    '手に入れた ⚡エネルギーを カードにつけると <span class="adv-tut-em-gold">ワザ</span> がうてるようになるよ！'
+                    '考える時間は <span class="adv-tut-em">たっぷり20秒</span>！あわてず ゆっくり 考えて だいじょうぶだよ！',
+                    '手に入れた ⚡エネルギーを カードにつけると <span class="adv-tut-em-gold">わざ</span> が つかえるようになるよ！'
                 ]
             },
             {
-                title: '③ 弱点+30ダメージ！＆「先攻1ターン目」の注意',
+                title: '③ じゃくてん +30ダメ！1かいめの ちゅうい',
                 diagramHtml: `
                     <div class="at-row">
-                        <div class="at-box accent-red">🔥炎</div>
+                        <div class="at-box accent-red">🔥ほのお</div>
                         <span class="at-arrow">＞</span>
-                        <div class="at-box accent-blue">💧水</div>
+                        <div class="at-box accent-blue">💧みず</div>
                         <span class="at-arrow">＞</span>
-                        <div class="at-box accent-gold">⚡雷</div>
+                        <div class="at-box accent-gold">⚡かみなり</div>
                         <span class="at-arrow">＞</span>
-                        <div class="at-box accent-red">🔥炎</div>
+                        <div class="at-box accent-red">🔥ほのお</div>
                     </div>
-                    <span class="at-pill green">有利な属性へのワザは ダメージ +30！</span>
-                    <span class="at-pill orange">⚠️ 先攻の1ターン目は じゅんびだけ（攻撃は2ターン目から！）</span>
+                    <span class="at-pill green">強いタイプで うつと ダメージ +30！</span>
+                    <span class="at-pill orange">⚠️ さきにうごく1かいめは じゅんびだけ（こうげきできないよ）</span>
                 `,
                 points: [
-                    'ワザは <span class="adv-tut-em">通常ワザ</span> と <span class="adv-tut-em-gold">強ワザ（特殊効果つき）</span> の2種類があるよ！',
-                    'バトル場がピンチなら <span class="adv-tut-em-ok">にげる（交代）</span> で ベンチの元気なカードと いれかえよう！'
+                    'わざは <span class="adv-tut-em">ふつうのわざ</span> と <span class="adv-tut-em-gold">つよいわざ</span> の 2つがあるよ！',
+                    'ピンチになったら <span class="adv-tut-em-ok">にげる（こうたい）</span> で ベンチの元気なカードと かえよう！'
                 ]
             },
             {
-                title: '④ 減らないグッズ（📕📘）＆ 5コンボ 🌟SPワザ！',
+                title: '④ へらないグッズ（📕📘）＆ 5回せいかい 🌟SP！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-red" style="flex:1;">
                             <span class="at-big-ico">📕</span>
-                            <b>赤のページ</b><br>ワザ +30ダメ
+                            <b>赤のページ</b><br>こうげき +30
                         </div>
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">📘</span>
-                            <b>青のページ</b><br>HP +50かいふく
+                            <b>青のページ</b><br>HP +50 かいふく
                         </div>
                         <div class="at-box accent-gold" style="flex:1;">
                             <span class="at-big-ico">🌟</span>
-                            <b>5コンボ SP</b><br>エネ0で強ワザ！
+                            <b>5回せいかいSP</b><br>エネ0で つよいわざ！
                         </div>
                     </div>
-                    <span class="at-pill green">✨ レプリカだから 1試合各1回つかっても 手持ちのページは減らないよ！</span>
+                    <span class="at-pill green">✨ 1しあいに1回ずつ つかっても、もちもののページは へらないよ！</span>
                 `,
                 points: [
-                    '📕と📘を1まいでも持っていれば、試合中に <span class="adv-tut-em-ok">手持ちを減らさず</span> 1回ずつつかえるよ！',
-                    '5れんぞく正解でたまる <span class="adv-tut-em-gold">🌟SP</span> を使えば、エネルギー0でも 強ワザがうてるよ！'
+                    '📕や📘を 1まいでも 持っていれば、<span class="adv-tut-em-ok">もちものを へらさず</span> 1回ずつ つかえるよ！',
+                    '5回つづけて せいかいして たまる <span class="adv-tut-em-gold">🌟SP</span> なら、エネルギー0でも つよいわざが うてるよ！'
                 ]
             }
         ],
         spotlight: [
             {
                 selector: '#pk-player-stars',
-                title: '⭐ ★3ポイント先取で勝利！',
-                text: 'あいてのカードを倒すと ★が増えるよ（N〜SR＝1pt、SSR・UR＝2pt）。先に3つ集めたほうの勝ち！'
+                title: '⭐ ★を3つ さきにあつめよう！',
+                text: 'あいてのカードを たおすと ★がふえるよ（N〜SRは1つ、SSR・URは2つ）。さきに3つとったら 勝ち！'
             },
             {
                 selector: '#pk-player-active-wrap',
-                title: '🃏 バトル場のカード＆ワザ',
-                text: '毎ターン クイズで ⚡エネルギーをためて、右のボタンからワザで攻撃しよう！（※先攻1ターン目は準備のみだよ）'
+                title: '🃏 バトル場のカード＆わざ',
+                text: 'じぶんの番に クイズで ⚡エネルギーを つけて、右のボタンから わざをうとう！（※さきにうごく1かいめは こうげきできないよ）'
             },
             {
                 selector: '#pk-goods-red-btn',
-                title: '📕📘 減らないグッズ＆🌟SP',
-                text: '📕(+30ダメ) と 📘(HP+50) はレプリカだから手持ちが減らないよ！5コンボの 🌟SP ならエネ0で強ワザOK！'
+                title: '📕📘 へらないグッズ ＆ 🌟SP',
+                text: '📕(+30ダメ) と 📘(HP+50) は つかっても もちものがへらないよ！5回せいかいの 🌟SP は エネ0でつよいわざ！'
             },
             {
                 selector: '#pk-player-hand-tray',
-                title: '✋ 手札からベンチへ出そう',
-                text: '手札のカードをタップすると ベンチに出せるよ！ベンチに仲間を並べて ピンチにそなえよう！'
+                title: '✋ 手ふだから ベンチにだそう',
+                text: '手ふだのカードをおすと ベンチにだせるよ！ベンチにも 仲間をならべて ピンチに そなえよう！'
             }
         ]
     },
 
     craft_survival: {
         badge: '🏕️ クラフト＆ナイト',
-        finalCta: '✨ わかった！サバイバル開始！',
+        finalCta: '✨ わかった！あそぶ！',
         slides: [
             {
-                title: '① ☀️昼にじゅんび ⇄ 🌙夜に防衛！めざせ99夜！',
+                title: '① ☀️昼にじゅんび ⇄ 🌙夜に守る！めざせ99夜！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-gold" style="flex:1;">
                             <span class="at-big-ico">☀️</span>
-                            <b>昼フェーズ</b><br>採掘＆建築
+                            <b>昼</b><br>ざいりょう集め＆<br>おうち作り
                         </div>
                         <span class="at-arrow">⇄</span>
                         <div class="at-box accent-purple" style="flex:1;">
                             <span class="at-big-ico">🌙</span>
-                            <b>夜フェーズ</b><br>敵から防衛！
+                            <b>夜</b><br>てきから<br>おうちを守る！
                         </div>
                     </div>
                     <div class="at-row">
-                        <span class="at-pill orange">🌕 Day 7 ボス</span>
-                        <span class="at-pill red">👹 Day 30 大ボス</span>
-                        <span class="at-pill purple">👑 Day 99 伝説！</span>
+                        <span class="at-pill orange">🌕 7日目ボス</span>
+                        <span class="at-pill red">👹 30日目大ボス</span>
+                        <span class="at-pill purple">👑 99日目クリア！</span>
                     </div>
                 `,
                 points: [
-                    '昼に <span class="adv-tut-em-gold">クイズで素材（🪵木・🪨石・💎魔石）</span> をあつめて 拠点を強くしよう！',
-                    '夜は 4ほうからせまる モンスターから <span class="adv-tut-em">中央の🔥本部</span> をまもりぬこう！'
+                    '昼に <span class="adv-tut-em-gold">クイズで 🪵木・🪨石・💎ま石</span> を集めて、じぶんの きちを 強くしよう！',
+                    '夜は 4ほうから くる てきから <span class="adv-tut-em">まんなかの 🔥おうち（本部）</span> を守りぬこう！'
                 ]
             },
             {
-                title: '② 7×7マスをタップして 要塞＆見張り台をクラフト！',
+                title: '② 7×7のマスをおして かべ・見はり台を つくろう！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-cs-fort" aria-hidden="true">
-                            <span class="at-cs-tile">🧱<small>壁</small></span>
+                            <span class="at-cs-tile">🧱<small>かべ</small></span>
                             <span class="at-cs-tile">⚡<small>トゲ</small></span>
-                            <span class="at-cs-tile">🗼<small>見張</small></span>
-                            <span class="at-cs-tile">🪵<small>柵</small></span>
-                            <span class="at-cs-tile hq">🔥<small>本部</small></span>
-                            <span class="at-cs-tile">🔫<small>砲台</small></span>
+                            <span class="at-cs-tile">🗼<small>見はり</small></span>
+                            <span class="at-cs-tile">🪵<small>さく</small></span>
+                            <span class="at-cs-tile hq">🔥<small>おうち</small></span>
+                            <span class="at-cs-tile">🔫<small>ほう台</small></span>
                             <span class="at-cs-tile">🔥<small>かがり</small></span>
-                            <span class="at-cs-tile">🧱<small>壁</small></span>
-                            <span class="at-cs-tile">🔧<small>修理</small></span>
+                            <span class="at-cs-tile">🧱<small>かべ</small></span>
+                            <span class="at-cs-tile">🔧<small>なおす</small></span>
                         </div>
                         <div class="at-box accent-green" style="flex:1;">
-                            <b>全7種の設備！</b><br>
-                            🗼見張り台には<br>
-                            <span class="adv-tut-em-gold">所持キャラ4体</span><br>
-                            を配置できるよ！
+                            <b>ぜんぶで7しゅるい！</b><br>
+                            🗼見はり台には<br>
+                            <span class="adv-tut-em-gold">じぶんのキャラ4人</span><br>
+                            を おけるよ！
                         </div>
                     </div>
                 `,
                 points: [
-                    'あいているマスをタップして <span class="adv-tut-em-ok">柵・壁・トゲ・見張り台・タレット</span> を建てよう！',
-                    '建てた <span class="adv-tut-em-gold">🗼見張り台</span> をもう1回タップすると、じぶんのキャラを 守り役に配置できるよ！'
+                    'あいているマスをおして <span class="adv-tut-em-ok">さく・かべ・トゲ・見はり台・ほう台</span> を たてよう！',
+                    'たてた <span class="adv-tut-em-gold">🗼見はり台</span> を もう1回おすと、じぶんのキャラを 守りやくに おけるよ！'
                 ]
             },
             {
-                title: '③ 夜はクイズ正解で 一斉こうげき＆🔥焚き火かいふく！',
+                title: '③ 夜はクイズせいかいで みんなで こうげき＆🔥火をまもる！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">❓</span>
-                            夜クイズ正解
+                            夜のクイズに<br>せいかい
                         </div>
                         <span class="at-arrow">➔</span>
                         <div class="at-box accent-orange" style="flex:1.2;">
                             <span class="at-big-ico">💥🔥</span>
-                            全員で一斉射撃！<br>＆焚き火ゲージ回復
+                            みんなで いっきに こうげき！<br>＆たき火が かいふく
                         </div>
                     </div>
-                    <span class="at-pill gold">☀️ 5コンボで SP「フレアバースト」発動（敵全体ダメ＋凍結＋焚き火全回復）！</span>
+                    <span class="at-pill gold">☀️ 5回つづけて せいかいで「フレアバースト」（てきぜんいんダメ＋火まんたん）！</span>
                 `,
                 points: [
-                    '<span class="adv-tut-em-warn">🔥焚き火が0</span> になると暗闇で敵がつよくなるよ。クイズに正解して火をたもとう！',
-                    '規定数のクイズをのりきると <span class="adv-tut-em-ok">🌅朝（夜明け）</span> になってクリアだよ！'
+                    '<span class="adv-tut-em-warn">🔥たき火が 0</span> になると くらくなって てきが 強くなるよ。せいかいして 火をまもろう！',
+                    'きまった 数の クイズを のりきると <span class="adv-tut-em-ok">🌅朝</span> になって 1夜クリアだよ！'
                 ]
             },
             {
-                title: '④ 毎朝オートセーブ！毎日少しずつ Day 99 をめざそう！',
+                title: '④ 毎朝 じどうでセーブ！少しずつ 99夜をめざそう！',
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-green" style="flex:1;">
                             <span class="at-big-ico">🌅💾</span>
-                            <b>朝に自動セーブ</b><br>いつでも中断OK！
+                            <b>朝にじどうセーブ</b><br>いつでもやめられる！
                         </div>
                         <div class="at-box accent-blue" style="flex:1;">
                             <span class="at-big-ico">📷🏕️</span>
-                            <b>設計図QR共有</b><br>友達の拠点を見学！
+                            <b>QRコード</b><br>ともだちの きちを見る！
                         </div>
                     </div>
                 `,
                 points: [
-                    '1日で 99夜やる必要はないよ！<span class="adv-tut-em-ok">💾セーブして戻る</span> で いつでもつづきから再開できるよ！',
-                    '📷QRで 友達のひみつきちを 見学したり 模擬防衛であそぶこともできるよ！'
+                    '1日で ぜんぶ やらなくて いいよ！<span class="adv-tut-em-ok">💾セーブして戻る</span> で いつでも つづきから あそべるよ！',
+                    '📷QRコードで ともだちの ひみつきちを 見たり、あそんだり することも できるよ！'
                 ]
             }
         ],
         spotlight: [
             {
                 selector: '#cs-grid',
-                title: '🏕️ 7×7 の ひみつきちボード',
-                text: 'まんなかが 🔥本部キャンプ！あいているマスをタップして 🪵柵・🧱壁・🗼見張り台 などをクラフトしよう！'
+                title: '🏕️ 7×7 の ひみつきち',
+                text: 'まんなかが じぶんの 🔥おうち！あいているマスをおして 🪵さく・🧱かべ・🗼見はり台 をつくろう！'
             },
             {
                 selector: '#cs-btn-mine',
-                title: '⛏️ まずは「採掘クイズ」で素材あつめ！',
-                text: '昼のうちに 3問クイズをといて 木🪵・石🪨・魔石💎 をあつめよう！（1日5回・AP消費）'
+                title: '⛏️ まずは クイズで ざいりょう集め！',
+                text: '昼のうちに 3問クイズをといて 木🪵・石🪨・ま石💎 を集めよう！（1日5回まで できるよ）'
             },
             {
                 selector: '#cs-btn-start-night',
                 title: '🌙 じゅんびできたら「夜をむかえる」',
-                text: '建築がおわったら ここをタップ！夜はクイズ正解で 一斉こうげき＆🔥焚き火がかいふくするよ！'
+                text: 'たてものを作ったら ここをおそう！夜はクイズせいかいで みんなでこうげき＆🔥たき火が かいふくするよ！'
             },
             {
                 selector: '#cs-btn-save-back',
-                title: '💾 いつでもセーブしてつづきから！',
-                text: '朝になるたび 自動セーブされるよ！時間がないときは ここから保存して またあした Day 99 をめざそう！'
+                title: '💾 いつでもセーブして つづきから！',
+                text: '朝になるたびに じどうでセーブされるよ！時間がないときは ここからセーブして またあした あそぼう！'
             }
         ]
     }
@@ -669,7 +669,7 @@ function ensureTutorialDomMounted() {
                 <span id="adv-tut-mode-pill" class="adv-tut-mode-pill">🎓 あそびかた</span>
                 <div class="adv-tut-header-right">
                     <span id="adv-tut-step-chip" class="adv-tut-step-chip">1 / 4</span>
-                    <button type="button" id="adv-tut-skip-btn" class="adv-tut-skip-btn">スキップ</button>
+                    <button type="button" id="adv-tut-skip-btn" class="adv-tut-skip-btn">とばす</button>
                 </div>
             </div>
 
@@ -686,8 +686,8 @@ function ensureTutorialDomMounted() {
                     <button type="button" id="adv-tut-next-btn" class="adv-tut-nav-btn adv-tut-btn-next">つぎへ ▶</button>
                 </div>
                 <div class="adv-tut-extra-row">
-                    <button type="button" id="adv-tut-spotlight-btn" class="adv-tut-link-btn is-spotlight hidden">🔦 画面を指さしガイド</button>
-                    <button type="button" id="adv-tut-textguide-btn" class="adv-tut-link-btn">📖 くわしいテキストガイド</button>
+                    <button type="button" id="adv-tut-spotlight-btn" class="adv-tut-link-btn is-spotlight hidden">🔦 がめんを見ながら おしえて！</button>
+                    <button type="button" id="adv-tut-textguide-btn" class="adv-tut-link-btn">📖 もっとくわしく 見る</button>
                 </div>
             </div>
         </div>
@@ -836,7 +836,7 @@ function renderCurrentSlide() {
     }
     if (dotsEl) {
         dotsEl.innerHTML = slides.map((_, i) =>
-            `<button type="button" class="adv-tut-dot ${i === idx ? 'active' : ''}" data-slide-idx="${i}" aria-label="スライド${i + 1}"></button>`
+            `<button type="button" class="adv-tut-dot ${i === idx ? 'active' : ''}" data-slide-idx="${i}" aria-label="ページ${i + 1}"></button>`
         ).join('');
         dotsEl.querySelectorAll('.adv-tut-dot').forEach(dot => {
             dot.addEventListener('click', () => {
@@ -945,8 +945,8 @@ function ensureSpotlightDomMounted() {
         <div id="adv-spot-cutout" class="adv-spot-cutout"></div>
         <div id="adv-spot-bubble" class="adv-spot-bubble">
             <div class="adv-spot-head">
-                <span id="adv-spot-step-badge" class="adv-spot-step-badge">🧚 ガイド 1 / 4</span>
-                <button type="button" id="adv-spot-skip-btn" class="adv-spot-skip-btn">スキップ</button>
+                <span id="adv-spot-step-badge" class="adv-spot-step-badge">🧚 がめんガイド 1 / 4</span>
+                <button type="button" id="adv-spot-skip-btn" class="adv-spot-skip-btn">とばす</button>
             </div>
             <h4 id="adv-spot-title" class="adv-spot-title"></h4>
             <p id="adv-spot-text" class="adv-spot-text"></p>
@@ -1001,7 +1001,7 @@ function positionSpotlightCurrentStep() {
     const prevBtn = document.getElementById('adv-spot-prev-btn');
     const nextBtn = document.getElementById('adv-spot-next-btn');
 
-    if (stepBadge) stepBadge.textContent = `🧚 画面ガイド ${index + 1} / ${steps.length}`;
+    if (stepBadge) stepBadge.textContent = `🧚 がめんガイド ${index + 1} / ${steps.length}`;
     if (titleEl) titleEl.textContent = step.title;
     if (textEl) textEl.textContent = step.text;
 
@@ -1030,7 +1030,6 @@ function positionSpotlightCurrentStep() {
         return;
     }
 
-    // ターゲットが画面外（スクロール領域内など）にある場合はスクロールして中央に収める
     const initialRect = found.rect;
     if (initialRect.top < 20 || initialRect.bottom > vh - 20) {
         try {
@@ -1131,7 +1130,6 @@ export function startAdventureSpotlightTour(modeId, options = {}) {
         finishSpotlightSession('replaced', true);
     }
 
-    // 実際に表示されているステップを優先抽出（すべて不可視なら全ステップフォールバック）
     const visibleSteps = modeDef.spotlight.filter(s => Boolean(getVisibleTargetRect(s.selector)));
     const activeSteps = visibleSteps.length > 0 ? visibleSteps : modeDef.spotlight;
 
@@ -1150,7 +1148,6 @@ export function startAdventureSpotlightTour(modeId, options = {}) {
 
         document.getElementById('adv-spotlight-overlay')?.classList.remove('hidden');
         positionSpotlightCurrentStep();
-        // 初回レイアウト確定後に1フレーム再計測してズレを防止
         requestAnimationFrame(() => positionSpotlightCurrentStep());
     });
 }

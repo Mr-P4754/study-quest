@@ -6,8 +6,8 @@ import {
     API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState
-} from './state.js?v=11.5.0';
-import { isGradeMatch, ALL_GRADES } from './utils.js?v=11.5.0';
+} from './state.js?v=11.5.1';
+import { isGradeMatch, ALL_GRADES } from './utils.js?v=11.5.1';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー

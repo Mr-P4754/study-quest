@@ -9,7 +9,7 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     playSE,
@@ -18,7 +18,7 @@ import {
     toggleMute,
     getGradeMultiplier,
     parseSkillTypes
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
 import {
     closeAllCategoryModals,
@@ -26,9 +26,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=11.5.0';
+} from './ui-manager.js?v=11.5.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=11.5.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=11.5.1';
 
 import {
     loadQuestionPool,
@@ -51,21 +51,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=11.5.0';
+} from './quiz-adapter.js?v=11.5.1';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=11.5.0';
+} from './qr-share-core.js?v=11.5.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.0';
+} from './adventure-tutorial.js?v=11.5.1';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義
@@ -188,7 +188,7 @@ let _partyObserverAttached = false;
 const ptState = {
     // セットアップ設定
     difficulty: 'normal',
-    grade: '小3',
+    grade: '',
     subject: 'ALL',
     unit: 'ALL',
     friendOpponent: null, // { avatar, msg, team: [{ id, name, rarity, level, skills, primaryAttr, master }], aiInterval, aiCount }
@@ -795,8 +795,8 @@ function bindDomEvents() {
     const unitEl = document.getElementById('pt-unit-select');
 
     gradeEl?.addEventListener('change', async () => {
-        ptState.grade = gradeEl.value || '小3';
-        try { localStorage.setItem('sq_last_adv_grade', ptState.grade); } catch (e) {}
+        ptState.grade = gradeEl.value || '';
+        if (ptState.grade) { try { localStorage.setItem('sq_last_adv_grade', ptState.grade); } catch (e) {} }
         await populateSubjectSelect(ptState.grade, subjEl, true);
         ptState.subject = subjEl?.value || 'ALL';
         populateUnitSelect(ptState.grade, ptState.subject, unitEl, true);
@@ -939,11 +939,11 @@ export async function openPaintSetup() {
     const gradeEl = document.getElementById('pt-grade-select');
     const subjEl = document.getElementById('pt-subject-select');
     const unitEl = document.getElementById('pt-unit-select');
-    populateGradeSelect(gradeEl, ptState.grade || '');
-    ptState.grade = gradeEl?.value || '小3';
-    await populateSubjectSelect(ptState.grade, subjEl, true);
+    populateGradeSelect(gradeEl, '');
+    ptState.grade = '';
+    await populateSubjectSelect('', subjEl, true);
     ptState.subject = subjEl?.value || 'ALL';
-    populateUnitSelect(ptState.grade, ptState.subject, unitEl, true);
+    populateUnitSelect('', ptState.subject, unitEl, true);
     ptState.unit = unitEl?.value || 'ALL';
 
     maybeShowFirstTimeTutorial('paint');
@@ -1058,6 +1058,17 @@ function openPaintQrModal() {
 
 async function startPaintMatch() {
     if (ptState.isStarting) return;
+
+    const gradeEl = document.getElementById('pt-grade-select');
+    const subjEl = document.getElementById('pt-subject-select');
+    const unitEl = document.getElementById('pt-unit-select');
+    const chosenGrade = gradeEl?.value || '';
+    if (!chosenGrade) {
+        showAlert('もんだいの 学年を 選んでね！');
+        gradeEl?.focus();
+        return;
+    }
+
     ptState.isStarting = true;
 
     const startBtn = document.getElementById('pt-start-btn');
@@ -1068,10 +1079,7 @@ async function startPaintMatch() {
     }
 
     try {
-        const gradeEl = document.getElementById('pt-grade-select');
-        const subjEl = document.getElementById('pt-subject-select');
-        const unitEl = document.getElementById('pt-unit-select');
-        ptState.grade = gradeEl?.value || ptState.grade || '小3';
+        ptState.grade = chosenGrade;
         ptState.subject = subjEl?.value || ptState.subject || 'ALL';
         ptState.unit = unitEl?.value || ptState.unit || 'ALL';
         try { localStorage.setItem('sq_last_adv_grade', ptState.grade); } catch (e) {}

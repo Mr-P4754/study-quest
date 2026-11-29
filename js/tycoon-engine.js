@@ -9,14 +9,14 @@ import {
     saveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
 import {
     showAlert,
@@ -25,19 +25,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=11.5.0';
+} from './ui-manager.js?v=11.5.1';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=11.5.0';
+} from './studyel-engine.js?v=11.5.1';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=11.5.0';
+} from './avatar-engine.js?v=11.5.1';
 
 import {
     loadQuestionPool,
@@ -54,21 +54,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=11.5.0';
+} from './quiz-adapter.js?v=11.5.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=11.5.0';
+} from './qr-share-core.js?v=11.5.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=11.5.0';
+} from './adventure-tutorial.js?v=11.5.1';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）
@@ -214,7 +214,7 @@ let _loadedFriendBase = null;
 const _quizState = {
     active: false,
     mode: 'fever', // 'fever' | 'raid' | 'friend'
-    grade: '小3',
+    grade: '',
     subject: 'ALL',
     pool: null,
     totalQ: 5,
@@ -2017,18 +2017,24 @@ async function openQuizSetupModal(mode = 'fever') {
 
     const gradeSel = document.getElementById('ty-quiz-grade');
     const subjSel = document.getElementById('ty-quiz-subject');
-    populateGradeSelect(gradeSel);
-    await populateSubjectSelect(gradeSel?.value || '小3', subjSel, true);
+    populateGradeSelect(gradeSel, '');
+    await populateSubjectSelect('', subjSel, true);
 
     gradeSel?.addEventListener('change', async () => {
-        localStorage.setItem('sq_last_adv_grade', gradeSel.value);
-        await populateSubjectSelect(gradeSel.value, subjSel, true);
+        const g = gradeSel.value || '';
+        if (g) { try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {} }
+        await populateSubjectSelect(g, subjSel, true);
     });
 
     bodyEl.querySelector('#ty-btn-quiz-go')?.addEventListener('click', async () => {
-        const g = gradeSel?.value || '小3';
+        const g = gradeSel?.value || '';
+        if (!g) {
+            showAlert('もんだいの 学年を 選んでね！');
+            gradeSel?.focus();
+            return;
+        }
         const s = subjSel?.value || 'ALL';
-        localStorage.setItem('sq_last_adv_grade', g);
+        try { localStorage.setItem('sq_last_adv_grade', g); } catch (e) {}
         await startTycoonQuizRun(mode, g, s);
     });
 

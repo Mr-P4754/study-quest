@@ -17,19 +17,19 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=11.5.0">
-    <link rel="stylesheet" href="css/layout.css?v=11.5.0">
-    <link rel="stylesheet" href="css/components.css?v=11.5.0">
-    <link rel="stylesheet" href="css/quests.css?v=11.5.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=11.5.0">
-    <link rel="stylesheet" href="css/studyel.css?v=11.5.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=11.5.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=11.5.0">
-    <link rel="stylesheet" href="css/paint.css?v=11.5.0">
-    <link rel="stylesheet" href="css/defense.css?v=11.5.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=11.5.0">
-    <link rel="stylesheet" href="css/pocket.css?v=11.5.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=11.5.0">
+    <link rel="stylesheet" href="css/base.css?v=11.5.1">
+    <link rel="stylesheet" href="css/layout.css?v=11.5.1">
+    <link rel="stylesheet" href="css/components.css?v=11.5.1">
+    <link rel="stylesheet" href="css/quests.css?v=11.5.1">
+    <link rel="stylesheet" href="css/special-quest.css?v=11.5.1">
+    <link rel="stylesheet" href="css/studyel.css?v=11.5.1">
+    <link rel="stylesheet" href="css/adventure-common.css?v=11.5.1">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=11.5.1">
+    <link rel="stylesheet" href="css/paint.css?v=11.5.1">
+    <link rel="stylesheet" href="css/defense.css?v=11.5.1">
+    <link rel="stylesheet" href="css/tycoon.css?v=11.5.1">
+    <link rel="stylesheet" href="css/pocket.css?v=11.5.1">
+    <link rel="stylesheet" href="css/craft-survival.css?v=11.5.1">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -70,7 +70,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 11.5.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 11.5.1</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1361,7 +1361,12 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 11.5.0（最新：新規5モード用 2層チュートリアル＆画面指さしガイド追加）</h4>
+            <h4>Ver 11.5.1（最新：チュートリアル小3向けやさしい表記化＆学年デフォルト未選択化）</h4>
+            <ul>
+                <li>📝 <b>チュートリアル文言のやさしい表記化</b>: 新規5モードの全20図解スライド・画面ガイド・ヒントを、小学3年生でもスッと読める漢字＆ひらがな中心の表現に全面ブラッシュアップしました。</li>
+                <li>🎓 <b>学年セレクトのデフォルト未選択化</b>: 新規5モードの学年セレクトをデフォルト「選択してください」に統一し、学年を選び忘れて小3の問題が始まるのを防止しました。</li>
+            </ul>
+            <h4>Ver 11.5.0（新規5モード用 2層チュートリアル＆画面指さしガイド追加）</h4>
             <ul>
                 <li>🎓 <b>図解ビジュアルスライド（全20図解）</b>: ペイント・ディフェンス・タイクーン・ポケット・クラフト＆ナイトの各モード初回起動時に、小学生にもひと目で分かる4ステップ図解チュートリアルを自動表示！各画面の「🎓 あそびかた」や「❓」ボタンからいつでも見直せます。</li>
                 <li>🔦 <b>実画面スポットライト・コーチツアー</b>: 各モードの初回バトル／基地画面で、盤面・クイズ・キャラ出撃・SP必殺技などの実ボタンを光らせて指さしガイド！（タイマーやカウントダウン開始前に安全待機）</li>
@@ -1713,7 +1718,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=11.5.0"></script>
+<script type="module" src="js/main.js?v=11.5.1"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

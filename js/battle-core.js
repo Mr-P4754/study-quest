@@ -11,7 +11,7 @@ import {
     LV_BONUS_RATE,
     RARITY_CAPS,
     saveGame
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     getDisplayName,
@@ -23,21 +23,21 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=11.5.0';
+} from './gacha-shop.js?v=11.5.1';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=11.5.0';
+} from './ui-manager.js?v=11.5.1';
 
-import { cloudSync } from './api.js?v=11.5.0';
+import { cloudSync } from './api.js?v=11.5.1';
 
 export function showCutIn(t) { 
     const str = String(t);

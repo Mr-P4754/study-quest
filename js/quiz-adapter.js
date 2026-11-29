@@ -9,7 +9,7 @@ import {
     LV_BONUS_RATE,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=11.5.0';
+} from './state.js?v=11.5.1';
 
 import {
     ALL_GRADES,
@@ -21,11 +21,11 @@ import {
     isValidImgUrl,
     renderSafeImg,
     getOptimizedImgUrl
-} from './utils.js?v=11.5.0';
+} from './utils.js?v=11.5.1';
 
-import { addFarmExp } from './farm-engine.js?v=11.5.0';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=11.5.0';
-import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=11.5.0';
+import { addFarmExp } from './farm-engine.js?v=11.5.1';
+import { getStudyelSvgDataUri } from './studyel-engine.js?v=11.5.1';
+import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=11.5.1';
 
 export const ADVENTURE_RARITY_COST = {
     N: 2,
@@ -273,27 +273,43 @@ export function finalizeAdventurePlay({ earnedXp = 0, isWin = false, redPages = 
 }
 
 /**
- * 学年セレクトボックスを初期化
+ * 学年セレクトボックスを初期化（デフォルトは未選択「選択してください」）
  */
-export function populateGradeSelect(selectEl, preferredGrade = '') {
+export function populateGradeSelect(selectEl, preferredGrade = '', placeholderText = '選択してください') {
     if (!selectEl) return;
-    const saved = preferredGrade || localStorage.getItem('sq_last_adv_grade') || '小3';
+    const target = preferredGrade ? String(preferredGrade).trim() : '';
     selectEl.innerHTML = '';
+
+    const placeholderOpt = document.createElement('option');
+    placeholderOpt.value = '';
+    placeholderOpt.textContent = placeholderText;
+    if (!target) placeholderOpt.selected = true;
+    selectEl.appendChild(placeholderOpt);
+
     ALL_GRADES.forEach(g => {
         const opt = document.createElement('option');
         opt.value = g;
         opt.textContent = g;
-        if (isGradeMatch(g, saved)) opt.selected = true;
+        if (target && isGradeMatch(g, target)) opt.selected = true;
         selectEl.appendChild(opt);
     });
+    if (!target) selectEl.value = '';
 }
 
 /**
- * 指定学年の教科セレクトボックスを初期化（オンデマンド読込込み）
+ * 指定学年の教科セレクトボックスを初期化（オンデマンド読込込み・学年未選択時は案内表示）
  */
 export async function populateSubjectSelect(grade, selectEl, includeAll = true) {
     if (!selectEl) return;
-    if (grade && typeof window !== 'undefined' && typeof window.ensureGradeLoaded === 'function') {
+    if (!grade) {
+        selectEl.innerHTML = '';
+        const waitOpt = document.createElement('option');
+        waitOpt.value = 'ALL';
+        waitOpt.textContent = 'さきに学年を選んでね';
+        selectEl.appendChild(waitOpt);
+        return;
+    }
+    if (typeof window !== 'undefined' && typeof window.ensureGradeLoaded === 'function') {
         await window.ensureGradeLoaded(grade);
     }
     const qs = (rawData.questions || []).filter(q =>
@@ -323,10 +339,18 @@ export async function populateSubjectSelect(grade, selectEl, includeAll = true) 
 }
 
 /**
- * 指定学年・教科の単元セレクトボックスを初期化
+ * 指定学年・教科の単元セレクトボックスを初期化（学年未選択時は案内表示）
  */
 export function populateUnitSelect(grade, subject, selectEl, includeAll = true) {
     if (!selectEl) return;
+    if (!grade) {
+        selectEl.innerHTML = '';
+        const waitOpt = document.createElement('option');
+        waitOpt.value = 'ALL';
+        waitOpt.textContent = 'さきに学年を選んでね';
+        selectEl.appendChild(waitOpt);
+        return;
+    }
     const qs = (rawData.questions || []).filter(q =>
         q && isGradeMatch(q.grade, grade) && q.choices && q.choices.length >= 2 &&
         q.subject !== 'タイピング' && q.unit !== 'タイピング' &&
