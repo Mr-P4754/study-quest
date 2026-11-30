@@ -5,12 +5,12 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.0.1';
-import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=12.0.1';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.0.1';
-import { cloudSync } from './api.js?v=12.0.1';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
-import { addFarmExp } from './farm-engine.js?v=12.0.1';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.1.0';
+import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=12.1.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.1.0';
+import { cloudSync } from './api.js?v=12.1.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
+import { addFarmExp } from './farm-engine.js?v=12.1.0';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -1004,7 +1004,10 @@ export async function startTeamBattle() {
 
     // カウントダウン中は問題文と選択肢を非表示（先読み完全防止）
     const qBox = document.getElementById('tb-ui-question');
-    if (qBox) qBox.innerText = '⏳ バトル開始準備中...';
+    if (qBox) {
+        qBox.classList.add('is-status-center');
+        qBox.innerText = '⏳ バトル開始準備中...';
+    }
     const choicesGrid = document.getElementById('tb-ui-choices');
     if (choicesGrid) choicesGrid.innerHTML = '';
 
@@ -1042,7 +1045,10 @@ export function showTbCountdownCutIn(stageNum) {
 
         // カウントダウン中は問題文と選択肢を隠す（先読み防止）
         const qBox = document.getElementById('tb-ui-question');
-        if (qBox) qBox.innerText = '⏳ バトル開始準備中...';
+        if (qBox) {
+            qBox.classList.add('is-status-center');
+            qBox.innerText = '⏳ バトル開始準備中...';
+        }
         const choicesGrid = document.getElementById('tb-ui-choices');
         if (choicesGrid) choicesGrid.innerHTML = '';
 
@@ -1470,7 +1476,10 @@ export function nextTbQuestion() {
     // 通常クエストと完全共通の問題文プロパティ (q.q または q.question)
     const questionText = (q.q !== undefined && q.q !== null) ? q.q : (q.question || '問題文');
     const qBox = document.getElementById('tb-ui-question');
-    if (qBox) qBox.innerText = questionText;
+    if (qBox) {
+        qBox.classList.remove('is-status-center');
+        qBox.innerText = questionText;
+    }
 
     // 選択肢のシャッフルとボタン生成 (通常クエスト共通の choices 配列)
     const choicesGrid = document.getElementById('tb-ui-choices');

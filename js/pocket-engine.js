@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     playSE,
@@ -22,7 +22,7 @@ import {
     getDisplayName,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
 import {
     closeAllCategoryModals,
@@ -30,16 +30,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.0.1';
+} from './ui-manager.js?v=12.1.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=12.0.1';
+} from './qr-share-core.js?v=12.1.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -62,14 +62,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=12.0.1';
+} from './quiz-adapter.js?v=12.1.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.0.1';
+} from './adventure-tutorial.js?v=12.1.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -862,7 +862,7 @@ function ensurePocketDomMounted() {
                         <span id="pk-quiz-time-text">20.0秒</span>
                     </div>
                 </div>
-                <div id="pk-quiz-question" class="adv-q-box">もんだい読み込み中...</div>
+                <div id="pk-quiz-question" class="adv-q-box is-status-center">もんだい読み込み中...</div>
                 <div id="pk-quiz-choices" class="adv-choices-grid"></div>
                 <div id="pk-quiz-feedback" class="pk-quiz-feedback"></div>
             </div>
@@ -1717,7 +1717,10 @@ function openQuizSheet(sessionId) {
 
     if (comboEl) comboEl.textContent = `🔥 ${_battle.player.combo}コンボ`;
     if (subjEl) subjEl.textContent = `${q?.subject || '学習'}・${q?.unit || 'クイズ'}`;
-    if (qBox) qBox.textContent = q?.q || '問題データがありません';
+    if (qBox) {
+        qBox.classList.remove('is-status-center');
+        qBox.textContent = q?.q || '問題データがありません';
+    }
     if (fbEl) {
         fbEl.textContent = '';
         fbEl.classList.remove('wrong');

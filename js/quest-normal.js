@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
 import {
     showCutIn,
@@ -29,19 +29,19 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=12.0.1';
+} from './battle-core.js?v=12.1.0';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=12.0.1';
+} from './gacha-shop.js?v=12.1.0';
 
 import {
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=12.0.1';
+} from './ui-manager.js?v=12.1.0';
 
-import { addFarmExp } from './farm-engine.js?v=12.0.1';
+import { addFarmExp } from './farm-engine.js?v=12.1.0';
 
 // ==========================================
 // 通常クエスト
@@ -222,8 +222,12 @@ export function nextQuestion() {
     if (typeof window !== 'undefined' && typeof window.StudyelEngine?.onQuestionStart === 'function') {
         window.StudyelEngine.onQuestionStart(q);
     }
+    document.getElementById('game-screen')?.classList.remove('mode-calc');
     const qBox = document.getElementById('ui-question'); 
-    if(qBox) qBox.innerText = q.q;
+    if(qBox) {
+        qBox.classList.remove('is-status-center');
+        qBox.innerText = q.q;
+    }
     const choices = [...q.choices].sort(() => Math.random() - 0.5);
     const div = document.getElementById('ui-choices'); 
     if(div) {
@@ -1024,7 +1028,11 @@ export function startCalcGame() {
 
     document.getElementById('calc-overlay')?.classList.add('hidden');
     document.getElementById('title-screen')?.classList.add('hidden');
-    document.getElementById('game-screen')?.classList.remove('hidden');
+    const gameScreen = document.getElementById('game-screen');
+    if (gameScreen) {
+        gameScreen.classList.remove('hidden');
+        gameScreen.classList.add('mode-calc');
+    }
     document.getElementById('cat-special-overlay')?.classList.add('hidden');
 
     document.getElementById('ui-choices')?.classList.add('hidden');
@@ -1151,6 +1159,7 @@ export function submitCalcAnswer() {
 
 export function nextCalcQuestion() {
     if (!playData.isCalculation) return;
+    document.getElementById('game-screen')?.classList.add('mode-calc');
     playData.currentQ = generateCalcQuestion(playData.calcType); 
     const uiQ = document.getElementById('ui-question'); 
     if(uiQ) uiQ.innerText = playData.currentQ.q; 

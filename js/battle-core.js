@@ -11,7 +11,7 @@ import {
     LV_BONUS_RATE,
     RARITY_CAPS,
     saveGame
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     getDisplayName,
@@ -23,21 +23,21 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=12.0.1';
+} from './gacha-shop.js?v=12.1.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=12.0.1';
+} from './ui-manager.js?v=12.1.0';
 
-import { cloudSync } from './api.js?v=12.0.1';
+import { cloudSync } from './api.js?v=12.1.0';
 
 export function showCutIn(t) { 
     const str = String(t);
@@ -222,9 +222,13 @@ export async function backToTitleFromPause() {
 }
 
 export function startCountdown() {
+    document.getElementById('game-screen')?.classList.toggle('mode-calc', Boolean(playData.isCalculation));
     const qBox = document.getElementById('ui-question'); 
     const cGrid = document.getElementById('ui-choices');
-    if(qBox) qBox.innerText = "READY..."; 
+    if(qBox) {
+        qBox.classList.add('is-status-center');
+        qBox.innerText = "READY..."; 
+    }
     if(cGrid) cGrid.innerHTML = ""; 
     let count = 3; 
     showCutIn(count); 
@@ -1068,6 +1072,7 @@ export function handleResultClose() {
 export function backToTitle() { 
     document.getElementById('result-overlay')?.classList.add('hidden'); 
     document.getElementById('game-screen')?.classList.add('hidden'); 
+    document.getElementById('game-screen')?.classList.remove('mode-calc'); 
     document.getElementById('title-screen')?.classList.remove('hidden'); 
     document.getElementById('pause-overlay')?.classList.add('hidden'); 
     document.getElementById('field-screen')?.classList.add('hidden');

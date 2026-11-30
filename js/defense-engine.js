@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getDisplayName,
     getGradeMultiplier,
     toggleMute
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +27,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.0.1';
+} from './ui-manager.js?v=12.1.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,23 +54,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=12.0.1';
+} from './quiz-adapter.js?v=12.1.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.0.1';
+} from './qr-share-core.js?v=12.1.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.0.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.1.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.0.1';
+} from './adventure-tutorial.js?v=12.1.0';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義
@@ -866,7 +866,7 @@ function ensureDomMounted() {
                     <span id="td-speed-hint" class="td-speed-hint">⚡速答 +30EN</span>
                 </div>
                 <div id="td-quiz-feedback" class="td-quiz-feedback">クイズに答えてENをためよう！</div>
-                <div id="td-question-text" class="adv-q-box">問題を読み込み中...</div>
+                <div id="td-question-text" class="adv-q-box is-status-center">問題を読み込み中...</div>
                 <div id="td-choices-grid" class="adv-choices-grid">
                     <button type="button" class="adv-choice-btn" data-choice="0" disabled>-</button>
                     <button type="button" class="adv-choice-btn" data-choice="1" disabled>-</button>
@@ -1798,7 +1798,10 @@ async function startBattle() {
 
     // 問題プール読込
     const qBox = document.getElementById('td-question-text');
-    if (qBox) qBox.textContent = '問題を準備しています...';
+    if (qBox) {
+        qBox.classList.add('is-status-center');
+        qBox.textContent = '問題を準備しています...';
+    }
     battle.poolState = await loadQuestionPool({ grade, subject, unit, includeCalc: true });
 
     if (!battle || battle.phase !== 'countdown') return;
@@ -1844,7 +1847,10 @@ function loadNextQuizQuestion() {
     battle.quizLocked = false;
 
     const qText = document.getElementById('td-question-text');
-    if (qText) qText.textContent = q?.q || '問題';
+    if (qText) {
+        qText.classList.remove('is-status-center');
+        qText.textContent = q?.q || '問題';
+    }
 
     const fb = document.getElementById('td-quiz-feedback');
     if (fb) {

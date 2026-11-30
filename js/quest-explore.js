@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
 import {
     updateUI,
@@ -27,17 +27,17 @@ import {
     getCharaStats,
     backToTitle,
     updateSpUI
-} from './battle-core.js?v=12.0.1';
+} from './battle-core.js?v=12.1.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo
-} from './ui-manager.js?v=12.0.1';
+} from './ui-manager.js?v=12.1.0';
 
-import { cloudSync } from './api.js?v=12.0.1';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.0.1';
+import { cloudSync } from './api.js?v=12.1.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
+import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.1.0';
 
 // --- フィールド幾何・ゲームバランス定数 ---
 const MAP_SIZE = 1200;
@@ -1300,7 +1300,10 @@ export function triggerRogueBattle(isBoss = false, customEnemyChar = null) {
     }
 
     document.getElementById('field-screen')?.classList.add('hidden');
-    document.getElementById('game-screen')?.classList.remove('hidden');
+    const gameScreen = document.getElementById('game-screen');
+    if (gameScreen) {
+        gameScreen.classList.remove('hidden', 'mode-calc');
+    }
 
     document.getElementById('calc-layout')?.classList.add('hidden');
     document.getElementById('ui-calc-answer')?.classList.add('hidden');

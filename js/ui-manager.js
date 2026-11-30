@@ -8,7 +8,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     getDisplayName,
@@ -18,10 +18,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.0.1';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.1.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -1694,6 +1694,86 @@ export const GuideModule = {
         if (modal) modal.innerHTML = this.getTopicDetailHtml(topicId);
     },
     
+    renderMetaPills: function(meta) {
+        if (!meta) return '';
+        const lvCls = meta.levelType === 'mid' ? 'is-mid' : (meta.levelType === 'pc' ? 'is-pc' : 'is-easy');
+        const lvHtml = meta.level ? `<span class="guide-meta-pill ${lvCls}">${meta.level}</span>` : '';
+        const timeHtml = meta.time ? `<span class="guide-meta-pill is-time">${meta.time}</span>` : '';
+        if (!lvHtml && !timeHtml) return '';
+        return `<div class="guide-meta-row">${lvHtml}${timeHtml}</div>`;
+    },
+
+    getModeCatalogHtml: function() {
+        const groups = [
+            {
+                title: '▶ メインクエスト（基本の学習）',
+                items: [
+                    { tid: 'normal', name: '▶ クエスト', desc: '基本の4択クイズ！まずはここから始めよう' },
+                    { tid: 'random', name: '🎲 ランダム', desc: '全単元から出題！報酬EXP 1.5倍で総復習' },
+                    { tid: 'typing', name: '⌨️ タイピング', desc: '物理キーボード必須（スマホ不可）。ローマ字入力で攻撃' }
+                ]
+            },
+            {
+                title: '🎮 アドベンチャー5モード（人気ゲーム形式）',
+                items: [
+                    { tid: 'paint', name: '🎨 ペイントクエスト', desc: '60秒インク陣取り！サクッと遊べて大逆転も熱い' },
+                    { tid: 'defense', name: '🏰 キャッスルクエスト', desc: '最大6体が出撃！敵の城を落とす攻防タワー戦' },
+                    { tid: 'tycoon', name: '🏠 ルームクエスト', desc: '他クエスト正解も貯まる秘密基地＆強化ページ交換' },
+                    { tid: 'pocket', name: '🃏 カードクエスト', desc: '1問20秒でじっくり考える3ポイント先取カード戦' },
+                    { tid: 'craft_survival', name: '🏕️ クラフトクエスト', desc: '昼に拠点を建築し夜を生き抜く！目指せ99夜' }
+                ]
+            },
+            {
+                title: '⚔️ クラシック・スペシャルモード',
+                items: [
+                    { tid: 'calc', name: '🧮 計算クエスト', desc: 'テンキー計算タイムアタック！強化ページ(📕📘)集めに最適' },
+                    { tid: 'team_battle', name: '⚔️ チームバトル', desc: '3体交代制の属性相性バトル＆友達QR対戦' },
+                    { tid: 'rogue', name: '🧭 探索', desc: 'オトモとダンジョンを歩いて宝箱＆大量XP獲得' },
+                    { tid: 'survival', name: '🔥 サバイバル', desc: 'エンドレス連続回答！装備キャラが直接レベルUP' }
+                ]
+            },
+            {
+                title: '💎 ガチャ・育成メニュー',
+                items: [
+                    { tid: 'gacha', name: '💎 ガチャ・📖 図鑑', desc: 'XPで仲間＆持ち物を召喚し、メイン/サブ枠に装備' },
+                    { tid: 'farm', name: '🏡 キャラファーム', desc: '預けておくだけでいつものクイズ正解から自動成長' },
+                    { tid: 'shop', name: '🛒 ショップ', desc: '攻撃力・時間・EXPを永続強化するアイテムを購入' },
+                    { tid: 'mixer', name: '🧪 ミキサー合成', desc: '余った同レア在庫10体で1ランク上のキャラを生成' }
+                ]
+            }
+        ];
+
+        const groupsHtml = groups.map(g => {
+            const rows = g.items.map(item => {
+                const topic = GUIDE_DATA.topics[item.tid];
+                const metaHtml = this.renderMetaPills(topic?.meta);
+                return `
+                    <button type="button" class="guide-catalog-row" onclick="GuideModule.showTopicDetail('${item.tid}')">
+                        <div class="guide-catalog-head">
+                            <span class="guide-catalog-name">${item.name}</span>
+                            ${metaHtml}
+                        </div>
+                        <div class="guide-catalog-desc">${item.desc}</div>
+                    </button>
+                `;
+            }).join('');
+            return `
+                <div class="guide-catalog-group-title">${g.title}</div>
+                <div class="guide-catalog-list">${rows}</div>
+            `;
+        }).join('');
+
+        return `
+            <div class="guide-route-box">
+                <div class="guide-route-step is-step1"><b>① まずはここから（初心者おすすめ）</b><br>「▶ クエスト」→「💎 ガチャ」→「🏡 キャラファーム／📖 図鑑で装備」</div>
+                <div class="guide-route-step is-step2"><b>② なれてきたら気分転換＆育成</b><br>1分で遊べる「🎨 ペイント」、強化ページ集めの「🧮 計算」「🏠 ルーム」</div>
+                <div class="guide-route-step is-step3"><b>③ やり込み・腕試し（中級〜）</b><br>EXP 1.5倍「🎲 ランダム」、3体対決「⚔️ チームバトル」、99夜「🏕️ クラフト」</div>
+            </div>
+            <p class="text-xs text-gray mt-0 mb-5">※ 各モードをタップすると、3行まとめ＆くわしい遊び方が見られます。</p>
+            ${groupsHtml}
+        `;
+    },
+
     getCategoryListHtml: function() {
         let html = `
             <div class="guide-header">
@@ -1713,11 +1793,13 @@ export const GuideModule = {
             Object.keys(GUIDE_DATA.topics).forEach(tid => {
                 const t = GUIDE_DATA.topics[tid];
                 if (t.categoryId === cat.id) {
+                    const metaHtml = this.renderMetaPills(t.meta);
                     html += `
                         <div class="guide-card-item" onclick="GuideModule.showTopicDetail('${tid}')">
                             <div class="guide-card-icon">${t.icon}</div>
                             <div class="guide-card-text">
                                 <div class="guide-card-title">${t.title}</div>
+                                ${metaHtml}
                                 <div class="guide-card-sub">${t.summary}</div>
                             </div>
                         </div>
@@ -1739,8 +1821,9 @@ export const GuideModule = {
         const t = GUIDE_DATA.topics[topicId];
         if (!t) return this.getCategoryListHtml();
         
-        let bodyHtml = t.contentHtml;
-        if (t.quickCards && typeof t.quickCards === 'object') {
+        const detailMeta = t.meta ? `<div class="guide-detail-meta">${this.renderMetaPills(t.meta)}</div>` : '';
+        let bodyHtml = t.isCatalog ? this.getModeCatalogHtml() : t.contentHtml;
+        if (!t.isCatalog && t.quickCards && typeof t.quickCards === 'object') {
             const q = t.quickCards;
             bodyHtml = `
                 <div class="ob-quick-cards">
@@ -1770,6 +1853,7 @@ export const GuideModule = {
                 <button class="guide-close-x" onclick="GuideModule.close()">✕</button>
             </div>
             <div class="guide-detail-body">
+                ${detailMeta}
                 ${bodyHtml}
             </div>
             <div class="modal-btn-grid mt-15">

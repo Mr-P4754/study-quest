@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=12.0.1';
+} from './state.js?v=12.1.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=12.0.1';
+} from './utils.js?v=12.1.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=12.0.1';
+} from './ui-manager.js?v=12.1.0';
 
 import {
     loadQuestionPool,
@@ -48,23 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=12.0.1';
+} from './quiz-adapter.js?v=12.1.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.0.1';
+} from './qr-share-core.js?v=12.1.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.0.1';
-import { generateStudyelSvg } from './studyel-engine.js?v=12.0.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
+import { generateStudyelSvg } from './studyel-engine.js?v=12.1.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.0.1';
+} from './adventure-tutorial.js?v=12.1.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -774,7 +774,7 @@ function ensureDomMounted() {
                             <span id="cs-sp-label">SP 0/3</span>
                         </button>
                     </div>
-                    <div id="cs-night-q-box" class="adv-q-box">読み込み中...</div>
+                    <div id="cs-night-q-box" class="adv-q-box is-status-center">読み込み中...</div>
                     <div id="cs-night-choices" class="adv-choices-grid"></div>
                 </div>
             </div>
@@ -844,7 +844,7 @@ function ensureDomMounted() {
                     <div id="cs-mining-timer-fill" class="adv-timer-fill"></div>
                 </div>
                 <div id="cs-mining-subject" class="text-xs text-gray mb-5"></div>
-                <div id="cs-mining-q-box" class="adv-q-box mb-10">読み込み中...</div>
+                <div id="cs-mining-q-box" class="adv-q-box is-status-center mb-10">読み込み中...</div>
                 <div id="cs-mining-choices" class="adv-choices-grid"></div>
                 <div id="cs-mining-feedback" class="cs-mining-feedback"></div>
             </div>
@@ -1853,7 +1853,10 @@ function showNextMiningQuestion() {
     const specRes = classifySubjectResource(q.subject);
     const specLabel = specRes === 's' ? '🪨石×2対象' : (specRes === 'w' ? '🪵木×2対象' : '💎魔石×2対象');
     if (subjEl) subjEl.textContent = `📘 ${q.grade || runState.grade} / ${q.subject || '総合'}（${specLabel}）`;
-    if (qBox) qBox.textContent = q.q || '';
+    if (qBox) {
+        qBox.classList.remove('is-status-center');
+        qBox.textContent = q.q || '';
+    }
 
     if (choicesWrap) {
         choicesWrap.innerHTML = '';
@@ -2780,7 +2783,10 @@ function showNextNightQuestion() {
         progEl.textContent = `🌅 夜明けまで ${done}/${nightState.targetQuestions}問`;
     }
     if (comboEl) comboEl.textContent = `🔥 ${nightState.combo} COMBO`;
-    if (qBox) qBox.textContent = q.q || '';
+    if (qBox) {
+        qBox.classList.remove('is-status-center');
+        qBox.textContent = q.q || '';
+    }
 
     if (choicesWrap) {
         choicesWrap.innerHTML = '';

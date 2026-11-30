@@ -17,20 +17,20 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.0.1">
-    <link rel="stylesheet" href="css/layout.css?v=12.0.1">
-    <link rel="stylesheet" href="css/components.css?v=12.0.1">
-    <link rel="stylesheet" href="css/quests.css?v=12.0.1">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.0.1">
-    <link rel="stylesheet" href="css/studyel.css?v=12.0.1">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.0.1">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.0.1">
-    <link rel="stylesheet" href="css/paint.css?v=12.0.1">
-    <link rel="stylesheet" href="css/defense.css?v=12.0.1">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.0.1">
-    <link rel="stylesheet" href="css/pocket.css?v=12.0.1">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.0.1">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.0.1">
+    <link rel="stylesheet" href="css/base.css?v=12.1.0">
+    <link rel="stylesheet" href="css/layout.css?v=12.1.0">
+    <link rel="stylesheet" href="css/components.css?v=12.1.0">
+    <link rel="stylesheet" href="css/quests.css?v=12.1.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=12.1.0">
+    <link rel="stylesheet" href="css/studyel.css?v=12.1.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=12.1.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.1.0">
+    <link rel="stylesheet" href="css/paint.css?v=12.1.0">
+    <link rel="stylesheet" href="css/defense.css?v=12.1.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=12.1.0">
+    <link rel="stylesheet" href="css/pocket.css?v=12.1.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=12.1.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=12.1.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -71,7 +71,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.0.1</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 12.1.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -80,28 +80,28 @@
     
     <div class="menu-btn-container title-menu-container">
         <button id="title-btn-main" class="rich-menu-btn border-left-red" onclick="openCategory('main')">
-            <div class="rich-btn-title rich-btn-flex-title">▶ メインクエスト <span id="ob-title-main-badge" class="ob-tag ob-tag-start hidden">🌟 まずはここから</span> <div id="badge-main" class="badge hidden rich-btn-inline-badge">!</div></div>
-            <div class="rich-btn-desc">基本の学習からPC専用タイピングまで！</div>
+            <div class="rich-btn-title rich-btn-flex-title">▶ メインクエスト <div id="badge-main" class="badge hidden rich-btn-inline-badge">!</div></div>
+            <div class="rich-btn-desc">基本の4択クイズ・ランダム・タイピング</div>
         </button>
         <button id="title-btn-special" class="rich-menu-btn border-left-purple" onclick="openCategory('special')">
             <div class="rich-btn-title rich-btn-flex-title">✨ スペシャルクエスト <div id="badge-special" class="badge hidden rich-btn-inline-badge">!</div></div>
-            <div class="rich-btn-desc">陣取り・防衛・基地・カード・サバイバルなど全10種！</div>
+            <div class="rich-btn-desc">チーム戦・探索・計算・アドベンチャー全10種</div>
         </button>
         <button id="title-btn-gacha" class="rich-menu-btn border-left-orange" onclick="openCategory('gacha')">
-            <div class="rich-btn-title rich-btn-flex-title">💎 ガチャ・合成・図鑑 <span id="ob-title-gacha-badge" class="ob-tag ob-tag-start hidden">🌟 つぎはここ！</span></div>
-            <div class="rich-btn-desc">ガチャ・ミキサー合成・キャラ図鑑・ショップ！</div>
+            <div class="rich-btn-title rich-btn-flex-title">💎 ガチャ・合成・図鑑</div>
+            <div class="rich-btn-desc">キャラ召喚・装備・ファーム・ショップ</div>
         </button>
         <button class="rich-menu-btn border-left-green" onclick="openCategory('achievement')">
             <div class="rich-btn-title rich-btn-flex-title">🏆 実績・ギフト <div id="badge-achievement" class="badge hidden rich-btn-inline-badge">!</div></div>
-            <div class="rich-btn-desc">ミッション報酬や称号、ギフトの受け取り！</div>
+            <div class="rich-btn-desc">ミッション報酬・称号・ギフト受取</div>
         </button>
         <button class="rich-menu-btn border-left-blue" onclick="openCategory('sync')">
             <div class="rich-btn-title">☁️ データ管理</div>
-            <div class="rich-btn-desc">マイ学年設定・アバター編集・データ引き継ぎ！</div>
+            <div class="rich-btn-desc">マイ学年・アバター・クラウド引き継ぎ</div>
         </button>
         <button class="rich-menu-btn border-left-cyan" onclick="openCategory('guide')">
             <div class="rich-btn-title">📖 プレイガイド</div>
-            <div class="rich-btn-desc">遊び方の詳細やアップデート履歴の確認！</div>
+            <div class="rich-btn-desc">おすすめモード早見表・遊び方・更新履歴</div>
         </button>
     </div>
     
@@ -126,19 +126,23 @@
 <!-- カテゴリー：メインクエスト -->
 <div id="cat-main-overlay" class="overlay overlay-z220 hidden">
     <div class="modal modal-w450">
-        <h2 class="text-red mt-0">▶ メインクエスト</h2>
+        <div class="modal-header-row-sm">
+            <h2 class="text-red m-0">▶ メインクエスト</h2>
+            <button class="help-btn" type="button" title="モード早見表を見る" onclick="GuideModule.open('mode_catalog')">❓</button>
+        </div>
+        <div id="ob-cat-main-guide" class="ob-inline-guide hidden"></div>
         <div class="sub-menu-grid">
             <button id="cat-btn-normal" class="rich-menu-btn" onclick="openUnitSelection();">
-                <div class="rich-btn-title">▶ クエスト <span class="ob-tag-group"><span id="ob-cat-normal-start-tag" class="ob-tag ob-tag-start hidden">🌟 まずはここから</span><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span></div>
-                <div class="rich-btn-desc">基本の問題はここから！ボスを倒してXP獲得！</div>
+                <div class="rich-btn-title">▶ クエスト</div>
+                <div class="rich-btn-desc">基本の4択クイズ！ボスを倒してXP獲得</div>
             </button>
             <button class="rich-menu-btn" onclick="openRandomMenu();">
-                <div class="rich-btn-title">🎲 ランダム <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span></div>
-                <div class="rich-btn-desc">全範囲からランダム出題！報酬EXP 1.5倍！</div>
+                <div class="rich-btn-title">🎲 ランダム</div>
+                <div class="rich-btn-desc">全範囲から出題！報酬EXP 1.5倍</div>
             </button>
             <button class="rich-menu-btn" onclick="openTypingMenu();">
-                <div class="rich-btn-title">⌨️ タイピング <span class="ob-tag-group"><span id="ob-typing-pc-tag" class="ob-tag ob-tag-pc">🖥️ PC専用</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span></div>
-                <div id="ob-typing-pc-desc" class="rich-btn-desc">物理キーボード専用。タイピングでEXP獲得！</div>
+                <div class="rich-btn-title">⌨️ タイピング</div>
+                <div id="ob-typing-pc-desc" class="rich-btn-desc">【PC専用】キーボード入力でEXP獲得</div>
             </button>
         </div>
         <button class="menu-btn mt-20 btn-gray" onclick="closeCategory('main')">閉じる</button>
@@ -148,7 +152,10 @@
 <!-- カテゴリー：スペシャルクエスト（2タブ構成：クラシック / アドベンチャー） -->
 <div id="cat-special-overlay" class="overlay overlay-z220 hidden">
     <div class="modal modal-w450">
-        <h2 class="text-purple mt-0">✨ スペシャルクエスト</h2>
+        <div class="modal-header-row-sm">
+            <h2 class="text-purple m-0">✨ スペシャルクエスト</h2>
+            <button class="help-btn" type="button" title="モード早見表を見る" onclick="GuideModule.open('mode_catalog')">❓</button>
+        </div>
         <div class="special-tab-bar">
             <button type="button" id="special-tab-classic" class="special-tab-btn active" onclick="switchSpecialTab('classic')">⚔️ クラシック</button>
             <button type="button" id="special-tab-adventure" class="special-tab-btn" onclick="switchSpecialTab('adventure')">🎮 アドベンチャー <span class="adv-new-tag">NEW</span></button>
@@ -156,47 +163,47 @@
 
         <div id="special-pane-classic" class="sub-menu-grid">
             <button class="rich-menu-btn" onclick="openTeamBattleSetup();">
-                <div class="rich-btn-title">⚔️ チームバトル <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ 2〜3分</span></span></div>
-                <div class="rich-btn-desc">3体パーティーで挑む属性相性バトル！</div>
+                <div class="rich-btn-title">⚔️ チームバトル</div>
+                <div class="rich-btn-desc">3体パーティーで挑む属性相性バトル</div>
             </button>
             <button class="rich-menu-btn" onclick="openRogueMenu();">
-                <div class="rich-btn-title">🧭 探索 <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ じっくり</span></span></div>
-                <div class="rich-btn-desc">ローグライク形式で大量XPを獲得！</div>
+                <div class="rich-btn-title">🧭 探索</div>
+                <div class="rich-btn-desc">ダンジョン探索で大量XPを獲得</div>
             </button>
             <button class="rich-menu-btn" onclick="openSurvivalMenu();">
-                <div class="rich-btn-title">🔥 サバイバル <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ エンドレス</span></span></div>
-                <div class="rich-btn-desc">体力尽きるまで特訓！装備キャラ直接成長！</div>
+                <div class="rich-btn-title">🔥 サバイバル</div>
+                <div class="rich-btn-desc">連続回答で装備キャラが直接成長</div>
             </button>
             <button class="rich-menu-btn" onclick="openCalcMenu();">
-                <div class="rich-btn-title">🧮 計算クエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 3分</span></span></div>
-                <div class="rich-btn-desc">タイムアタックで強化ページ(📕📘)を獲得！</div>
+                <div class="rich-btn-title">🧮 計算クエスト</div>
+                <div class="rich-btn-desc">タイムアタックで強化ページ(📕📘)獲得</div>
             </button>
             <button class="rich-menu-btn" onclick="startRevengeMode();">
-                <div class="rich-btn-title">💀 リベンジ <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 1〜2分</span></span> <div id="revenge-badge" class="badge hidden">0</div></div>
-                <div class="rich-btn-desc">間違えた問題の復習＆再挑戦！</div>
+                <div class="rich-btn-title rich-btn-flex-title">💀 リベンジ <div id="revenge-badge" class="badge hidden rich-btn-inline-badge">0</div></div>
+                <div class="rich-btn-desc">間違えた問題の復習＆再挑戦</div>
             </button>
         </div>
 
         <div id="special-pane-adventure" class="sub-menu-grid hidden">
             <button class="rich-menu-btn" onclick="openPaintSetup();">
-                <div class="rich-btn-title">🎨 ペイントクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 1分</span></span></div>
-                <div class="rich-btn-desc">60秒インク陣取り！ブキ切替＆SP大逆転！</div>
+                <div class="rich-btn-title">🎨 ペイントクエスト</div>
+                <div class="rich-btn-desc">60秒インク陣取り！ブキ切替＆SP逆転</div>
             </button>
             <button class="rich-menu-btn" onclick="openDefenseSetup();">
-                <div class="rich-btn-title">🏰 キャッスルクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ 2〜3分</span></span></div>
-                <div class="rich-btn-desc">最大6体を出撃！文房具軍団で敵の城を落とせ！</div>
+                <div class="rich-btn-title">🏰 キャッスルクエスト</div>
+                <div class="rich-btn-desc">最大6体を出撃！敵の城を落とす攻防戦</div>
             </button>
             <button class="rich-menu-btn" onclick="openTycoonBase();">
-                <div class="rich-btn-title rich-btn-flex-title">🏠 ルームクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ コツコツ</span></span> <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
-                <div class="rich-btn-desc">学習連動の秘密基地！推し配置＆転生インフレ！</div>
+                <div class="rich-btn-title rich-btn-flex-title">🏠 ルームクエスト <span id="tycoon-menu-badge" class="adv-btn-badge hidden">収穫!</span></div>
+                <div class="rich-btn-desc">学習連動の秘密基地！推し配置＆転生</div>
             </button>
             <button class="rich-menu-btn" onclick="openPocketSetup();">
-                <div class="rich-btn-title">🃏 カードクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-easy">🌱 初心者向け</span><span class="ob-tag ob-tag-time">⏱ じっくり</span></span></div>
-                <div class="rich-btn-desc">じっくり考える3ポイント先取カードバトル！</div>
+                <div class="rich-btn-title">🃏 カードクエスト</div>
+                <div class="rich-btn-desc">じっくり考える3ポイント先取カード戦</div>
             </button>
             <button class="rich-menu-btn" onclick="openCraftSurvivalSetup();">
-                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフトクエスト <span class="ob-tag-group"><span class="ob-tag ob-tag-mid">🔥 中級者向け</span><span class="ob-tag ob-tag-time">⏱ じっくり</span></span> <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
-                <div class="rich-btn-desc">昼に拠点クラフト、夜を生き抜け！目指せ99夜！</div>
+                <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフトクエスト <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
+                <div class="rich-btn-desc">昼に拠点クラフト、夜を生き抜け！</div>
             </button>
         </div>
 
@@ -207,28 +214,31 @@
 <!-- カテゴリー：ガチャ・図鑑・ショップ -->
 <div id="cat-gacha-overlay" class="overlay overlay-z220 hidden">
     <div class="modal modal-w450">
-        <h2 class="text-orange mt-0">💎 ガチャ・合成・図鑑</h2>
+        <div class="modal-header-row-sm">
+            <h2 class="text-orange m-0">💎 ガチャ・合成・図鑑</h2>
+            <button class="help-btn" type="button" title="ガチャ・育成ガイドを見る" onclick="GuideModule.open('gacha')">❓</button>
+        </div>
         <div id="ob-cat-gacha-guide" class="ob-inline-guide hidden"></div>
         <div class="sub-menu-grid">
             <button id="cat-btn-gacha" class="rich-menu-btn" onclick="openGachaMenu();">
-                <div class="rich-btn-title">💎 ガチャ <span id="ob-cat-gacha-tag" class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
-                <div class="rich-btn-desc">XPを消費して新たなキャラ・持ち物を召喚！</div>
+                <div class="rich-btn-title">💎 ガチャ</div>
+                <div class="rich-btn-desc">XPでキャラ・持ち物を召喚</div>
             </button>
             <button id="cat-btn-zukan" class="rich-menu-btn" onclick="openZukanMenu();">
-                <div class="rich-btn-title">📖 キャラ図鑑 <span id="ob-cat-zukan-tag" class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
-                <div class="rich-btn-desc">獲得キャラの一覧・詳細・装備・強化！</div>
+                <div class="rich-btn-title">📖 キャラ図鑑</div>
+                <div class="rich-btn-desc">キャラの確認・装備・強化・進化</div>
             </button>
             <button id="cat-btn-farm" class="rich-menu-btn" onclick="openFarmMenu();">
-                <div class="rich-btn-title">🏡 キャラファーム <span id="ob-cat-farm-tag" class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
-                <div class="rich-btn-desc">預けるだけでクイズ正解から自動レベルUP！</div>
+                <div class="rich-btn-title">🏡 キャラファーム</div>
+                <div class="rich-btn-desc">預けるだけでクイズ正解から自動成長</div>
             </button>
             <button class="rich-menu-btn" onclick="openShop();">
-                <div class="rich-btn-title">🛒 ショップ <span class="ob-tag ob-tag-easy">🌱 初心者向け</span></div>
-                <div class="rich-btn-desc">育成アイテムや限定アバターパーツを購入！</div>
+                <div class="rich-btn-title">🛒 ショップ</div>
+                <div class="rich-btn-desc">育成アイテムやアバターパーツを購入</div>
             </button>
             <button class="rich-menu-btn" onclick="openMixerMenu();">
-                <div class="rich-btn-title">🧪 ミキサー合成 <span class="ob-tag ob-tag-mid">🔥 中級者向け</span></div>
-                <div class="rich-btn-desc">ダブり同レア10体合成で上位レアキャラ生成！</div>
+                <div class="rich-btn-title">🧪 ミキサー合成</div>
+                <div class="rich-btn-desc">同レア在庫10体で上位レアを生成</div>
             </button>
         </div>
         <button class="menu-btn mt-20 btn-gray" onclick="closeCategory('gacha')">閉じる</button>
@@ -242,23 +252,23 @@
         <div class="sub-menu-grid">
             <button class="rich-menu-btn" onclick="openMissions();">
                 <div class="rich-btn-title">📝 MISSION <div id="mission-badge" class="badge hidden">!</div></div>
-                <div class="rich-btn-desc">デイリーミッション報酬！</div>
+                <div class="rich-btn-desc">デイリーミッション報酬</div>
             </button>
             <button class="rich-menu-btn" onclick="openTitles();">
                 <div class="rich-btn-title">🏆 称号 <div id="title-badge" class="badge hidden">!</div></div>
-                <div class="rich-btn-desc">やり込み実績の確認と報酬！</div>
+                <div class="rich-btn-desc">やり込み実績の確認と報酬</div>
             </button>
             <button class="rich-menu-btn" onclick="openRecord();">
                 <div class="rich-btn-title">📊 成績表</div>
-                <div class="rich-btn-desc">正答率や計算記録の確認！</div>
+                <div class="rich-btn-desc">正答率や計算記録の確認</div>
             </button>
             <button id="btn-gift" class="rich-menu-btn" onclick="openGiftMenu();">
                 <div class="rich-btn-title">🎁 ギフト <div id="gift-badge" class="badge hidden">0</div></div>
-                <div class="rich-btn-desc">運営からのプレゼント！</div>
+                <div class="rich-btn-desc">運営からのプレゼント</div>
             </button>
             <button id="btn-gift-code" class="rich-menu-btn" onclick="openGiftCodeMenu();">
                 <div class="rich-btn-title">🔑 ギフトコード</div>
-                <div class="rich-btn-desc">8文字のコードを入力して特別報酬をGET！</div>
+                <div class="rich-btn-desc">8文字コードで特別報酬を受取</div>
             </button>
         </div>
         <button class="menu-btn mt-20 btn-gray" onclick="closeCategory('achievement')">閉じる</button>
@@ -271,16 +281,20 @@
         <h2 class="text-cyan mt-0">📖 プレイガイド</h2>
         <div class="sub-menu-grid">
             <button id="guide-ob-reopen-btn" class="rich-menu-btn hidden" onclick="reopenOnboardingCard();">
-                <div class="rich-btn-title">🚀 はじめての3ステップを表示 <span class="ob-tag ob-tag-start">合計+9万XP</span></div>
-                <div class="rich-btn-desc">タイトル画面の初回ガイドカードを再表示します！</div>
+                <div class="rich-btn-title">🚀 はじめての3ステップを表示</div>
+                <div class="rich-btn-desc">基本の3ステップ（達成で合計+9万XP）を再表示</div>
+            </button>
+            <button class="rich-menu-btn" onclick="GuideModule.open('mode_catalog');">
+                <div class="rich-btn-title">🧭 どれから遊ぶ？モード早見表</div>
+                <div class="rich-btn-desc">全モードの難易度・時間めやすを一覧比較</div>
             </button>
             <button class="rich-menu-btn" onclick="GuideModule.open();">
                 <div class="rich-btn-title">📖 プレイガイド一覧</div>
-                <div class="rich-btn-desc">3行まとめ＋詳しい遊び方ガイド！</div>
+                <div class="rich-btn-desc">3行まとめ＋詳しい遊び方ガイド</div>
             </button>
             <button class="rich-menu-btn" onclick="openVersionHistory();">
                 <div class="rich-btn-title">📋 更新履歴</div>
-                <div class="rich-btn-desc">バージョン情報！</div>
+                <div class="rich-btn-desc">バージョン情報・問題キャッシュ管理</div>
             </button>
         </div>
         <button class="menu-btn mt-20 btn-gray" onclick="closeCategory('guide')">閉じる</button>
@@ -293,20 +307,20 @@
         <h2 class="text-blue mt-0">☁️ データ管理</h2>
         <div class="sub-menu-grid">
             <button class="rich-menu-btn" onclick="openMyGradeModal(false);">
-                <div class="rich-btn-title">🎒 マイ学年設定 <span class="ob-tag ob-tag-rec">おすすめ</span></div>
-                <div id="sync-mygrade-desc" class="rich-btn-desc">設定すると全クエストの学年が自動入力されます！</div>
+                <div class="rich-btn-title">🎒 マイ学年設定</div>
+                <div id="sync-mygrade-desc" class="rich-btn-desc">設定すると全クエストに自動反映されます</div>
             </button>
             <button class="rich-menu-btn" onclick="openAvatarEditor();">
                 <div class="rich-btn-title">🎨 アバター編集</div>
-                <div class="rich-btn-desc">あなたの見た目や挨拶メッセージをカスタマイズ！</div>
+                <div class="rich-btn-desc">見た目や挨拶メッセージをカスタマイズ</div>
             </button>
             <button class="rich-menu-btn" onclick="openSyncMenu();">
                 <div class="rich-btn-title">☁️ クラウドセーブ・引き継ぎ</div>
-                <div class="rich-btn-desc">固有IDでの手動保存やIDカードの画像保存！</div>
+                <div class="rich-btn-desc">固有IDでの保存やIDカード画像保存</div>
             </button>
             <button class="rich-menu-btn" onclick="openSettingsModal();">
                 <div class="rich-btn-title">⚙️ 環境設定（背景色・視認性）</div>
-                <div class="rich-btn-desc">ダーク・ライトテーマの切り替えと視認性調整！</div>
+                <div class="rich-btn-desc">ダーク・ライトテーマの切り替え</div>
             </button>
         </div>
         <button class="menu-btn mt-20 btn-gray" onclick="closeCategory('sync')">閉じる</button>
@@ -468,7 +482,7 @@
 
     <!-- 下部フッター問題領域 (通常戦闘と完全共通の footer 構造) -->
     <div class="footer">
-        <div id="tb-ui-question" class="question-box question-box-wrap">READY?</div>
+        <div id="tb-ui-question" class="question-box question-box-wrap is-status-center">READY?</div>
         <div class="choices-grid" id="tb-ui-choices">
             <!-- 選択肢ボタン (.choice-btn) が動的生成されます -->
         </div>
@@ -498,7 +512,7 @@
             <h2 class="text-dark m-0">⚔️ チームバトル出撃準備</h2>
             <button class="help-btn" type="button" onclick="GuideModule.open('team_battle')">❓</button>
         </div>
-        <div class="ob-rule-strip">💡 合計コスト10以内で3体編成！クイズ正解で攻撃し、有利属性に交代して戦おう。</div>
+        <div class="ob-rule-strip">💡 合計コスト10以内で3体編成！有利属性に交代して戦おう。</div>
         <div class="cat-box-gray">
             <select id="tb-grade-select" aria-label="学年を選択" class="select-box cat-select-full" onchange="filterTbSubjects()"><option value="">学年を選択</option></select>
             <select id="tb-subject-select" aria-label="教科を選択" class="select-box cat-select-full" onchange="filterTbUnits()"><option value="">教科を選択</option></select>
@@ -543,8 +557,8 @@
             <h2 id="unit-select-title" class="text-dark m-0">クエスト出発</h2>
             <button class="help-btn" onclick="GuideModule.open('normal')">❓</button>
         </div>
-        <div class="ob-rule-strip">💡 4択クイズに答えてボスをたおそう！迷ったら下の「⚡ おまかせ単元」でOK！</div>
-        <button type="button" id="ob-quick-normal-btn" class="ob-quick-go-btn" onclick="quickStartRecommendedNormal()">⚡ おまかせ単元ですぐ出発！（おすすめ）</button>
+        <div class="ob-rule-strip">💡 4択クイズでボスを撃破！迷ったら「⚡ おまかせ」でOK！</div>
+        <button type="button" id="ob-quick-normal-btn" class="ob-quick-go-btn" onclick="quickStartRecommendedNormal()">⚡ おまかせ単元ですぐ出発</button>
         <div class="cat-box-gray">
             <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
                 <select id="grade-select" aria-label="学年を選択" class="select-box cat-select-full" style="margin-bottom: 0;" onchange="filterSubjects()"><option value="">学年を選択</option></select>
@@ -554,7 +568,7 @@
             <select id="unit-select" aria-label="単元を選択" class="select-box cat-select-full"><option value="">単元を選択</option></select>
             <select id="boss-hp-select" aria-label="ボスHPを選択" class="select-box cat-select-full">
                 <option value="">ボスHPを選択</option>
-                <option value="1000" selected>ボスHP: 1000（おすすめ・さくっと）</option>
+                <option value="1000" selected>ボスHP: 1000（さくっと）</option>
                 <option value="2000">ボスHP: 2000（ふつう）</option>
                 <option value="3000">ボスHP: 3000</option>
                 <option value="4000">ボスHP: 4000</option>
@@ -562,18 +576,13 @@
                 <option value="10000">ボスHP: 10000（超強敵）</option>
             </select>
         </div>
-        <button class="menu-btn btn-orange btn-full-w mb-10" onclick="startNormalGameCheck()">▶ 通常出撃（おすすめ）</button>
+        <button class="menu-btn btn-orange btn-full-w mb-10" onclick="startNormalGameCheck()">▶ 出撃する</button>
         <details class="ob-difficulty-drawer">
-            <summary>⚙️ むずかしさを変える（やさしく救済 / むずかしく誓約）</summary>
+            <summary>⚙️ むずかしさを変える</summary>
+            <div class="ob-diff-note">🕊️ 救済＝HP＆時間アップで安心 ／ 😈 誓約＝ハンデで報酬1.5〜2倍</div>
             <div class="ob-diff-stack">
-                <button type="button" class="menu-btn relief btn-blue ob-diff-option-btn" onclick="goToReliefMenuCheck()">
-                    <span>🕊️ やさしく挑戦（救済の儀）</span>
-                    <span class="ob-diff-option-sub">HPアップ・時間2倍・攻撃2倍で安心クリア！</span>
-                </button>
-                <button type="button" class="menu-btn oath ob-diff-option-btn" onclick="goToOathMenuCheck()">
-                    <span>😈 むずかしく挑戦（誓約の儀）</span>
-                    <span class="ob-diff-option-sub">上級者向けハンデで 報酬EXP 1.5〜2.0倍！</span>
-                </button>
+                <button type="button" class="menu-btn relief btn-blue" onclick="goToReliefMenuCheck()">🕊️ やさしく挑戦（救済の儀）</button>
+                <button type="button" class="menu-btn oath" onclick="goToOathMenuCheck()">😈 むずかしく挑戦（誓約の儀）</button>
             </div>
         </details>
         <button class="menu-btn mt-10 btn-gray" onclick="closeUnitSelection()">キャンセル</button>
@@ -586,23 +595,18 @@
             <h2 class="text-red m-0">🔥 サバイバル</h2>
             <button class="help-btn" onclick="GuideModule.open('survival')">❓</button>
         </div>
-        <div class="ob-rule-strip">💡 ライフが尽きるまで連続回答！装備中のキャラがそのまま育ちます。</div>
+        <div class="ob-rule-strip">💡 連続回答で装備中のキャラがそのまま育ちます！</div>
         <div class="my-20">
             <label class="font-bold text-dark">挑戦する学年</label>
             <select id="survival-grade-select" aria-label="挑戦する学年を選択" class="select-box cat-select-large"><option value="">学年を選択...</option></select>
         </div>
-        <button class="menu-btn btn-red btn-full-w mb-10" onclick="startSurvivalGame()">▶ 特訓開始（おすすめ）</button>
+        <button class="menu-btn btn-red btn-full-w mb-10" onclick="startSurvivalGame()">▶ 特訓開始</button>
         <details class="ob-difficulty-drawer">
-            <summary>⚙️ むずかしさを変える（やさしく救済 / むずかしく誓約）</summary>
+            <summary>⚙️ むずかしさを変える</summary>
+            <div class="ob-diff-note">🕊️ 救済＝HP＆時間アップ ／ 😈 誓約＝ハンデで報酬アップ</div>
             <div class="ob-diff-stack">
-                <button type="button" class="menu-btn relief btn-blue ob-diff-option-btn" onclick="goToReliefMenuSurvivalCheck()">
-                    <span>🕊️ やさしく挑戦（救済の儀）</span>
-                    <span class="ob-diff-option-sub">HPアップ・時間2倍で長く続けやすい！</span>
-                </button>
-                <button type="button" class="menu-btn oath ob-diff-option-btn" onclick="goToOathMenuSurvivalCheck()">
-                    <span>😈 むずかしく挑戦（誓約の儀）</span>
-                    <span class="ob-diff-option-sub">上級者向けハンデで 報酬EXPアップ！</span>
-                </button>
+                <button type="button" class="menu-btn relief btn-blue" onclick="goToReliefMenuSurvivalCheck()">🕊️ やさしく挑戦（救済の儀）</button>
+                <button type="button" class="menu-btn oath" onclick="goToOathMenuSurvivalCheck()">😈 むずかしく挑戦（誓約の儀）</button>
             </div>
         </details>
         <button class="menu-btn mt-10 btn-gray" onclick="closeSurvivalMenu()">やめる</button>
@@ -701,7 +705,7 @@
             </button>
         </div>
 
-        <div id="ui-question" class="question-box question-box-wrap">READY?</div>
+        <div id="ui-question" class="question-box question-box-wrap is-status-center">READY?</div>
         
         <div id="ui-typing-area" class="typing-area hidden">
             <div id="ui-typing-jp" class="typing-japanese">日本語</div>
@@ -1325,14 +1329,14 @@
             <h2 class="text-navy m-0">🎲 未知の迷宮</h2>
             <button class="help-btn" onclick="GuideModule.open('random')">❓</button>
         </div>
-        <div class="ob-rule-strip">💡 選んだ学年の全単元からランダム出題！🔥 報酬EXP 1.5倍！</div>
+        <div class="ob-rule-strip">💡 選んだ学年の全単元からランダム出題！報酬EXP 1.5倍！</div>
         <div class="cat-box-gray">
             <label class="font-bold text-dark text-sm">挑戦する学年</label>
             <select id="random-grade-select" aria-label="挑戦する学年を選択" class="select-box cat-select-full mb-10"><option value="">学年を選択...</option></select>
             <label class="font-bold text-dark text-sm">ボスHP</label>
             <select id="random-boss-hp-select" aria-label="ボスHPを選択" class="select-box cat-select-full">
                 <option value="">ボスデフォルトHP</option>
-                <option value="1000" selected>ボスHP: 1000（おすすめ・さくっと）</option>
+                <option value="1000" selected>ボスHP: 1000（さくっと）</option>
                 <option value="2000">ボスHP: 2000（ふつう）</option>
                 <option value="3000">ボスHP: 3000</option>
                 <option value="4000">ボスHP: 4000</option>
@@ -1340,18 +1344,13 @@
                 <option value="10000">ボスHP: 10000</option>
             </select>
         </div>
-        <button class="menu-btn btn-navy btn-full-w mb-10" onclick="startRandomGameCheck()">▶ 探索開始（おすすめ）</button>
+        <button class="menu-btn btn-navy btn-full-w mb-10" onclick="startRandomGameCheck()">▶ 探索開始</button>
         <details class="ob-difficulty-drawer">
-            <summary>⚙️ むずかしさを変える（やさしく救済 / むずかしく誓約）</summary>
+            <summary>⚙️ むずかしさを変える</summary>
+            <div class="ob-diff-note">🕊️ 救済＝HP＆時間アップで安心 ／ 😈 誓約＝ハンデで報酬1.5〜2倍</div>
             <div class="ob-diff-stack">
-                <button type="button" class="menu-btn relief btn-blue ob-diff-option-btn" onclick="goToReliefMenuRandomCheck()">
-                    <span>🕊️ やさしく挑戦（救済の儀）</span>
-                    <span class="ob-diff-option-sub">HPアップ・時間2倍・攻撃2倍で安心クリア！</span>
-                </button>
-                <button type="button" class="menu-btn oath ob-diff-option-btn" onclick="goToOathMenuRandomCheck()">
-                    <span>😈 むずかしく挑戦（誓約の儀）</span>
-                    <span class="ob-diff-option-sub">上級者向けハンデで 報酬EXP 1.5〜2.0倍！</span>
-                </button>
+                <button type="button" class="menu-btn relief btn-blue" onclick="goToReliefMenuRandomCheck()">🕊️ やさしく挑戦（救済の儀）</button>
+                <button type="button" class="menu-btn oath" onclick="goToOathMenuRandomCheck()">😈 むずかしく挑戦（誓約の儀）</button>
             </div>
         </details>
         <button class="menu-btn mt-10 btn-gray" onclick="closeRandomMenu()">やめる</button>
@@ -1374,7 +1373,7 @@
             <label class="font-bold text-dark text-sm">ボスHP</label>
             <select id="typing-boss-hp-select" aria-label="ボスHPを選択" class="select-box cat-select-full">
                 <option value="">ボスデフォルトHP</option>
-                <option value="1000" selected>ボスHP: 1000（おすすめ・さくっと）</option>
+                <option value="1000" selected>ボスHP: 1000（さくっと）</option>
                 <option value="2000">ボスHP: 2000（ふつう）</option>
                 <option value="3000">ボスHP: 3000</option>
                 <option value="4000">ボスHP: 4000</option>
@@ -1382,18 +1381,13 @@
                 <option value="10000">ボスHP: 10000</option>
             </select>
         </div>
-        <button class="menu-btn btn-purple btn-full-w mb-10" onclick="startTypingGameCheck()">▶ キーボードで出撃（おすすめ）</button>
+        <button class="menu-btn btn-purple btn-full-w mb-10" onclick="startTypingGameCheck()">▶ キーボードで出撃</button>
         <details class="ob-difficulty-drawer">
-            <summary>⚙️ むずかしさを変える（やさしく救済 / むずかしく誓約）</summary>
+            <summary>⚙️ むずかしさを変える</summary>
+            <div class="ob-diff-note">🕊️ 救済＝HP＆時間アップで安心 ／ 😈 誓約＝ハンデで報酬1.5〜2倍</div>
             <div class="ob-diff-stack">
-                <button type="button" class="menu-btn relief btn-blue ob-diff-option-btn" onclick="goToReliefMenuTypingCheck()">
-                    <span>🕊️ やさしく挑戦（救済の儀）</span>
-                    <span class="ob-diff-option-sub">HPアップ・時間2倍・攻撃2倍で安心クリア！</span>
-                </button>
-                <button type="button" class="menu-btn oath ob-diff-option-btn" onclick="goToOathMenuTypingCheck()">
-                    <span>😈 むずかしく挑戦（誓約の儀）</span>
-                    <span class="ob-diff-option-sub">上級者向けハンデで 報酬EXP 1.5〜2.0倍！</span>
-                </button>
+                <button type="button" class="menu-btn relief btn-blue" onclick="goToReliefMenuTypingCheck()">🕊️ やさしく挑戦（救済の儀）</button>
+                <button type="button" class="menu-btn oath" onclick="goToOathMenuTypingCheck()">😈 むずかしく挑戦（誓約の儀）</button>
             </div>
         </details>
         <button class="menu-btn mt-10 btn-gray" onclick="closeTypingMenu()">やめる</button>
@@ -1406,7 +1400,7 @@
             <h2 class="text-dark m-0">🧮 計算クエスト</h2>
             <button class="help-btn" onclick="GuideModule.open('calc')">❓</button>
         </div>
-        <div class="ob-rule-strip">💡 テンキーでテンポよく計算アタック！まずは「3分間タイムアタック」がおすすめです。</div>
+        <div class="ob-rule-strip">💡 テンキーでテンポよく計算！まずは3分間がおすすめです。</div>
         <div class="my-15">
             <label class="font-bold text-dark">問題形式</label>
             <select id="calc-type-select" aria-label="問題形式を選択" class="select-box cat-select-large">
@@ -1437,7 +1431,12 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.0.1（最新：オンボーディング細部ポリッシュ・階層横断アクション誘導・2軸ラベル統一）</h4>
+            <h4>Ver 12.1.0（最新：メニューボタンUIのスッキリ化＆ガイド集約・問題と選択肢の左揃え化）</h4>
+            <ul>
+                <li>✨ <b>メニューボタンのUIスッキリ化＆プレイガイドへの集約</b>: タイトル画面や各カテゴリーボタンから常時表示のタグピル・重複表記を取り除き、ひと目で見やすいスッキリしたデザインに刷新しました。難易度や時間めやすはプレイガイドに新設した<b>「🧭 どれから遊ぶ？モード早見表」</b>や各ガイドの3行まとめ（アドベンチャー5種含む全モード対応）へ集約し、初回マイ学年・スリム化した3ステップ・2層チュートリアルなどの初心者サポート機能はそのまま維持しています。</li>
+                <li>📐 <b>問題文・選択肢の左揃え化（全11クエスト対応）</b>: 計算クエストとタイピングクエストを除く全クエスト（通常・ランダム・チームバトル・探索・サバイバル・リベンジ・アドベンチャー5種）の問題文と選択肢を左揃えに統一し、2行目以降の文字位置が揃ってスムーズに読めるように改善しました（計算の数式・タイピング・待機表示は中央揃えを維持）。</li>
+            </ul>
+            <h4>Ver 12.0.1（オンボーディング細部ポリッシュ・階層横断アクション誘導・2軸ラベル統一）</h4>
             <ul>
                 <li>✨ <b>「はじめての3ステップ」初回自動提示の自然化</b>: 未プレイかつ初期キャラ1体のデータ初期状態ユーザーにも3ステップを自動提示するよう判定を精緻化し、マイ学年モーダルやログインボーナス閉鎖後の重ならないタイミングでふわっと登場するようにしました。一時的に閉じた際もタイトル画面の極小チップから1タップで再表示できます。</li>
                 <li>🎯 <b>「つぎはここ！」の下層画面まで途切れない具体誘導</b>: ホーム画面のバッジを所持XPに応じて「💎 ガチャを引こう！」「🏡 預ける／装備しよう！」と具体化し、カテゴリー内・ガチャ画面・キャラファーム・キャラ図鑑／詳細画面まで「次に押すボタン」を1行ガイド＆光るハイライトで連動させました。</li>
@@ -1818,7 +1817,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.0.1"></script>
+<script type="module" src="js/main.js?v=12.1.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

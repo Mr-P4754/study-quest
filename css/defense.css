@@ -1311,12 +1311,12 @@ body.theme-light .td-cannon-btn:not(.ready) {
     .td-quiz-panel .adv-q-box {
         min-height: 40px;
         max-height: 64px;
-        padding: 5px 8px;
+        padding: 5px 10px;
     }
 
     .td-quiz-panel .adv-choice-btn {
         min-height: 44px;
-        padding: 4px 6px;
+        padding: 4px 8px;
     }
 }
 
