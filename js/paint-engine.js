@@ -9,7 +9,7 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=12.1.0';
+} from './state.js?v=12.2.0';
 
 import {
     playSE,
@@ -18,7 +18,7 @@ import {
     toggleMute,
     getGradeMultiplier,
     parseSkillTypes
-} from './utils.js?v=12.1.0';
+} from './utils.js?v=12.2.0';
 
 import {
     closeAllCategoryModals,
@@ -26,9 +26,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.1.0';
+} from './ui-manager.js?v=12.2.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
 
 import {
     loadQuestionPool,
@@ -51,21 +51,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=12.1.0';
+} from './quiz-adapter.js?v=12.2.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=12.1.0';
+} from './qr-share-core.js?v=12.2.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.1.0';
+} from './adventure-tutorial.js?v=12.2.0';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義

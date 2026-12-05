@@ -5,12 +5,12 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.1.0';
-import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc } from './utils.js?v=12.1.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.1.0';
-import { cloudSync } from './api.js?v=12.1.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
-import { addFarmExp } from './farm-engine.js?v=12.1.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.2.0';
+import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.2.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.2.0';
+import { cloudSync } from './api.js?v=12.2.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
+import { addFarmExp } from './farm-engine.js?v=12.2.0';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -542,7 +542,11 @@ export async function filterTbSubjects() {
         subSel.innerHTML = '<option value="">教科を選択...</option>';
     }
 
-    const subjects = [...new Set((rawData.questions || []).filter(q => isGradeMatch(q.grade, g)).map(q => q.subject))].filter(s => s);
+    const subjects = [...new Set((rawData.questions || []).filter(q =>
+        isGradeMatch(q.grade, g) &&
+        q.choices && q.choices.length >= 2 &&
+        !hasQuestionImage(q)
+    ).map(q => q.subject))].filter(s => s);
     subjects.sort((a, b) => {
         const idxA = TB_SUBJECT_ORDER.indexOf(a);
         const idxB = TB_SUBJECT_ORDER.indexOf(b);
@@ -572,7 +576,12 @@ export function filterTbUnits() {
     uSel.innerHTML = '<option value="">単元を選択...</option>';
     if (!g || !s || !rawData.questions) return;
 
-    const units = [...new Set(rawData.questions.filter(q => isGradeMatch(q.grade, g) && q.subject == s).map(q => q.unit))].filter(u => u);
+    const units = [...new Set(rawData.questions.filter(q =>
+        isGradeMatch(q.grade, g) &&
+        q.subject == s &&
+        q.choices && q.choices.length >= 2 &&
+        !hasQuestionImage(q)
+    ).map(q => q.unit))].filter(u => u);
     if (units.length === 0) {
         uSel.innerHTML = '<option value="">（単元準備中）</option>';
         return;
@@ -906,17 +915,22 @@ export async function startTeamBattle() {
 
     runtimeState.currentCategory = null; // バトル終了後にカテゴリーモーダルが開かないよう初期化
 
-    // 問題の抽出
+    // 問題の抽出（チームバトルはアクション操作重視のため画像付き問題を除外）
     let qList = (rawData.questions || []).filter(q => {
         if (!isGradeMatch(q.grade, g)) return false;
         if (s && q.subject != s) return false;
         if (u && q.unit != u) return false;
+        if (hasQuestionImage(q)) return false;
         return q.choices && q.choices.length >= 2;
     });
 
     if (qList.length === 0) {
-        // 単元指定で問題がなければ学年全体からフォールバック
-        qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
+        // 単元指定で問題がなければ同学年のテキスト問題全体からフォールバック
+        qList = (rawData.questions || []).filter(q =>
+            isGradeMatch(q.grade, g) &&
+            q.choices && q.choices.length >= 2 &&
+            !hasQuestionImage(q)
+        );
     }
     if (qList.length === 0) return alert("該当する問題がありません。");
 

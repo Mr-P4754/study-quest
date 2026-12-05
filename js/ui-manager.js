@@ -8,7 +8,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=12.1.0';
+} from './state.js?v=12.2.0';
 
 import {
     getDisplayName,
@@ -18,10 +18,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.1.0';
+} from './utils.js?v=12.2.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.1.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.1.0';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.2.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',

@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.1.0';
+} from './state.js?v=12.2.0';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.1.0';
+} from './utils.js?v=12.2.0';
 
 import {
     showCutIn,
@@ -29,19 +29,27 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=12.1.0';
+} from './battle-core.js?v=12.2.0';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=12.1.0';
+} from './gacha-shop.js?v=12.2.0';
 
 import {
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=12.1.0';
+} from './ui-manager.js?v=12.2.0';
 
-import { addFarmExp } from './farm-engine.js?v=12.1.0';
+import { addFarmExp } from './farm-engine.js?v=12.2.0';
+import {
+    hasQuestionImage,
+    showQuizImage,
+    hideQuizImage,
+    preloadQuizImages
+} from './quiz-image-overlay.js?v=12.2.0';
+
+let _questionRenderToken = 0;
 
 // ==========================================
 // 通常クエスト
@@ -217,6 +225,7 @@ export function nextQuestion() {
         playData.questions.sort(()=>Math.random()-0.5); 
         playData.qIndex = 0; 
     }
+    const renderToken = ++_questionRenderToken;
     const q = playData.questions[playData.qIndex]; 
     playData.currentQ = q;
     if (typeof window !== 'undefined' && typeof window.StudyelEngine?.onQuestionStart === 'function') {
@@ -240,11 +249,38 @@ export function nextQuestion() {
             div.appendChild(btn); 
         });
     }
-    startTimer();
+
+    // 次の1〜2問に画像付き問題があればバックグラウンド先読み
+    preloadQuizImages(playData.questions, playData.qIndex + 1, 2);
+
+    const enemyBox = document.querySelector('.enemy-visual-box');
+    if (hasQuestionImage(q) && enemyBox) {
+        // 画像ロード完了（キャッシュ済みなら即時）または最大2.5秒までタイマー開始を公平待機
+        if (gameState.timer) clearInterval(gameState.timer);
+        if (!playData.isSurvival) {
+            const studyelTimeBuff = (typeof window !== 'undefined' && typeof window.StudyelEngine?.getTimerBuff === 'function')
+                ? window.StudyelEngine.getTimerBuff()
+                : 0;
+            const previewTime = gameState.maxTime + studyelTimeBuff;
+            const bar = document.getElementById('ui-timer');
+            const timerText = document.getElementById('ui-timer-text');
+            if (bar) bar.style.width = '100%';
+            if (timerText) timerText.innerText = previewTime.toFixed(1);
+        }
+        showQuizImage(enemyBox, q.imageUrl, { maxWaitMs: 2500 }).then(() => {
+            if (!runtimeState.isGameActive || renderToken !== _questionRenderToken) return;
+            startTimer();
+        });
+    } else {
+        if (enemyBox) hideQuizImage(enemyBox);
+        startTimer();
+    }
 }
 
 export function judge(isCorrect, btn) {
     if(runtimeState.isPaused || !runtimeState.isGameActive) return; 
+    // 画像ロード待機中の後続 startTimer() 発火を防止
+    _questionRenderToken++;
     clearInterval(gameState.timer);
     document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
     if(btn) btn.classList.add(isCorrect ? 'btn-correct' : 'btn-wrong');
@@ -349,6 +385,7 @@ export function judge(isCorrect, btn) {
         if(!playData.isSurvival && gameState.enemyHP <= 0) { 
             const enemyBox = document.querySelector('.enemy-visual-box'); 
             if(enemyBox) { 
+                hideQuizImage(enemyBox, true);
                 enemyBox.classList.add('anim-paused'); 
                 enemyBox.classList.add('fade-out'); 
             } 

@@ -1,0 +1,165 @@
+/* ==========================================
+   css/quiz-image.css (問題画像オーバーレイ表示スタイル / Ver 12.2.0)
+   - 閲覧専用（拡大なし・誤タップ防止 pointer-events: none）
+   - ダーク／ライト両テーマで透過PNG線画・白地図も鮮明に視認可能な白地カード設計
+   ========================================== */
+
+.q-image-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.97);
+    transition: opacity 0.16s ease-out, transform 0.16s ease-out;
+}
+
+.q-image-overlay.is-visible {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.q-image-overlay.is-leaving {
+    opacity: 0;
+    transform: scale(0.97);
+}
+
+.q-image-overlay.hidden {
+    display: none !important;
+}
+
+/* 白地カードフレーム（ダークテーマでも透過PNGの黒線・地図・図形を鮮明表示） */
+.q-image-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: min(94%, 560px);
+    height: 100%;
+    max-height: 100%;
+    min-width: 140px;
+    min-height: 84px;
+    padding: 5px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 3px solid #94a3b8;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+body.theme-light .q-image-card {
+    background: #ffffff;
+    border-color: #64748b;
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.22);
+}
+
+.q-image-img {
+    display: block;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.q-image-img.hidden {
+    display: none !important;
+}
+
+/* ローディング表示 */
+.q-image-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.q-image-loading.hidden {
+    display: none !important;
+}
+
+.q-image-spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid #cbd5e1;
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: qImgSpin 0.8s linear infinite;
+}
+
+@keyframes qImgSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* 読み込みエラー時のフォールバックUI（ボタンのみクリック可能） */
+.q-image-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    color: #475569;
+    text-align: center;
+}
+
+.q-image-error.hidden {
+    display: none !important;
+}
+
+.q-image-error-msg {
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #334155;
+}
+
+.q-image-retry-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: #2563eb;
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 2px 0 #1d4ed8;
+    font-family: inherit;
+}
+
+.q-image-retry-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #1d4ed8;
+}
+
+/* 小型スマホ縦画面（高さ640px以下）での最適収容 */
+@media (max-height: 660px) {
+    .q-image-overlay {
+        padding: 2px 8px;
+    }
+    .q-image-card {
+        padding: 4px;
+        border-width: 2px;
+        border-radius: 10px;
+        min-height: 70px;
+    }
+}

@@ -2,7 +2,7 @@
 // js/utils.js (計算ロジック・チャート描画・音響制御)
 // ==========================================
 
-import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.1.0';
+import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.2.0';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 
@@ -588,14 +588,52 @@ export function isValidImgUrl(url) {
 }
 
 /**
+ * Google Drive の共有URL・閲覧URLを直接表示可能な lh3.googleusercontent.com/d/<ID> 形式へ正規化する
+ * Google Drive 以外のURLや相対パス・data:image 等はそのまま返す。
+ * @param {string} url
+ * @returns {string}
+ */
+export function convertDriveUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    if (!trimmed.startsWith('http')) return trimmed;
+    if (trimmed.includes('lh3.googleusercontent.com')) return trimmed;
+    if (trimmed.includes('drive.google.com')) {
+        let id = '';
+        const match1 = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (match1) {
+            id = match1[1];
+        } else {
+            const match2 = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (match2) id = match2[1];
+        }
+        if (id) return `https://lh3.googleusercontent.com/d/${id}`;
+    }
+    return trimmed;
+}
+
+/**
+ * 問題オブジェクトが有効な問題画像URLを保持しているかを判定する
+ * @param {Object|null|undefined} question
+ * @returns {boolean}
+ */
+export function hasQuestionImage(question) {
+    if (!question || typeof question !== 'object') return false;
+    const raw = question.imageUrl || question.image || question['画像URL'] || '';
+    return isValidImgUrl(raw);
+}
+
+/**
  * Google Drive (lh3.googleusercontent.com/d/<ID>) の画像URLを用途別に最適化する
  * - 'full': アニメーション維持＋WebP軽量化 (=s0-rw-lo-l75)
+ * - 'quiz': 問題画像オーバーレイ表示用・長辺640px高品質WebP (=s640-rw-lo-l85)
  * - 'thumb': 160px縮小＋1フレーム目静止画WebP (=s160-k-rw-lo-l80)
  * - 'raw': パラメータなしの元URL（フォールバック用）
  * Google Drive 以外のURL（data:image や外部CDN・相対パス等）はそのまま返す。
  *
  * @param {string} url 画像URL
- * @param {'full'|'thumb'|'raw'} [variant='full'] 出力バリアント
+ * @param {'full'|'quiz'|'thumb'|'raw'} [variant='full'] 出力バリアント
  * @returns {string}
  */
 export function getOptimizedImgUrl(url, variant = 'full') {
@@ -605,6 +643,7 @@ export function getOptimizedImgUrl(url, variant = 'full') {
     if (!driveMatch) return trimmed;
     const base = driveMatch[1];
     if (variant === 'raw') return base;
+    if (variant === 'quiz') return `${base}=s640-rw-lo-l85`;
     if (variant === 'thumb') return `${base}=s160-k-rw-lo-l80`;
     return `${base}=s0-rw-lo-l75`;
 }

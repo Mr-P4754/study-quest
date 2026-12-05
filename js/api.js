@@ -6,8 +6,8 @@ import {
     API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=12.1.0';
-import { isGradeMatch, ALL_GRADES } from './utils.js?v=12.1.0';
+} from './state.js?v=12.2.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=12.2.0';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -820,6 +820,9 @@ export function parseAndMergeGradeData(data, targetGrade) {
                     q.wrong3 !== undefined ? q.wrong3 : getVal(q, ['誤答3'])
                 ].filter(v => v !== undefined && v !== null && String(v).trim() !== '').map(String);
 
+            const rawImgUrl = q.imageUrl || q.image || getVal(q, ['画像URL', '問題画像URL', '画像']);
+            const normalizedImgUrl = convertDriveUrl(rawImgUrl);
+
             return {
                 ...q,
                 id: String(q.id || `q_${Math.abs(generateStringHash(qText + aText))}`),
@@ -831,7 +834,8 @@ export function parseAndMergeGradeData(data, targetGrade) {
                 answer: aText,
                 a: aText,
                 choices: choices,
-                explain: String(q.explain !== undefined ? q.explain : (getVal(q, ['解説']) || ''))
+                explain: String(q.explain !== undefined ? q.explain : (getVal(q, ['解説']) || '')),
+                imageUrl: normalizedImgUrl
             };
         });
 
@@ -1190,24 +1194,6 @@ export async function fetchData() {
 
         // マスターの更新日時・バージョンを保存（IndexedDBキャッシュの有効性判定に使用）
         rawData.masterUpdatedAt = String(data.updatedAt || data.version || '');
-
-        const convertDriveUrl = (url) => {
-            if (!url || typeof url !== 'string') return '';
-            const trimmed = url.trim();
-            if (!trimmed.startsWith('http')) return trimmed;
-            if (trimmed.includes('lh3.googleusercontent.com')) return trimmed;
-            if (trimmed.includes('drive.google.com')) {
-                let id = "";
-                const match1 = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-                if (match1) id = match1[1];
-                else {
-                    const match2 = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-                    if (match2) id = match2[1];
-                }
-                if (id) return `https://lh3.googleusercontent.com/d/${id}`;
-            }
-            return trimmed;
-        };
 
         // 1. 問題データ・タイピングデータ（含まれている場合はマージ）
         rawData.questions = rawData.questions || [];

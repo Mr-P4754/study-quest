@@ -11,7 +11,7 @@ import {
     LV_BONUS_RATE,
     RARITY_CAPS,
     saveGame
-} from './state.js?v=12.1.0';
+} from './state.js?v=12.2.0';
 
 import {
     getDisplayName,
@@ -23,21 +23,22 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.1.0';
+} from './utils.js?v=12.2.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=12.1.0';
+} from './gacha-shop.js?v=12.2.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=12.1.0';
+} from './ui-manager.js?v=12.2.0';
 
-import { cloudSync } from './api.js?v=12.1.0';
+import { cloudSync } from './api.js?v=12.2.0';
+import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=12.2.0';
 
 export function showCutIn(t) { 
     const str = String(t);
@@ -154,6 +155,7 @@ export function resumeGame() {
 
 export async function retryGame() { 
     if (!(await showConfirm("やり直しますか？"))) return; 
+    hideAllQuizImages();
     runtimeState.isGameActive = false; 
     clearInterval(gameState.timer); 
     resumeGame(); 
@@ -222,6 +224,7 @@ export async function backToTitleFromPause() {
 }
 
 export function startCountdown() {
+    hideAllQuizImages();
     document.getElementById('game-screen')?.classList.toggle('mode-calc', Boolean(playData.isCalculation));
     const qBox = document.getElementById('ui-question'); 
     const cGrid = document.getElementById('ui-choices');
@@ -660,6 +663,7 @@ export function triggerActiveSkill() {
         if (isEnemyDefeated) {
             const enemyBox = document.querySelector('.enemy-visual-box'); 
             if (enemyBox) { 
+                hideQuizImage(enemyBox, true);
                 enemyBox.classList.add('anim-paused'); 
                 enemyBox.classList.add('fade-out'); 
             } 
@@ -672,6 +676,7 @@ export function triggerActiveSkill() {
 }
 
 export function finishGame(isClear) { 
+    hideAllQuizImages();
     runtimeState.isGameActive = false; 
     clearInterval(gameState.timer); 
     stopBGM(); 
@@ -1070,6 +1075,7 @@ export function handleResultClose() {
 }
 
 export function backToTitle() { 
+    hideAllQuizImages();
     document.getElementById('result-overlay')?.classList.add('hidden'); 
     document.getElementById('game-screen')?.classList.add('hidden'); 
     document.getElementById('game-screen')?.classList.remove('mode-calc'); 

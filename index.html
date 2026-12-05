@@ -17,20 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.1.0">
-    <link rel="stylesheet" href="css/layout.css?v=12.1.0">
-    <link rel="stylesheet" href="css/components.css?v=12.1.0">
-    <link rel="stylesheet" href="css/quests.css?v=12.1.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.1.0">
-    <link rel="stylesheet" href="css/studyel.css?v=12.1.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.1.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.1.0">
-    <link rel="stylesheet" href="css/paint.css?v=12.1.0">
-    <link rel="stylesheet" href="css/defense.css?v=12.1.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.1.0">
-    <link rel="stylesheet" href="css/pocket.css?v=12.1.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.1.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.1.0">
+    <link rel="stylesheet" href="css/base.css?v=12.2.0">
+    <link rel="stylesheet" href="css/layout.css?v=12.2.0">
+    <link rel="stylesheet" href="css/components.css?v=12.2.0">
+    <link rel="stylesheet" href="css/quests.css?v=12.2.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=12.2.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=12.2.0">
+    <link rel="stylesheet" href="css/studyel.css?v=12.2.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=12.2.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.2.0">
+    <link rel="stylesheet" href="css/paint.css?v=12.2.0">
+    <link rel="stylesheet" href="css/defense.css?v=12.2.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=12.2.0">
+    <link rel="stylesheet" href="css/pocket.css?v=12.2.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=12.2.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=12.2.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -71,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.1.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 12.2.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1431,7 +1432,12 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.1.0（最新：メニューボタンUIのスッキリ化＆ガイド集約・問題と選択肢の左揃え化）</h4>
+            <h4>Ver 12.2.0（最新：画像付き問題出題機能・敵エリアオーバーレイ表示＆モード別出題制御）</h4>
+            <ul>
+                <li>🖼️ <b>画像付き問題の出題対応（敵エリアオーバーレイ）</b>: 都道府県・図形・グラフ・地図記号など画像を見て答える問題に対応しました。通常・ランダム・サバイバル・リベンジ・探索バトルの出題時のみ敵表示スペースへ白地カードでくっきり静止表示され、正解／誤答後も次の問題へ移るまで確認できます（次2問先読み・最大2.5秒の読み込み待機セーフガード付き）。</li>
+                <li>🎮 <b>アクション性重視モードの自動除外フィルタ</b>: チームバトルおよびアドベンチャー全5モード（ペイント・キャッスル・ルーム・カード・クラフト）では操作性とリアルタイム戦況視認を最優先とし、画像付き問題を出題および単元セレクトから自動除外する仕組みを搭載しました。</li>
+            </ul>
+            <h4>Ver 12.1.0（メニューボタンUIのスッキリ化＆ガイド集約・問題と選択肢の左揃え化）</h4>
             <ul>
                 <li>✨ <b>メニューボタンのUIスッキリ化＆プレイガイドへの集約</b>: タイトル画面や各カテゴリーボタンから常時表示のタグピル・重複表記を取り除き、ひと目で見やすいスッキリしたデザインに刷新しました。難易度や時間めやすはプレイガイドに新設した<b>「🧭 どれから遊ぶ？モード早見表」</b>や各ガイドの3行まとめ（アドベンチャー5種含む全モード対応）へ集約し、初回マイ学年・スリム化した3ステップ・2層チュートリアルなどの初心者サポート機能はそのまま維持しています。</li>
                 <li>📐 <b>問題文・選択肢の左揃え化（全11クエスト対応）</b>: 計算クエストとタイピングクエストを除く全クエスト（通常・ランダム・チームバトル・探索・サバイバル・リベンジ・アドベンチャー5種）の問題文と選択肢を左揃えに統一し、2行目以降の文字位置が揃ってスムーズに読めるように改善しました（計算の数式・タイピング・待機表示は中央揃えを維持）。</li>
@@ -1817,7 +1823,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.1.0"></script>
+<script type="module" src="js/main.js?v=12.2.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

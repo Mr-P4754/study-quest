@@ -19,9 +19,15 @@
     #calc-keypad .menu-btn { height: 55px; }
 }
 
-.enemy-visual-box { animation: float 3s ease-in-out infinite; margin-bottom: 5px; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; max-height: 28vh; min-height: clamp(72px, 14vh, 140px); width: 100%; }
-.enemy-visual { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; font-size: clamp(64px, 15vh, 110px); filter: drop-shadow(0 0 15px rgba(255,255,255,0.2)); }
+.enemy-visual-box { position: relative; margin-bottom: 5px; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; max-height: 28vh; min-height: clamp(72px, 14vh, 140px); width: 100%; }
+.enemy-visual-box.has-q-image { min-height: clamp(110px, 20vh, 180px); max-height: 30vh; }
+.enemy-visual { animation: float 3s ease-in-out infinite; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; font-size: clamp(64px, 15vh, 110px); filter: drop-shadow(0 0 15px rgba(255,255,255,0.2)); transition: opacity 0.18s ease; }
+.enemy-visual-box.anim-paused .enemy-visual { animation-play-state: paused !important; }
+.enemy-visual-box.has-q-image .enemy-visual { opacity: 0.14; }
 .enemy-visual img { width: auto; height: auto; max-width: 90%; max-height: 100%; object-fit: contain; }
+@media (max-height: 660px) {
+    .enemy-visual-box.has-q-image { min-height: clamp(88px, 17vh, 136px); max-height: 25vh; }
+}
 
 .enemy-stats-row { width: 90%; max-width: 600px; margin: 0 auto 10px auto; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 #ui-enemy-name { font-weight: bold; font-size: 1.1em; color: #fff; text-shadow: 1px 1px 2px #000; text-align: center; }

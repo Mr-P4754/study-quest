@@ -9,7 +9,7 @@ import {
     LV_BONUS_RATE,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=12.1.0';
+} from './state.js?v=12.2.0';
 
 import {
     ALL_GRADES,
@@ -20,12 +20,13 @@ import {
     getDisplayName,
     isValidImgUrl,
     renderSafeImg,
-    getOptimizedImgUrl
-} from './utils.js?v=12.1.0';
+    getOptimizedImgUrl,
+    hasQuestionImage
+} from './utils.js?v=12.2.0';
 
-import { addFarmExp } from './farm-engine.js?v=12.1.0';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.1.0';
-import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.1.0';
+import { addFarmExp } from './farm-engine.js?v=12.2.0';
+import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.2.0';
+import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.2.0';
 
 export const ADVENTURE_RARITY_COST = {
     N: 2,
@@ -90,8 +91,9 @@ export function buildCalcFallbackQuestions(count = 20, grade = '小3') {
 
 /**
  * 指定条件に一致する4択問題プールをロードしてシャッフル返却
+ * ※アドベンチャー5モードはアクション性を優先し、既定で画像付き問題を除外（allowImageQuestions = false）
  */
-export async function loadQuestionPool({ grade = '小3', subject = 'ALL', unit = 'ALL', includeCalc = true } = {}) {
+export async function loadQuestionPool({ grade = '小3', subject = 'ALL', unit = 'ALL', includeCalc = true, allowImageQuestions = false } = {}) {
     const targetGrade = grade || '小3';
     if (typeof window !== 'undefined' && typeof window.ensureGradeLoaded === 'function') {
         try {
@@ -101,9 +103,15 @@ export async function loadQuestionPool({ grade = '小3', subject = 'ALL', unit =
         }
     }
 
-    let list = (rawData.questions || []).filter(q => {
+    const isAllowedQuestion = (q) => {
         if (!q || !Array.isArray(q.choices) || q.choices.length < 2) return false;
         if (q.subject === 'タイピング' || q.unit === 'タイピング') return false;
+        if (!allowImageQuestions && hasQuestionImage(q)) return false;
+        return true;
+    };
+
+    let list = (rawData.questions || []).filter(q => {
+        if (!isAllowedQuestion(q)) return false;
         if (!isGradeMatch(q.grade, targetGrade)) return false;
         if (subject && subject !== 'ALL' && String(q.subject) !== String(subject)) return false;
         if (unit && unit !== 'ALL' && String(q.unit) !== String(unit)) return false;
@@ -113,18 +121,14 @@ export async function loadQuestionPool({ grade = '小3', subject = 'ALL', unit =
     // 単元絞り込みで0件なら同学年全体へ緩和
     if (list.length === 0 && (subject !== 'ALL' || unit !== 'ALL')) {
         list = (rawData.questions || []).filter(q =>
-            q && Array.isArray(q.choices) && q.choices.length >= 2 &&
-            q.subject !== 'タイピング' && q.unit !== 'タイピング' &&
+            isAllowedQuestion(q) &&
             isGradeMatch(q.grade, targetGrade)
         );
     }
 
     // それでも0件なら全読み込み済み問題、または計算4択へフォールバック
     if (list.length === 0) {
-        const anyLoaded = (rawData.questions || []).filter(q =>
-            q && Array.isArray(q.choices) && q.choices.length >= 2 &&
-            q.subject !== 'タイピング' && q.unit !== 'タイピング'
-        );
+        const anyLoaded = (rawData.questions || []).filter(isAllowedQuestion);
         if (anyLoaded.length > 0) {
             list = anyLoaded;
         } else if (includeCalc) {
@@ -311,9 +315,11 @@ export function populateGradeSelect(selectEl, preferredGrade = '', placeholderTe
 
 /**
  * 指定学年の教科セレクトボックスを初期化（オンデマンド読込込み・学年未選択時は案内表示）
+ * ※アドベンチャー5モードは既定で画像問題を除外（allowImageQuestions = false）
  */
-export async function populateSubjectSelect(grade, selectEl, includeAll = true) {
+export async function populateSubjectSelect(grade, selectEl, includeAll = true, options = {}) {
     if (!selectEl) return;
+    const allowImageQuestions = Boolean(options && options.allowImageQuestions);
     if (!grade) {
         selectEl.innerHTML = '';
         const waitOpt = document.createElement('option');
@@ -327,7 +333,8 @@ export async function populateSubjectSelect(grade, selectEl, includeAll = true) 
     }
     const qs = (rawData.questions || []).filter(q =>
         q && isGradeMatch(q.grade, grade) && q.choices && q.choices.length >= 2 &&
-        q.subject !== 'タイピング' && q.unit !== 'タイピング'
+        q.subject !== 'タイピング' && q.unit !== 'タイピング' &&
+        (allowImageQuestions || !hasQuestionImage(q))
     );
     const subjects = Array.from(new Set(qs.map(q => q.subject).filter(Boolean)));
     selectEl.innerHTML = '';
@@ -353,9 +360,11 @@ export async function populateSubjectSelect(grade, selectEl, includeAll = true) 
 
 /**
  * 指定学年・教科の単元セレクトボックスを初期化（学年未選択時は案内表示）
+ * ※アドベンチャー5モードは既定で画像問題を除外（allowImageQuestions = false）
  */
-export function populateUnitSelect(grade, subject, selectEl, includeAll = true) {
+export function populateUnitSelect(grade, subject, selectEl, includeAll = true, options = {}) {
     if (!selectEl) return;
+    const allowImageQuestions = Boolean(options && options.allowImageQuestions);
     if (!grade) {
         selectEl.innerHTML = '';
         const waitOpt = document.createElement('option');
@@ -367,6 +376,7 @@ export function populateUnitSelect(grade, subject, selectEl, includeAll = true) 
     const qs = (rawData.questions || []).filter(q =>
         q && isGradeMatch(q.grade, grade) && q.choices && q.choices.length >= 2 &&
         q.subject !== 'タイピング' && q.unit !== 'タイピング' &&
+        (allowImageQuestions || !hasQuestionImage(q)) &&
         (subject === 'ALL' || String(q.subject) === String(subject))
     );
     const units = Array.from(new Set(qs.map(q => q.unit).filter(Boolean)));

@@ -121,7 +121,7 @@ function doPost(e) {
 
 ## 4. データ構造と整合性仕様
 
-### 4-1. 通常教科シート（11列）
+### 4-1. 通常教科シート（12列・L列は任意）
 - **A列: ID**: `q_YYMMDD_HHMMSS_XX`（タイムスタンプ連番で完全一意化）
 - **B列: 学年**: `SQ_Master` の学年コード（`小1`〜`小6`, `中１`〜`中３`, `高1`〜`高3`）
   ※中学校は全角表記で厳密突合
@@ -134,6 +134,7 @@ function doPost(e) {
 - **I列: 誤答3**: つまずきやすい誤答3
 - **J列: 解説**: 30〜70文字の解説
 - **K列: 有効**: `TRUE`
+- **L列: 画像URL（任意・Ver 12.2.0追加）**: Google ドライブ問題画像フォルダの画像URL（空欄可・共有URLも自動で `lh3.googleusercontent.com/d/<ID>` へ正規化）。詳細は [`GAS_QUESTION_IMAGE_SETUP.md`](./GAS_QUESTION_IMAGE_SETUP.md) を参照。
 
 ### 4-2. タイピングシート（7列）
 - **A列: ID**: `t_YYYYMMDD_HHMMSS_XX`
