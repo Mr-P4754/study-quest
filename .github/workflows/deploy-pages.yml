@@ -45,6 +45,7 @@ jobs:
         with:
           node-version: "24"
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
       - name: Stage public web assets
         run: |
@@ -55,9 +56,14 @@ jobs:
           if [ -f .nojekyll ]; then cp .nojekyll _site/; else touch _site/.nojekyll; fi
       - name: Mirror GAS master & grade JSON to static _site/data
         run: |
+          FALLBACK_BASE="${{ steps.pages.outputs.base_url }}"
+          if [ -z "$FALLBACK_BASE" ]; then
+            OWNER_LC="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+            FALLBACK_BASE="https://${OWNER_LC}.github.io/${GITHUB_REPOSITORY#*/}"
+          fi
           node scripts/sync-static-data.mjs \
             --out _site/data \
-            --fallback-base-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data"
+            --fallback-base-url "${FALLBACK_BASE%/}/data"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
