@@ -16,10 +16,10 @@ import {
     saveGame,
     getDefaultOnboardingState,
     normalizeOnboardingState
-} from './state.js?v=12.4.0';
+} from './state.js?v=13.0.0';
 
-import { playSE, isGradeMatch } from './utils.js?v=12.4.0';
-import { showAlert } from './ui-manager.js?v=12.4.0';
+import { playSE, isGradeMatch } from './utils.js?v=13.0.0';
+import { showAlert } from './ui-manager.js?v=13.0.0';
 
 const ELEMENTARY_GRADES = ['小1', '小2', '小3', '小4', '小5', '小6'];
 const UPPER_GRADES = ['中1', '中2', '中3', '高1', '高2', '高3'];

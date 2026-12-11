@@ -7,10 +7,14 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { installDomMock, makeEl, resetDomMock } from './helpers/dom-mock.mjs';
+import { buildStaticDataMirror } from '../scripts/sync-static-data.mjs';
+import workerSaveApi from '../workers/save-api/src/index.js';
+import { buildD1MigrationSql } from '../workers/save-api/scripts/export-gas-to-d1.mjs';
 
 installDomMock();
 
@@ -676,3 +680,450 @@ describe('Ver 12.4.0: 体感UXポリッシュ・持ち物ガチャ救済＆カ�
         assert.equal(stateMod.gameState.xp, 8000);
     });
 });
+
+// ============================================================================
+// Ver 13.0.0 新機能テスト（規模B「￥0限界突破」静的JSONミラー・認証v2・Cloudflare D1サーバー）
+// ============================================================================
+
+describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v2・Cloudflare D1サーバー', () => {
+    it('[REQ-CDN01..03] 静的JSONミラー生成(機密除外・障害時フォールバック保全)＆クライアント優先取得・SWオフラインキャッシュ', async () => {
+        // 1. buildStaticDataMirror の単体検証（1並列取得・機密除外・1学年障害時の既存Pages保全）
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sq-v13-mirror-'));
+        try {
+            const seenUrls = [];
+            const mockFetch = async (url) => {
+                const u = String(url);
+                seenUrls.push(u);
+                if (u.startsWith('https://gas.example/exec?action=master')) {
+                    return new Response(JSON.stringify({
+                        characters: [{ id: '1', name: 'テストキャラ' }],
+                        giftCodes: [{ code: 'SECRET_SHOULD_STRIP' }],
+                        updatedAt: '2026-12-10T10:00:00Z'
+                    }), { status: 200 });
+                }
+                if (u.startsWith('https://gas.example/exec?grade=')) {
+                    const grade = decodeURIComponent(new URL(u).searchParams.get('grade') || '');
+                    if (grade === '小4') {
+                        throw new Error('GAS simulated timeout');
+                    }
+                    return new Response(JSON.stringify({
+                        grade,
+                        questions: [{ id: `q_${grade}_1`, question: '1+1?', answer: '2' }],
+                        typing: [{ id: `t_${grade}_1`, japanese: 'あ', romaji: 'a' }],
+                        updatedAt: '2026-12-10T10:00:00Z',
+                        users: [{ userId: 'SHOULD_STRIP' }]
+                    }), { status: 200 });
+                }
+                if (u.startsWith('https://pages.example/data/grades/g04.json')) {
+                    return new Response(JSON.stringify({
+                        grade: '小4',
+                        questions: [{ id: 'q_fb_1', question: '2+2?', answer: '4' }],
+                        typing: [],
+                        updatedAt: '2026-12-09T09:00:00Z'
+                    }), { status: 200 });
+                }
+                return new Response('', { status: 404 });
+            };
+
+            const { manifest, stats } = await buildStaticDataMirror({
+                apiUrl: 'https://gas.example/exec',
+                outDir: tmpDir,
+                fallbackBaseUrl: 'https://pages.example/data',
+                delayMs: 0,
+                fetchImpl: mockFetch
+            });
+
+            assert.equal(stats.masterSource, 'gas');
+            assert.equal(stats.gradesFromGas, 11);
+            assert.equal(stats.gradesFromFallback, 1);
+            assert.equal(stats.gradesFailed, 0);
+            assert.equal(Object.keys(manifest.grades).length, 12);
+
+            const masterOut = JSON.parse(fs.readFileSync(path.join(tmpDir, 'master.json'), 'utf-8'));
+            assert.equal(masterOut.giftCodes, undefined, 'giftCodes 等の機密キーは公開JSONから除外されること');
+            assert.equal(masterOut.characters.length, 1);
+
+            const g01Out = JSON.parse(fs.readFileSync(path.join(tmpDir, 'grades/g01.json'), 'utf-8'));
+            assert.equal(g01Out.users, undefined, 'users 等の機密キーは学年JSONからも除外されること');
+            assert.equal(g01Out.questions.length, 1);
+
+            const g04Out = JSON.parse(fs.readFileSync(path.join(tmpDir, 'grades/g04.json'), 'utf-8'));
+            assert.equal(g04Out.questions[0].id, 'q_fb_1', 'GAS失敗学年は既存Pages配信分から自動保全されること');
+            assert.ok(fs.existsSync(path.join(tmpDir, 'manifest.json')));
+        } finally {
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+
+        // 2. クライアント fetchStaticManifest / fetchGradeFromServer の優先順＆強制GAS直結検証
+        const origFetch = globalThis.fetch;
+        apiMod.resetStaticManifestCache();
+        try {
+            const fetched = [];
+            globalThis.fetch = async (url) => {
+                const u = String(url);
+                fetched.push(u);
+                if (u.includes('/data/manifest.json')) {
+                    return new Response(JSON.stringify({
+                        schemaVersion: 1,
+                        masterFile: 'master.json',
+                        grades: {
+                            '小4': { file: 'grades/g04.json', updatedAt: '2026-12-10T10:00:00Z', questionCount: 1, typingCount: 0 }
+                        }
+                    }), { status: 200 });
+                }
+                if (u.includes('/data/grades/g04.json')) {
+                    return new Response(JSON.stringify({
+                        grade: '小4',
+                        questions: [{ id: 'static_q1', question: '静的', answer: 'OK' }],
+                        typing: []
+                    }), { status: 200 });
+                }
+                if (u.startsWith(stateMod.API_URL)) {
+                    return new Response(JSON.stringify({
+                        grade: '小4',
+                        questions: [{ id: 'gas_q1', question: 'GAS直接', answer: 'OK' }],
+                        typing: []
+                    }), { status: 200 });
+                }
+                return new Response('', { status: 404 });
+            };
+
+            const mf = await apiMod.fetchStaticManifest();
+            assert.ok(mf && mf.grades['小4']);
+
+            const staticRes = await apiMod.fetchGradeFromServer('小４'); // 全角でも半角正規化で静的ヒット
+            assert.equal(staticRes.questions[0].id, 'static_q1');
+            assert.equal(fetched.filter(u => u.startsWith(stateMod.API_URL)).length, 0, '通常取得時はGAS通信0回であること');
+
+            const gasRes = await apiMod.fetchGradeFromServer('小４', { forceGas: true });
+            assert.equal(gasRes.questions[0].id, 'gas_q1');
+            assert.equal(fetched.filter(u => u.startsWith(stateMod.API_URL)).length, 1, 'forceGas時は半角単発1回のみGASへアクセスすること');
+        } finally {
+            globalThis.fetch = origFetch;
+            apiMod.resetStaticManifestCache();
+        }
+
+        // 3. Service Worker handleStaticDataRequest (sq-data-v1 Network-First + オフライン復元)
+        const cacheStores = new Map();
+        const cachesApi = {
+            open: async (name) => {
+                if (!cacheStores.has(name)) cacheStores.set(name, new Map());
+                const store = cacheStores.get(name);
+                return {
+                    match: async (k) => {
+                        const key = typeof k === 'string' ? k : k.url;
+                        const val = store.get(key);
+                        return val ? val.clone() : undefined;
+                    },
+                    put: async (k, res) => {
+                        const key = typeof k === 'string' ? k : k.url;
+                        store.set(key, res.clone());
+                    },
+                    keys: async () => Array.from(store.keys()).map(u => ({ url: u })),
+                    delete: async (k) => store.delete(typeof k === 'string' ? k : k.url)
+                };
+            },
+            keys: async () => Array.from(cacheStores.keys()),
+            delete: async (name) => cacheStores.delete(name),
+            match: async () => undefined
+        };
+        let swOnline = true;
+        const swSandbox = {
+            URL, Headers, Response, Request, console,
+            caches: cachesApi,
+            fetch: async () => {
+                if (!swOnline) throw new Error('offline');
+                return new Response(JSON.stringify({ ok: true, grade: '小4' }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                });
+            },
+            self: {
+                location: { origin: 'https://mr-p4754.github.io' },
+                addEventListener: () => {},
+                skipWaiting: async () => {},
+                clients: { claim: async () => {} }
+            }
+        };
+        vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf-8'), swSandbox);
+
+        const dataUrl = 'https://mr-p4754.github.io/study-quest-rpg/data/grades/g04.json?v=1';
+        const onlineRes = await swSandbox.handleStaticDataRequest(new Request(dataUrl));
+        assert.equal(onlineRes.status, 200);
+        assert.ok(cacheStores.get('sq-data-v1')?.has('https://mr-p4754.github.io/study-quest-rpg/data/grades/g04.json'));
+
+        swOnline = false;
+        const offlineHit = await swSandbox.handleStaticDataRequest(new Request('https://mr-p4754.github.io/study-quest-rpg/data/grades/g04.json?v=2'));
+        assert.equal(offlineHit.status, 200, 'オフライン時はクエリ無視で sq-data-v1 キャッシュから復元されること');
+        const offlineMiss = await swSandbox.handleStaticDataRequest(new Request('https://mr-p4754.github.io/study-quest-rpg/data/grades/g99.json'));
+        assert.equal(offlineMiss.status, 503, '未キャッシュのオフライン要求は503を返すこと');
+    });
+
+    it('[REQ-AUTH01..05] 認証v2・引き継ぎQRパース・旧GAS後方互換PIN・CloudSyncQueueクールダウン＆競合検知', async () => {
+        // 1. initUserId が 32文字以上の authSecret を自動発行し、createSavePayload に v2 項目が含まれること
+        stateMod.initUserId();
+        const secret = stateMod.getAuthSecret();
+        assert.ok(typeof secret === 'string' && secret.length >= 32, 'authSecret が自動生成されること');
+        stateMod.setSaveRevision(7);
+        stateMod.gameState.charaInventory = { '1': { level: 1, count: 1, exp: 0 } };
+        const payload = apiMod.createSavePayload();
+        assert.equal(payload.protocolVersion, 2);
+        assert.equal(payload.authSecret, secret);
+        assert.equal(payload.baseRevision, 7);
+
+        // 2. 引き継ぎQRフォーマット (sq_xfer:1:<userId>:<authSecret>) 検証
+        const parsed = apiMod.parseTransferQrPayload(`sq_xfer:1:u123456:${secret}`);
+        assert.deepEqual(parsed, { userId: 'u123456', authSecret: secret });
+        assert.equal(apiMod.parseTransferQrPayload('https://example.com/?tb_pass=abc'), null);
+        assert.equal(apiMod.parseTransferQrPayload('sq_xfer:1:u123:short'), null);
+        assert.equal(apiMod.parseTransferQrPayload(''), null);
+
+        // 3. 引き継ぎQRをローカルQR生成 -> jsQR復号の往復検証
+        const xferStr = `sq_xfer:1:${stateMod.runtimeState.currentUserId}:${secret}`;
+        const qrMatrix = qrEncoderMod.encodeQrMatrix(xferStr, { ecc: 'M' });
+        const decoded = decodeMatrixWithJsQR(qrMatrix);
+        assert.ok(decoded && decoded.data === xferStr, 'IDカード用引き継ぎQRが同梱jsQRで完全復号できること');
+
+        // 4. 旧GAS環境で setTransferPinApi を呼んだ際、エラークラッシュせず UNSUPPORTED_BACKEND を返すこと
+        const origFetch = globalThis.fetch;
+        try {
+            globalThis.fetch = async () => new Response(JSON.stringify({ status: 'error', message: '無効なアクション' }), { status: 200 });
+            const legacyPinRes = await apiMod.setTransferPinApi('１２３４');
+            assert.equal(legacyPinRes.status, 'error');
+            assert.equal(legacyPinRes.errorCode, 'UNSUPPORTED_BACKEND');
+
+            const badFmt = await apiMod.setTransferPinApi('12');
+            assert.equal(badFmt.errorCode, 'INVALID_PIN_FORMAT');
+
+            // 5. CloudSyncQueue クールダウン抑制 ＆ 409 REVISION_CONFLICT 検知（リトライ停止）
+            const queue = new apiMod.CloudSyncQueue();
+            queue.minSyncIntervalMs = 60000;
+            queue.maxJitterMs = 0;
+
+            let postCount = 0;
+            globalThis.fetch = async () => {
+                postCount++;
+                return new Response(JSON.stringify({ status: 'success', revision: 8 }), { status: 200 });
+            };
+
+            queue.requestSync({ immediate: true });
+            await new Promise(r => setTimeout(r, 20));
+            assert.equal(postCount, 1);
+            assert.equal(queue.status, 'synced');
+            assert.equal(stateMod.getSaveRevision(), 8);
+
+            // 直後の通常同期要求はクールダウン待機となり即座にPOSTを連発しないこと
+            queue.requestSync();
+            assert.equal(postCount, 1, '45秒クールダウン中は即座に再送信しないこと');
+            assert.ok(queue.cooldownTimer !== null, 'クールダウンタイマーが予約されること');
+            clearTimeout(queue.cooldownTimer);
+            queue.cooldownTimer = null;
+
+            // 409 REVISION_CONFLICT 時は status='conflict' に遷移しリトライを予約しないこと
+            globalThis.fetch = async () => new Response(JSON.stringify({
+                status: 'conflict',
+                errorCode: 'REVISION_CONFLICT',
+                serverRevision: 12,
+                message: 'conflict'
+            }), { status: 409 });
+            queue.requestSync({ immediate: true });
+            await new Promise(r => setTimeout(r, 20));
+            assert.equal(queue.status, 'conflict');
+            assert.equal(queue.retryTimer, null);
+        } finally {
+            globalThis.fetch = origFetch;
+        }
+    });
+
+    it('[REQ-BE03] Cloudflare Workers + D1 API (認証・楽観ロック・PIN総当たりロック・3端末LRU・移行SQL)', async () => {
+        // インメモリ D1 モック（workers/save-api/src/index.js の全SQL文をサポート）
+        const usersTable = new Map();
+        const rateLimitsTable = new Map();
+        const mockDb = {
+            prepare(sql) {
+                const q = sql.replace(/\s+/g, ' ').trim();
+                return {
+                    bind(...args) {
+                        return {
+                            async first() {
+                                if (q.startsWith('SELECT') && q.includes('FROM users WHERE user_id = ?')) {
+                                    return usersTable.get(args[0]) || null;
+                                }
+                                if (q.startsWith('SELECT fail_count, locked_until FROM pin_rate_limits WHERE user_id = ?')) {
+                                    return rateLimitsTable.get(args[0]) || null;
+                                }
+                                return null;
+                            },
+                            async run() {
+                                if (q.startsWith('INSERT INTO users')) {
+                                    const [user_id, auth_hashes, data_json, created_at, updated_at] = args;
+                                    usersTable.set(user_id, {
+                                        user_id,
+                                        auth_hashes,
+                                        pin_salt: null,
+                                        pin_hash: null,
+                                        revision: 1,
+                                        data_json,
+                                        prev_data_json: null,
+                                        created_at,
+                                        updated_at
+                                    });
+                                    return { meta: { changes: 1 } };
+                                }
+                                if (q.includes('SET auth_hashes = ?, revision = ?, prev_data_json = data_json, data_json = ?, updated_at = ? WHERE user_id = ? AND revision = ?')) {
+                                    const [auth_hashes, revision, data_json, updated_at, user_id, expectedRev] = args;
+                                    const row = usersTable.get(user_id);
+                                    if (!row || row.revision !== expectedRev) return { meta: { changes: 0 } };
+                                    row.prev_data_json = row.data_json;
+                                    row.auth_hashes = auth_hashes;
+                                    row.revision = revision;
+                                    row.data_json = data_json;
+                                    row.updated_at = updated_at;
+                                    return { meta: { changes: 1 } };
+                                }
+                                if (q.includes('SET auth_hashes = ?, pin_salt = ?, pin_hash = ?, updated_at = ? WHERE user_id = ?')) {
+                                    const [auth_hashes, pin_salt, pin_hash, updated_at, user_id] = args;
+                                    const row = usersTable.get(user_id);
+                                    if (!row) return { meta: { changes: 0 } };
+                                    row.auth_hashes = auth_hashes;
+                                    row.pin_salt = pin_salt;
+                                    row.pin_hash = pin_hash;
+                                    row.updated_at = updated_at;
+                                    return { meta: { changes: 1 } };
+                                }
+                                if (q.includes('SET auth_hashes = ?, updated_at = ? WHERE user_id = ?')) {
+                                    const [auth_hashes, updated_at, user_id] = args;
+                                    const row = usersTable.get(user_id);
+                                    if (!row) return { meta: { changes: 0 } };
+                                    row.auth_hashes = auth_hashes;
+                                    row.updated_at = updated_at;
+                                    return { meta: { changes: 1 } };
+                                }
+                                if (q.startsWith('INSERT INTO pin_rate_limits')) {
+                                    const [user_id, fail_count, locked_until, updated_at] = args;
+                                    rateLimitsTable.set(user_id, { user_id, fail_count, locked_until, updated_at });
+                                    return { meta: { changes: 1 } };
+                                }
+                                if (q.startsWith('DELETE FROM pin_rate_limits')) {
+                                    rateLimitsTable.delete(args[0]);
+                                    return { meta: { changes: 1 } };
+                                }
+                                return { meta: { changes: 0 } };
+                            }
+                        };
+                    }
+                };
+            }
+        };
+        const env = { DB: mockDb, ALLOWED_ORIGINS: '*' };
+        const post = async (body) => {
+            const res = await workerSaveApi.fetch(new Request('https://sq-save.workers.dev/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(body)
+            }), env);
+            return { status: res.status, json: await res.json() };
+        };
+
+        // 1. ヘルスチェック
+        const healthRes = await workerSaveApi.fetch(new Request('https://sq-save.workers.dev/health'), env);
+        assert.equal(healthRes.status, 200);
+        const healthJson = await healthRes.json();
+        assert.equal(healthJson.backend, 'cloudflare-d1');
+
+        const dev1Secret = 'device1_secret_token_0123456789abcdef';
+        const dev2Secret = 'device2_secret_token_fedcba9876543210';
+        const attackerSecret = 'attacker_secret_token_9999999999999999';
+        const makeSaveData = (xp) => ({
+            xp,
+            charaInventory: { '1': { level: 3, count: 2, exp: 100 } },
+            heldItemPityCount: 5
+        });
+
+        // 2. 新規保存 -> revision 1
+        const r1 = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 0, data: makeSaveData(1000) });
+        assert.equal(r1.status, 200);
+        assert.equal(r1.json.revision, 1);
+
+        // 3. 別人トークンによる上書き -> 403 AUTH_FAILED
+        const rAtk = await post({ action: 'save', userId: 'u_test01', authSecret: attackerSecret, baseRevision: 1, data: makeSaveData(2000) });
+        assert.equal(rAtk.status, 403);
+        assert.equal(rAtk.json.errorCode, 'AUTH_FAILED');
+
+        // 4. 異常XP増加 (+50,000,000) -> 400 SANITY_REJECTED
+        const rCheat = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 1, data: makeSaveData(50001000) });
+        assert.equal(rCheat.status, 400);
+        assert.equal(rCheat.json.errorCode, 'SANITY_REJECTED');
+
+        // 5. 正常更新 -> revision 2 & prev_data_json に前世代保全
+        const r2 = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 1, data: makeSaveData(3500) });
+        assert.equal(r2.status, 200);
+        assert.equal(r2.json.revision, 2);
+        assert.equal(JSON.parse(usersTable.get('u_test01').prev_data_json).xp, 1000);
+
+        // 6. 古い baseRevision=1 での上書き -> 409 REVISION_CONFLICT
+        const rConflict = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 1, data: makeSaveData(1200) });
+        assert.equal(rConflict.status, 409);
+        assert.equal(rConflict.json.errorCode, 'REVISION_CONFLICT');
+        assert.equal(rConflict.json.serverRevision, 2);
+
+        // 7. あいことばPIN設定 -> PIN未指定ロード拒否 -> 5回誤入力で429ロック -> ロック解除後PIN成功で端末2紐づけ
+        const rPinSet = await post({ action: 'setPin', userId: 'u_test01', authSecret: dev1Secret, pin: '4829' });
+        assert.equal(rPinSet.status, 200);
+        assert.equal(rPinSet.json.hasPin, true);
+
+        const rNoPin = await post({ action: 'load', userId: 'u_test01' });
+        assert.equal(rNoPin.status, 403);
+        assert.equal(rNoPin.json.errorCode, 'PIN_REQUIRED');
+
+        for (let i = 1; i <= 4; i++) {
+            const bad = await post({ action: 'load', userId: 'u_test01', pin: '0000' });
+            assert.equal(bad.status, 403);
+            assert.equal(bad.json.errorCode, 'INVALID_PIN');
+        }
+        const fifth = await post({ action: 'load', userId: 'u_test01', pin: '0000' });
+        assert.equal(fifth.status, 429);
+        assert.equal(fifth.json.errorCode, 'RATE_LIMITED');
+
+        // ロック中(locked_until > now)は正しいPINでも429拒否されること
+        const lockedRightPin = await post({ action: 'load', userId: 'u_test01', pin: '4829', clientAuthSecret: dev2Secret });
+        assert.equal(lockedRightPin.status, 429);
+
+        // ロック解除後、正しいPINで端末2が紐づき、端末2からも保存可能になること
+        rateLimitsTable.delete('u_test01');
+        const rPinOk = await post({ action: 'load', userId: 'u_test01', pin: '4829', clientAuthSecret: dev2Secret });
+        assert.equal(rPinOk.status, 200);
+        assert.equal(rPinOk.json.boundNewDevice, true);
+        assert.equal(rPinOk.json.data.xp, 3500);
+
+        const rDev2Save = await post({ action: 'save', userId: 'u_test01', authSecret: dev2Secret, baseRevision: 2, data: makeSaveData(4000) });
+        assert.equal(rDev2Save.status, 200);
+        assert.equal(rDev2Save.json.revision, 3);
+
+        // 8. 旧GAS移行ユーザー（auth_hashes=null）の初回グレースフル・バインド検証
+        usersTable.set('u_legacy01', {
+            user_id: 'u_legacy01',
+            auth_hashes: null,
+            pin_salt: null,
+            pin_hash: null,
+            revision: 1,
+            data_json: JSON.stringify(makeSaveData(500)),
+            prev_data_json: null,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z'
+        });
+        const rLegacySave = await post({ action: 'save', userId: 'u_legacy01', authSecret: dev1Secret, baseRevision: 0, data: makeSaveData(900) });
+        assert.equal(rLegacySave.status, 200);
+        assert.equal(rLegacySave.json.migrated, true);
+        assert.equal(rLegacySave.json.revision, 2);
+
+        // 9. D1移行SQL生成スクリプトのべき等性＆シングルクォートエスケープ検証
+        const sql = buildD1MigrationSql([
+            { userId: 'u_mig1', data: { xp: 100, note: "O'Brien" }, revision: 3 }
+        ]);
+        assert.ok(sql.includes('INSERT INTO users'));
+        assert.ok(sql.includes('ON CONFLICT(user_id) DO NOTHING;'));
+        assert.ok(sql.includes("O''Brien"));
+    });
+});
+

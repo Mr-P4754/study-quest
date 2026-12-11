@@ -3,6 +3,12 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ["main"]
+  schedule:
+    # 毎日 04:00 JST (19:00 UTC) に GAS から最新問題・マスターを静的JSONへ自動ミラー同期
+    - cron: "0 19 * * *"
+  repository_dispatch:
+    # GAS の「🚀 ゲームに即時反映」ボタンから即時同期トリガー可能
+    types: [sync-gas-data]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +40,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Stage public web assets
@@ -43,6 +53,11 @@ jobs:
           cp index.html manifest.json sw.js _site/
           cp -r css js icons bgm _site/
           if [ -f .nojekyll ]; then cp .nojekyll _site/; else touch _site/.nojekyll; fi
+      - name: Mirror GAS master & grade JSON to static _site/data
+        run: |
+          node scripts/sync-static-data.mjs \
+            --out _site/data \
+            --fallback-base-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

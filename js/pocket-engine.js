@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=12.4.0';
+} from './state.js?v=13.0.0';
 
 import {
     playSE,
@@ -23,7 +23,7 @@ import {
     getCharaBaseValue,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=12.4.0';
+} from './utils.js?v=13.0.0';
 
 import {
     closeAllCategoryModals,
@@ -31,16 +31,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.4.0';
+} from './ui-manager.js?v=13.0.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.0.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=12.4.0';
+} from './qr-share-core.js?v=13.0.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -63,14 +63,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=12.4.0';
+} from './quiz-adapter.js?v=13.0.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.4.0';
+} from './adventure-tutorial.js?v=13.0.0';
 
 // ==========================================
 // 定数・マスター定義

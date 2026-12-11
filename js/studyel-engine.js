@@ -3,10 +3,10 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData } from './state.js?v=12.4.0';
-import { playSE } from './utils.js?v=12.4.0';
-import { showCutIn } from './battle-core.js?v=12.4.0';
-import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=12.4.0';
+import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData } from './state.js?v=13.0.0';
+import { playSE } from './utils.js?v=13.0.0';
+import { showCutIn } from './battle-core.js?v=13.0.0';
+import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.0.0';
 
 // ------------------------------------------------------------
 // 定数・設定定義

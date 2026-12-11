@@ -1,13 +1,14 @@
 // ============================================================================
 // STUDY QUEST RPG - Service Worker (sw.js)
-// Ver 12.4.0: 体感UXポリッシュ・持ち物ガチャ救済＆ダイアログ完全統一
+// Ver 13.0.0: 規模B対応「￥0 限界突破」静的JSONミラー配信・認証v2・データ保護基盤
 // ============================================================================
 
-const CACHE_NAME = 'sq-static-v12.4.0';
+const CACHE_NAME = 'sq-static-v13.0.0';
 const IMG_CACHE_NAME = 'sq-img-v1';
 const IMG_CACHE_MAX_ENTRIES = 600;
 const AUDIO_CACHE_NAME = 'sq-audio-v1';
 const AUDIO_CACHE_MAX_ENTRIES = 10;
+const DATA_CACHE_NAME = 'sq-data-v1';
 
 // 音声バックグラウンドキャッシュの多重取得防止セット
 const _audioCachingInFlight = new Set();
@@ -20,46 +21,46 @@ const PRECACHE_ASSETS = [
     './manifest.json',
     './icons/icon-192.svg',
     './icons/icon-512.svg',
-    './css/base.css?v=12.4.0',
-    './css/layout.css?v=12.4.0',
-    './css/components.css?v=12.4.0',
-    './css/quests.css?v=12.4.0',
-    './css/quiz-image.css?v=12.4.0',
-    './css/special-quest.css?v=12.4.0',
-    './css/studyel.css?v=12.4.0',
-    './css/adventure-common.css?v=12.4.0',
-    './css/adventure-tutorial.css?v=12.4.0',
-    './css/onboarding.css?v=12.4.0',
-    './css/paint.css?v=12.4.0',
-    './css/defense.css?v=12.4.0',
-    './css/tycoon.css?v=12.4.0',
-    './css/pocket.css?v=12.4.0',
-    './css/craft-survival.css?v=12.4.0',
-    './js/lib/jsQR.min.js?v=12.4.0',
-    './js/lib/qr-encoder.js?v=12.4.0',
-    './js/main.js?v=12.4.0',
-    './js/state.js?v=12.4.0',
-    './js/studyel-engine.js?v=12.4.0',
-    './js/onboarding.js?v=12.4.0',
-    './js/utils.js?v=12.4.0',
-    './js/api.js?v=12.4.0',
-    './js/quiz-image-overlay.js?v=12.4.0',
-    './js/battle-core.js?v=12.4.0',
-    './js/quest-normal.js?v=12.4.0',
-    './js/quest-explore.js?v=12.4.0',
-    './js/gacha-shop.js?v=12.4.0',
-    './js/ui-manager.js?v=12.4.0',
-    './js/special-quest-engine.js?v=12.4.0',
-    './js/avatar-engine.js?v=12.4.0',
-    './js/farm-engine.js?v=12.4.0',
-    './js/quiz-adapter.js?v=12.4.0',
-    './js/qr-share-core.js?v=12.4.0',
-    './js/adventure-tutorial.js?v=12.4.0',
-    './js/paint-engine.js?v=12.4.0',
-    './js/defense-engine.js?v=12.4.0',
-    './js/tycoon-engine.js?v=12.4.0',
-    './js/pocket-engine.js?v=12.4.0',
-    './js/craft-survival-engine.js?v=12.4.0',
+    './css/base.css?v=13.0.0',
+    './css/layout.css?v=13.0.0',
+    './css/components.css?v=13.0.0',
+    './css/quests.css?v=13.0.0',
+    './css/quiz-image.css?v=13.0.0',
+    './css/special-quest.css?v=13.0.0',
+    './css/studyel.css?v=13.0.0',
+    './css/adventure-common.css?v=13.0.0',
+    './css/adventure-tutorial.css?v=13.0.0',
+    './css/onboarding.css?v=13.0.0',
+    './css/paint.css?v=13.0.0',
+    './css/defense.css?v=13.0.0',
+    './css/tycoon.css?v=13.0.0',
+    './css/pocket.css?v=13.0.0',
+    './css/craft-survival.css?v=13.0.0',
+    './js/lib/jsQR.min.js?v=13.0.0',
+    './js/lib/qr-encoder.js?v=13.0.0',
+    './js/main.js?v=13.0.0',
+    './js/state.js?v=13.0.0',
+    './js/studyel-engine.js?v=13.0.0',
+    './js/onboarding.js?v=13.0.0',
+    './js/utils.js?v=13.0.0',
+    './js/api.js?v=13.0.0',
+    './js/quiz-image-overlay.js?v=13.0.0',
+    './js/battle-core.js?v=13.0.0',
+    './js/quest-normal.js?v=13.0.0',
+    './js/quest-explore.js?v=13.0.0',
+    './js/gacha-shop.js?v=13.0.0',
+    './js/ui-manager.js?v=13.0.0',
+    './js/special-quest-engine.js?v=13.0.0',
+    './js/avatar-engine.js?v=13.0.0',
+    './js/farm-engine.js?v=13.0.0',
+    './js/quiz-adapter.js?v=13.0.0',
+    './js/qr-share-core.js?v=13.0.0',
+    './js/adventure-tutorial.js?v=13.0.0',
+    './js/paint-engine.js?v=13.0.0',
+    './js/defense-engine.js?v=13.0.0',
+    './js/tycoon-engine.js?v=13.0.0',
+    './js/pocket-engine.js?v=13.0.0',
+    './js/craft-survival-engine.js?v=13.0.0',
     'https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap'
 ];
 
@@ -283,7 +284,8 @@ self.addEventListener('activate', (event) => {
                     if (
                         (key !== CACHE_NAME && key.startsWith('sq-static-')) ||
                         (key !== IMG_CACHE_NAME && key.startsWith('sq-img-')) ||
-                        (key !== AUDIO_CACHE_NAME && key.startsWith('sq-audio-'))
+                        (key !== AUDIO_CACHE_NAME && key.startsWith('sq-audio-')) ||
+                        (key !== DATA_CACHE_NAME && key.startsWith('sq-data-'))
                     ) {
                         console.log('[SW] 旧バージョンキャッシュ破棄:', key);
                         return caches.delete(key);
@@ -294,9 +296,33 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+function isStaticDataJsonUrl(url) {
+    return url.pathname.includes('/data/') && url.pathname.endsWith('.json');
+}
+
+async function handleStaticDataRequest(req) {
+    const cleanUrl = req.url.split('?')[0];
+    try {
+        const networkRes = await fetch(req);
+        if (networkRes && networkRes.status === 200) {
+            const cache = await caches.open(DATA_CACHE_NAME);
+            cache.put(cleanUrl, networkRes.clone()).catch(() => {});
+        }
+        return networkRes;
+    } catch {
+        const cache = await caches.open(DATA_CACHE_NAME);
+        const cached = await cache.match(cleanUrl) || await cache.match(req);
+        return cached || new Response(JSON.stringify({ error: 'offline' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
+        });
+    }
+}
+
 /**
  * フェッチ制御イベント (FR-04, FR-05)
- * - GAS API 通信は完全バイパス (FR-05)
+ * - GAS API / Cloudflare Workers API 通信は完全バイパス (FR-05)
+ * - 静的JSONミラー（./data/*.json）は Network First（sq-data-v1 オフラインフォールバック）
  * - 音声アセット(MP3等)はオンデマンド遅延キャッシュ＋Range(206)合成
  * - Google Drive CDN 画像は専用 CORS キャッシュ（status===200 のみ・件数上限管理）
  * - JS/CSS/ナビゲーションは Network First（最新コード優先＆フォールバックキャッシュ）
@@ -308,14 +334,21 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
 
-    // GAS API 通信の物理的除外（バイパス）
+    // GAS API / Cloudflare Workers API 通信の物理的除外（バイパス）
     if (
         url.hostname.includes('script.google.com') ||
         url.hostname.includes('script.googleusercontent.com') ||
         url.hostname.includes('drive.google.com') ||
+        url.hostname.endsWith('.workers.dev') ||
         url.searchParams.has('action') ||
         url.searchParams.has('grade')
     ) {
+        return;
+    }
+
+    // 静的JSONミラー（./data/manifest.json, master.json, grades/*.json）：Network First
+    if (url.origin === self.location.origin && isStaticDataJsonUrl(url)) {
+        event.respondWith(handleStaticDataRequest(req));
         return;
     }
 

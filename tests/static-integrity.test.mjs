@@ -198,4 +198,30 @@ describe('静的品質・整合性チェック (REQ-CI01)', () => {
             `ネイティブ alert()/confirm() の残存を検出しました:\n${violations.join('\n')}`
         );
     });
+
+    it('Ver 13.0.0 静的JSONミラー・Cloudflare Worker 構文・Pages公開隔離・SWデータキャッシュ設定が正常であること (REQ-CDN01..03 / REQ-BE03)', () => {
+        const extraScripts = [
+            path.join(ROOT, 'scripts/sync-static-data.mjs'),
+            path.join(ROOT, 'workers/save-api/src/index.js'),
+            path.join(ROOT, 'workers/save-api/scripts/export-gas-to-d1.mjs')
+        ];
+        for (const file of extraScripts) {
+            assert.ok(fs.existsSync(file), `必須ファイルが見つかりません: ${path.relative(ROOT, file)}`);
+            assert.doesNotThrow(
+                () => execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' }),
+                `Syntax error in ${path.relative(ROOT, file)}`
+            );
+        }
+
+        // deploy-pages.yml が workers/ や scripts/ を _site へコピーしていないこと
+        const deployYml = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy-pages.yml'), 'utf-8');
+        assert.ok(deployYml.includes('scripts/sync-static-data.mjs'), 'deploy-pages.yml に静的JSONミラー生成ステップがありません');
+        assert.equal(/cp\s+-r[^\n]*\bworkers\b/.test(deployYml), false, 'workers/ が _site 公開対象に含まれています');
+        assert.equal(/cp\s+-r[^\n]*\bscripts\b/.test(deployYml), false, 'scripts/ が _site 公開対象に含まれています');
+
+        // sw.js が sq-data-v1 と /data/*.json の Network-First を実装していること
+        const swSrc = fs.readFileSync(SW_PATH, 'utf-8');
+        assert.ok(swSrc.includes("const DATA_CACHE_NAME = 'sq-data-v1'"), 'sw.js に DATA_CACHE_NAME が見つかりません');
+        assert.ok(swSrc.includes('handleStaticDataRequest'), 'sw.js に静的JSONミラー用ハンドラが見つかりません');
+    });
 });

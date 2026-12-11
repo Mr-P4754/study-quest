@@ -3,6 +3,24 @@
 // ==========================================
 
 export const API_URL = 'https://script.google.com/macros/s/AKfycbz555Zht6Z6ULzHLqtYugytj0zIzfZgPCAB0C0UG-HENlhJw4EEQmsjELTby9yiDw0XtQ/exec';
+// セーブ・認証APIエンドポイント（通常は現行GASと同一。規模BでCloudflare Workers+D1へ切り替える際はこの1行のみ変更）
+export const SAVE_API_URL = API_URL;
+// GitHub Pages 静的JSONミラー配信ベースパス（GAS読み込み負荷を95%削減・未生成時は自動でAPI_URLへフォールバック）
+export const STATIC_DATA_BASE_URL = './data';
+export const GRADE_STATIC_FILE_MAP = Object.freeze({
+    '小1': 'g01.json',
+    '小2': 'g02.json',
+    '小3': 'g03.json',
+    '小4': 'g04.json',
+    '小5': 'g05.json',
+    '小6': 'g06.json',
+    '中1': 'g07.json',
+    '中2': 'g08.json',
+    '中3': 'g09.json',
+    '高1': 'g10.json',
+    '高2': 'g11.json',
+    '高3': 'g12.json'
+});
 
 // Settings & Constants
 export const RARITY_CAPS = { 'N': 5, 'R': 10, 'SR': 15, 'SSR': 20, 'UR': 30 };
@@ -940,6 +958,9 @@ export const rogueData = {
 // Runtime UI / Game Flags
 export const runtimeState = {
     currentUserId: "",
+    authSecret: "",
+    saveRevision: 0,
+    hasTransferPin: false,
     currentCategory: null,
     viewingCharaId: null,
     isGameActive: false,
@@ -976,6 +997,69 @@ function safeStorageSet(key, value) {
     } catch (e) {}
 }
 
+/**
+ * 256bit 暗号学的乱数の端末認証トークン（Base64URL 43文字）を生成
+ */
+export function generateAuthSecret() {
+    const bytes = new Uint8Array(32);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+        crypto.getRandomValues(bytes);
+    } else {
+        for (let i = 0; i < bytes.length; i++) {
+            bytes[i] = Math.floor(Math.random() * 256);
+        }
+    }
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = (typeof btoa === 'function')
+        ? btoa(bin)
+        : Buffer.from(bytes).toString('base64');
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function getAuthSecret() {
+    let secret = runtimeState.authSecret || safeStorageGet('sq_auth_secret') || '';
+    if (!secret || secret.length < 16) {
+        secret = generateAuthSecret();
+        safeStorageSet('sq_auth_secret', secret);
+    }
+    runtimeState.authSecret = secret;
+    return secret;
+}
+
+export function setAuthSecret(secret) {
+    const clean = String(secret || '').trim();
+    if (!clean) return;
+    runtimeState.authSecret = clean;
+    safeStorageSet('sq_auth_secret', clean);
+}
+
+export function getSaveRevision() {
+    const raw = runtimeState.saveRevision || parseInt(safeStorageGet('sq_save_revision') || '0', 10) || 0;
+    const rev = Math.max(0, Math.floor(Number(raw) || 0));
+    runtimeState.saveRevision = rev;
+    return rev;
+}
+
+export function setSaveRevision(rev) {
+    const next = Math.max(0, Math.floor(Number(rev) || 0));
+    runtimeState.saveRevision = next;
+    safeStorageSet('sq_save_revision', String(next));
+}
+
+export function getHasTransferPin() {
+    const stored = safeStorageGet('sq_has_transfer_pin');
+    const val = runtimeState.hasTransferPin || stored === '1' || stored === 'true';
+    runtimeState.hasTransferPin = Boolean(val);
+    return runtimeState.hasTransferPin;
+}
+
+export function setHasTransferPin(flag) {
+    const val = Boolean(flag);
+    runtimeState.hasTransferPin = val;
+    safeStorageSet('sq_has_transfer_pin', val ? '1' : '0');
+}
+
 // Data Management Functions
 export function initUserId() {
     let id = safeStorageGet('sq_user_id');
@@ -984,6 +1068,9 @@ export function initUserId() {
         safeStorageSet('sq_user_id', id);
     }
     runtimeState.currentUserId = id;
+    getAuthSecret();
+    getSaveRevision();
+    getHasTransferPin();
 }
 
 export function loadSaveData() {

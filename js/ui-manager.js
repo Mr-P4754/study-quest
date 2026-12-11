@@ -8,8 +8,10 @@ import {
     playData,
     runtimeState,
     GUIDE_DATA,
-    saveGame
-} from './state.js?v=12.4.0';
+    saveGame,
+    getAuthSecret,
+    getHasTransferPin
+} from './state.js?v=13.0.0';
 
 import {
     getDisplayName,
@@ -19,10 +21,18 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.4.0';
+} from './utils.js?v=13.0.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.4.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.4.0';
+import {
+    cloudSync,
+    normalizeGiftCode,
+    redeemGiftCodeApi,
+    setTransferPinApi,
+    parseTransferQrPayload,
+    downloadData
+} from './api.js?v=13.0.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.0.0';
+import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.0.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -823,6 +833,13 @@ export function openSyncMenu() {
     const idEl = document.getElementById('my-user-id');
     if (idEl) idEl.innerText = validId;
 
+    const pinStatusEl = document.getElementById('sync-pin-status');
+    if (pinStatusEl) {
+        pinStatusEl.innerText = getHasTransferPin()
+            ? '✅ あいことばPIN 設定済み（再入力で変更可能）'
+            : '未設定（IDカードの引き継ぎQRでも復元可能）';
+    }
+
     if (cloudSync) {
         updateCloudSyncIndicator(cloudSync.status, cloudSync.getFormattedSyncTime());
     }
@@ -834,8 +851,57 @@ export function closeSyncMenu() {
 }
 
 /**
+ * 引き継ぎ用あいことばPIN（4〜6桁数字）を設定
+ */
+export async function registerTransferPin() {
+    const inputEl = document.getElementById('input-set-pin');
+    const pin = String(inputEl?.value || '').trim();
+    if (!pin) {
+        await showAlert('設定したい数字4〜6桁を入力してください。');
+        return;
+    }
+    const res = await setTransferPinApi(pin);
+    if (res && res.status === 'success') {
+        if (inputEl) inputEl.value = '';
+        const pinStatusEl = document.getElementById('sync-pin-status');
+        if (pinStatusEl) pinStatusEl.innerText = '✅ あいことばPIN 設定済み（再入力で変更可能）';
+        playSE('win');
+        await showAlert('🔐 引き継ぎあいことばPINを設定しました！\n別端末へ引き継ぐ際に「ID＋PIN」で安全に復元できます。');
+    } else {
+        await showAlert(res?.message || 'PIN設定に失敗しました。');
+    }
+}
+
+/**
+ * 引き継ぎQRコード（IDカード右下のQR）をカメラで読み取って即復元
+ */
+export function openTransferQrScanner() {
+    if (typeof window === 'undefined' || typeof window.openQrScanner !== 'function') {
+        showAlert('QRスキャナーが利用できません。IDとあいことばPINを入力して読み込んでください。');
+        return;
+    }
+    window.openQrScanner({
+        title: '📷 引き継ぎQRコード読み取り',
+        subtitle: '保存したIDカードの引き継ぎQRコードをカメラにかざしてください',
+        onScanned: async (rawText) => {
+            const parsed = parseTransferQrPayload(rawText);
+            if (!parsed) {
+                await showAlert('⚠️ 引き継ぎ用のQRコードではありません。\n「引き継ぎQR付きIDカード」のQRコードをかざしてください。');
+                return;
+            }
+            const idInput = document.getElementById('input-sync-id');
+            if (idInput) idInput.value = parsed.userId;
+            await downloadData({
+                userId: parsed.userId,
+                authSecret: parsed.authSecret
+            });
+        }
+    });
+}
+
+/**
  * クラウド同期インジケーターのUI表示更新
- * @param {'synced'|'saving'|'retrying'|'error'|'idle'} status
+ * @param {'synced'|'saving'|'retrying'|'conflict'|'error'|'idle'} status
  * @param {string} timeStr - 例: '14:30'
  */
 export function updateCloudSyncIndicator(status, timeStr) {
@@ -857,6 +923,10 @@ export function updateCloudSyncIndicator(status, timeStr) {
         case 'retrying':
             text = `⏳ 保存待機中`;
             badgeClass = 'sync-badge-retrying';
+            break;
+        case 'conflict':
+            text = `⚠️ 別端末で更新あり`;
+            badgeClass = 'sync-badge-conflict';
             break;
         case 'error':
             text = `⚠️ 未同期 (次回自動送信)`;
@@ -881,7 +951,7 @@ export function updateCloudSyncIndicator(status, timeStr) {
 }
 
 /**
- * HTML5 Canvasを用いた引き継ぎIDカード画像の動的生成・自動保存
+ * HTML5 Canvasを用いた引き継ぎQR付きIDカード画像の動的生成・自動保存
  */
 export async function generateAndDownloadIdCard() {
     const userId = String(runtimeState?.currentUserId || (typeof localStorage !== 'undefined' ? localStorage.getItem('sq_user_id') : '') || '--------').trim();
@@ -889,10 +959,11 @@ export async function generateAndDownloadIdCard() {
         showAlert("⚠️ ユーザーIDが見つかりません。ゲームを一度プレイしてからお試しください。");
         return;
     }
+    const authSecret = getAuthSecret();
 
     const canvas = document.createElement('canvas');
     const width = 640;
-    const height = 400;
+    const height = 420;
     canvas.width = width * 2;
     canvas.height = height * 2;
     const ctx = canvas.getContext('2d');
@@ -947,17 +1018,17 @@ export async function generateAndDownloadIdCard() {
     ctx.textAlign = 'center';
     ctx.font = 'bold 13px sans-serif';
     ctx.fillStyle = '#f1c40f';
-    ctx.fillText('⚔️ STUDY QUEST RPG ⚔️', width / 2, 42);
+    ctx.fillText('⚔️ STUDY QUEST RPG ⚔️', width / 2, 40);
 
-    ctx.font = 'bold 22px sans-serif';
+    ctx.font = 'bold 21px sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('引き継ぎIDカード (Data Transfer ID)', width / 2, 70);
+    ctx.fillText('引き継ぎIDカード (Data Transfer ID)', width / 2, 66);
 
     // 4. ID表示ボックス
-    const boxX = 60;
-    const boxY = 92;
-    const boxW = width - 120;
-    const boxH = 76;
+    const boxX = 52;
+    const boxY = 84;
+    const boxW = width - 104;
+    const boxH = 74;
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
     ctx.fillRect(boxX, boxY, boxW, boxH);
@@ -968,19 +1039,19 @@ export async function generateAndDownloadIdCard() {
     ctx.textAlign = 'center';
     ctx.font = 'bold 12px sans-serif';
     ctx.fillStyle = '#bdc3c7';
-    ctx.fillText('▼ あなたの固有引き継ぎID ▼', width / 2, boxY + 22);
+    ctx.fillText('▼ あなたの固有引き継ぎID ▼', width / 2, boxY + 21);
 
     ctx.font = 'bold 34px "BIZ UDPGothic", "Courier New", monospace, sans-serif';
     ctx.fillStyle = '#2ecc71';
-    ctx.fillText(userId, width / 2, boxY + 58);
+    ctx.fillText(userId, width / 2, boxY + 56);
 
     // ▼ アバター顔グラフィックの非同期合成描画 ▼
-    const avSvg = generateAvatarSvg(gameState.avatar, 64);
+    const avSvg = generateAvatarSvg(gameState.avatar, 62);
     if (avSvg) {
         await new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
-                ctx.drawImage(img, boxX + boxW - 74, boxY + 6, 64, 64);
+                ctx.drawImage(img, boxX + boxW - 72, boxY + 6, 62, 62);
                 resolve();
             };
             img.onerror = () => resolve();
@@ -996,37 +1067,74 @@ export async function generateAndDownloadIdCard() {
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f39c12';
-    ctx.fillText(`💎 所持XP: ${xpStr}`, boxX + 10, boxY + boxH + 30);
+    ctx.fillText(`💎 所持XP: ${xpStr}`, boxX + 8, boxY + boxH + 26);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#95a5a6';
-    ctx.fillText(`📅 発行日: ${dateStr}`, boxX + boxW - 10, boxY + boxH + 30);
+    ctx.fillText(`📅 発行日: ${dateStr}`, boxX + boxW - 8, boxY + boxH + 26);
 
-    // 6. 復旧手順ボックス
-    const guideY = boxY + boxH + 46;
-    const guideH = 110;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.fillRect(boxX, guideY, boxW, guideH);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    // 6. 復旧手順ボックス（左側）＋ 秘密カギ入り引き継ぎQR（右側・完全ローカル描画）
+    const guideY = boxY + boxH + 40;
+    const guideH = 140;
+    const qrAreaSize = 132;
+    const guideW = boxW - qrAreaSize - 14;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fillRect(boxX, guideY, guideW, guideH);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(boxX, guideY, boxW, guideH);
+    ctx.strokeRect(boxX, guideY, guideW, guideH);
 
     ctx.textAlign = 'left';
     ctx.font = 'bold 13px sans-serif';
-    ctx.fillStyle = '#e67e22';
-    ctx.fillText('【データ復旧手順】', boxX + 16, guideY + 24);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText('【データ復旧手順（QR 1タップ / ID+PIN）】', boxX + 12, guideY + 24);
 
     ctx.font = '12px sans-serif';
     ctx.fillStyle = '#ecf0f1';
-    ctx.fillText('① ゲームのタイトル画面で「☁️ データ管理」を選択', boxX + 24, guideY + 48);
-    ctx.fillText('② 「データを読み込む」欄に上記の固有IDを入力', boxX + 24, guideY + 70);
-    ctx.fillText('③ 「📥 データをダウンロード」を押すと以前のデータが復元されます', boxX + 24, guideY + 92);
+    ctx.fillText('① タイトル画面で「☁️ データ管理」を開く', boxX + 14, guideY + 50);
+    ctx.fillText('② 「📷 引き継ぎQRを読み取る」で右のQRを撮影', boxX + 14, guideY + 74);
+    ctx.fillText('③ カメラ無し端末はID＋あいことばPINで復元', boxX + 14, guideY + 98);
+
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText('⚠️ 右のQRは秘密カギ入り！他人に見せないでね', boxX + 14, guideY + 124);
+
+    // 右側: 完全ローカル生成 引き継ぎQRコード（sq_xfer:1:<userId>:<authSecret>）
+    const qrX = boxX + guideW + 14;
+    const qrY = guideY + 4;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(qrX, qrY, qrAreaSize, qrAreaSize);
+    ctx.strokeStyle = '#f1c40f';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(qrX, qrY, qrAreaSize, qrAreaSize);
+
+    const transferStr = `sq_xfer:1:${userId}:${authSecret}`;
+    const qrMatrix = encodeQrMatrix(transferStr, { ecc: 'M' });
+    if (qrMatrix && qrMatrix.size > 0) {
+        const marginPx = 8;
+        const innerSize = qrAreaSize - marginPx * 2;
+        const cellSize = innerSize / qrMatrix.size;
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < qrMatrix.size; r++) {
+            for (let c = 0; c < qrMatrix.size; c++) {
+                if (qrMatrix.modules[r][c] === 1) {
+                    ctx.fillRect(
+                        qrX + marginPx + c * cellSize,
+                        qrY + marginPx + r * cellSize,
+                        Math.ceil(cellSize),
+                        Math.ceil(cellSize)
+                    );
+                }
+            }
+        }
+    }
 
     // 7. 最下部注記
     ctx.textAlign = 'center';
     ctx.font = '11px sans-serif';
-    ctx.fillStyle = '#7f8c8d';
-    ctx.fillText('※端末故障・データ初期化・機種変更時の復元に必要です。写真として大切に保存してください。', width / 2, height - 22);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('※端末故障・機種変更時の復元に必要です。他人に公開せず端末の写真フォルダに大切に保管してください。', width / 2, height - 20);
 
     // ダウンロードトリガー
     try {
@@ -1038,7 +1146,7 @@ export async function generateAndDownloadIdCard() {
         a.click();
         document.body.removeChild(a);
 
-        showAlert(`📷 引き継ぎIDカードを保存しました！\n\nファイル名: STUDY_QUEST_ID_${userId}.png\n端末の写真アプリやダウンロードフォルダをご確認ください。`);
+        showAlert(`📷 引き継ぎQR付きIDカードを保存しました！\n\nファイル名: STUDY_QUEST_ID_${userId}.png\n※QRコードには秘密の認証カギが含まれています。他人に見せず大切に保管してください。`);
     } catch (e) {
         console.error('[SQ-IDCard] 画像保存エラー:', e);
         showAlert("画像の保存に失敗しました。画面のスクリーンショットを撮影してIDを保管してください。");
@@ -1048,6 +1156,8 @@ export async function generateAndDownloadIdCard() {
 if (typeof window !== 'undefined') {
     window.generateAndDownloadIdCard = generateAndDownloadIdCard;
     window.updateCloudSyncIndicator = updateCloudSyncIndicator;
+    window.registerTransferPin = registerTransferPin;
+    window.openTransferQrScanner = openTransferQrScanner;
 }
 
 

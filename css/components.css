@@ -513,6 +513,52 @@
     font-size: 0.68em;
     font-weight: bold;
 }
+.sync-pin-box {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    text-align: left;
+}
+.sync-pin-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+.sync-pin-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    font-size: 0.9em;
+    text-align: center;
+    letter-spacing: 0.12em;
+}
+.sync-pin-btn {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    border-bottom: 3px solid #1d4ed8;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.8em;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.sync-pin-status {
+    font-size: 0.74em;
+    font-weight: bold;
+    color: #475569;
+    margin-top: 4px;
+}
+.sync-badge-conflict {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #f59e0b;
+}
 
 /* Modal Dimensions & Layout */
 .modal-w350 { max-width: 350px; }

@@ -1,0 +1,25 @@
+# ============================================================================
+# STUDY QUEST RPG - Cloudflare Workers + D1 セーブ＆認証API (完全無料枠 ￥0)
+# クレジットカード不要・休止なし・1日10万req / 読取500万行 / 書込10万行 / 7日間自動バックアップ
+# ============================================================================
+name = "study-quest-save-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# 初回セットアップ時:
+#   1. npx wrangler d1 create study-quest-db
+#   2. 出力された database_id を下の YOUR_D1_DATABASE_ID へ貼り付け
+#   3. npx wrangler d1 execute study-quest-db --remote --file=./schema.sql
+#   4. npx wrangler deploy
+[[d1_databases]]
+binding = "DB"
+database_name = "study-quest-db"
+database_id = "YOUR_D1_DATABASE_ID"
+
+[vars]
+# 許可するフロントエンドオリジン（カンマ区切り、* で全許可）
+ALLOWED_ORIGINS = "https://mr-p4754.github.io,http://localhost:8000,http://127.0.0.1:8000"
+# 1回の保存で許容するXP増加上限（正常プレイ＋大量称号・ギフト受取を十分カバーしつつ極端な改ざんを拒否）
+MAX_SINGLE_SAVE_XP_DELTA = "15000000"
+# 最大ペイロードサイズ（バイト、256KB）
+MAX_PAYLOAD_BYTES = "262144"

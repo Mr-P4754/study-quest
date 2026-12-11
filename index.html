@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.4.0">
-    <link rel="stylesheet" href="css/layout.css?v=12.4.0">
-    <link rel="stylesheet" href="css/components.css?v=12.4.0">
-    <link rel="stylesheet" href="css/quests.css?v=12.4.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=12.4.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.4.0">
-    <link rel="stylesheet" href="css/studyel.css?v=12.4.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.4.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.4.0">
-    <link rel="stylesheet" href="css/paint.css?v=12.4.0">
-    <link rel="stylesheet" href="css/defense.css?v=12.4.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.4.0">
-    <link rel="stylesheet" href="css/pocket.css?v=12.4.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.4.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.4.0">
+    <link rel="stylesheet" href="css/base.css?v=13.0.0">
+    <link rel="stylesheet" href="css/layout.css?v=13.0.0">
+    <link rel="stylesheet" href="css/components.css?v=13.0.0">
+    <link rel="stylesheet" href="css/quests.css?v=13.0.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.0.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.0.0">
+    <link rel="stylesheet" href="css/studyel.css?v=13.0.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.0.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.0.0">
+    <link rel="stylesheet" href="css/paint.css?v=13.0.0">
+    <link rel="stylesheet" href="css/defense.css?v=13.0.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.0.0">
+    <link rel="stylesheet" href="css/pocket.css?v=13.0.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.0.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.0.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -43,7 +43,7 @@
             }
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=12.4.0"></script>
+    <script src="js/lib/jsQR.min.js?v=13.0.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.4.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.0.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -667,12 +667,22 @@
             <div id="sync-modal-status" class="sync-modal-status sync-badge-idle">☁️ 自動保存: 有効</div>
             <div class="sync-id-actions">
                 <button class="menu-btn btn-dark-blue mt-5 btn-save-action" onclick="uploadData()">☁️ 今すぐクラウドに手動保存</button>
-                <button class="menu-btn btn-green mt-5 btn-idcard-action" onclick="generateAndDownloadIdCard()">📷 IDカードを画像として保存</button>
+                <button class="menu-btn btn-green mt-5 btn-idcard-action" onclick="generateAndDownloadIdCard()">📷 引き継ぎQR付きIDカードを保存</button>
+            </div>
+            <div class="sync-pin-box">
+                <div class="text-xs font-bold text-dark">🔐 あいことばPIN設定（カメラ無しPC引継ぎ用・任意）</div>
+                <div class="sync-pin-row">
+                    <input type="password" inputmode="numeric" maxlength="6" id="input-set-pin" placeholder="数字4〜6桁" class="sync-pin-input">
+                    <button type="button" class="sync-pin-btn" onclick="registerTransferPin()">PIN設定</button>
+                </div>
+                <div id="sync-pin-status" class="sync-pin-status">未設定（IDカードのQRでも引継ぎ可能）</div>
             </div>
         </div>
         <hr class="sync-divider">
         <div class="text-left text-sm font-bold text-orange">データを読み込む (上書き注意)</div>
-        <input type="text" id="input-sync-id" placeholder="IDを入力 (例: a1b2c3d4)" class="sync-id-input">
+        <button type="button" class="menu-btn btn-green mt-5" onclick="openTransferQrScanner()">📷 引き継ぎQRを読み取る（おすすめ）</button>
+        <input type="text" id="input-sync-id" placeholder="IDを入力 (例: a1b2c3d4)" class="sync-id-input mt-10">
+        <input type="password" inputmode="numeric" maxlength="6" id="input-sync-pin" placeholder="あいことばPIN (設定している場合・4〜6桁)" class="sync-id-input mt-5">
         <button class="menu-btn btn-orange mt-10" onclick="downloadData()">📥 データをダウンロード</button>
         <button class="menu-btn mt-20 btn-gray" onclick="closeSyncMenu()">閉じる</button>
     </div>
@@ -1434,7 +1444,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.4.0（最新：体感UXポリッシュ・持ち物ガチャ救済＆ダイアログ完全統一）</h4>
+            <h4>Ver 13.0.0（最新：規模B対応「￥0 限界突破」基盤・サーバー側認証＆データ保護）</h4>
+            <ul>
+                <li>🚀 <b>問題・マスターの GitHub Pages 静的JSON配信化（GAS読込95%削減）</b>: 毎日自動＆即時ミラー生成される静的JSON（<code>./data/manifest.json</code>・<code>master.json</code>・学年別ファイル）を優先取得する方式へ刷新。通常起動時のGAS負荷をほぼゼロへ圧縮し、未生成環境では自動でGASへフォールバックする完全互換設計です。</li>
+                <li>🔐 <b>サーバー側認証 v2（端末秘密鍵・引き継ぎQR＆あいことばPIN）</b>: 公開IDとは別に端末固有の256bit秘密トークンを自動発行し、小学生にログイン操作を増やすことなく他者からの乗っ取り・誤上書きを遮断。IDカードへローカル生成の「引き継ぎQR」を自動合成し、カメラ無しPC向けの4〜6桁「あいことばPIN」設定にも対応しました。</li>
+                <li>🛡️ <b>楽観ロック（revision）・送信平準化・デュアルバックエンド対応</b>: 別端末によるデータ先祖返りを防ぐ楽観ロック、自動クラウド保存のクールダウン＋ジッター平準化を導入。既存のGAS管理運用（16シャード非破壊アップグレード手順同梱）を100%維持しつつ、将来さらに大規模化した際は <code>SAVE_API_URL</code> の1行切替のみで Cloudflare Workers + D1（完全無料枠）へ無停止移行できる構成を整備しました。</li>
+            </ul>
+            <h4>Ver 12.4.0（体感UXポリッシュ・持ち物ガチャ救済＆ダイアログ完全統一）</h4>
             <ul>
                 <li>⚡ <b>連続クイズ解答時の保存デバウンス化＆裏画面負荷削減</b>: クイズ1問正解ごとの同時多発セーブ（タイクーン・ファーム・スタディエル・ミッション進捗）を 1.5 秒デバウンス保存＋画面離脱時の自動フラッシュへ最適化し、連続解答時のプチ引っかかりを解消しました（バトル終了・消費・進化・転生時は従来どおり即時保存）。</li>
                 <li>💬 <b>全画面カスタムモーダル完全統一＆FIFOキュー対応</b>: ブラウザ標準ダイアログをアプリ内カスタムモーダルへ完全統一し、最前面表示（<code>z-index: 950</code>）・連続通知の順番待ち（FIFOキュー）・キーボード（Enter / Esc）操作に対応しました。</li>
@@ -1845,7 +1861,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.4.0"></script>
+<script type="module" src="js/main.js?v=13.0.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

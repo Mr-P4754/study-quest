@@ -3,11 +3,14 @@
 // ==========================================
 
 import {
-    API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
+    API_URL, SAVE_API_URL, STATIC_DATA_BASE_URL, GRADE_STATIC_FILE_MAP,
+    rawData, gameState, dailyMissions, runtimeState, saveGame,
+    getAuthSecret, setAuthSecret, generateAuthSecret,
+    getSaveRevision, setSaveRevision, setHasTransferPin,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=12.4.0';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=12.4.0';
+} from './state.js?v=13.0.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.0.0';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -210,7 +213,7 @@ export async function forceSyncGradeQuestions(gradeCode) {
     const cleanGrade = gradeCode.toString().trim();
     console.log(`[SQ-ForceSync] 学年【${cleanGrade}】の即時強制同期を開始...`);
 
-    const serverData = await fetchGradeFromServer(cleanGrade);
+    const serverData = await fetchGradeFromServer(cleanGrade, { forceGas: true });
     if (!serverData) {
         throw new Error(`学年【${cleanGrade}】のデータをサーバーから取得できませんでした。ネット接続またはサーバー状態を確認してください。`);
     }
@@ -287,7 +290,10 @@ export function createSavePayload() {
     const rawUserId = runtimeState?.currentUserId || storedUserId || '';
     return {
         action: 'save',
+        protocolVersion: 2,
         userId: String(rawUserId).trim(),
+        authSecret: getAuthSecret(),
+        baseRevision: getSaveRevision(),
         data: {
             xp: Number(gameState.xp) || 0,
             equippedParty: Array.isArray(gameState.equippedParty) ? gameState.equippedParty : [String(gameState.equipped || '1'), null, null],
@@ -325,8 +331,8 @@ export function createSavePayload() {
 }
 
 /**
- * クラウド送信直前のデータ保護セーフガード検証
- * （空データや未ロード状態によるクラウド上書き破壊を物理遮断）
+ * クラウドセーブ前のデータ保護セーフガード検証
+ * 空データ・未初期化状態でのクラウド上書きを物理遮断する
  */
 export function validateSaveData(payload) {
     if (!payload || typeof payload !== 'object') return false;
@@ -346,24 +352,29 @@ export function validateSaveData(payload) {
 /**
  * 非同期キュー管理クラス (CloudSyncQueue)
  * ・楽観的UI（即時画面ロック解除、スピナーなし）
- * ・重複要求の最新統合（Coalesce）
+ * ・重複要求の最新統合（Coalesce）＆ 最小クールダウン(45秒)＋ジッター(0〜8秒)平準化
  * ・指数バックオフ + フルジッター（最大5回リトライ）
+ * ・v2 楽観ロック(revision)競合・認証エラー検知
  * ・画面離脱時の fetch(..., { keepalive: true }) 保証
  */
 export class CloudSyncQueue {
     constructor() {
-        this.baseDelay = 2000;       // 基本ディレイ 2000ms (2秒)
-        this.maxRetries = 5;         // 最大リトライ回数 5回
-        this.timeoutMs = 15000;      // 通常送信タイムアウト 15秒
+        this.baseDelay = 2000;          // リトライ基本ディレイ 2秒
+        this.maxRetries = 5;            // 最大リトライ回数 5回
+        this.timeoutMs = 15000;         // 通常送信タイムアウト 15秒
+        this.minSyncIntervalMs = 45000; // 自動同期の最小間隔 45秒（一斉スパイク平準化）
+        this.maxJitterMs = 8000;        // ランダムジッター上限 8秒
 
-        this.isSending = false;      // 通信実行中フラグ
+        this.isSending = false;         // 通信実行中フラグ
         this.hasPendingRequest = false; // 通信中の新規リクエスト保留フラグ
-        this.retryCount = 0;         // 現在のリトライ試行回数
-        this.retryTimer = null;      // リトライ待機タイマー
+        this.retryCount = 0;            // 現在のリトライ試行回数
+        this.retryTimer = null;         // リトライ待機タイマー
+        this.cooldownTimer = null;      // クールダウン待機タイマー
+        this.lastSentAt = 0;            // 最後の正常送信時刻 (ms)
 
-        this.status = 'idle';        // 'idle' | 'saving' | 'retrying' | 'synced' | 'error'
-        this.lastSyncTime = null;    // 最後の正常同期日時 (Date)
-        this.listeners = [];         // 状態購読リスナー
+        this.status = 'idle';           // 'idle' | 'saving' | 'retrying' | 'synced' | 'conflict' | 'error'
+        this.lastSyncTime = null;       // 最後の正常同期日時 (Date)
+        this.listeners = [];            // 状態購読リスナー
 
         this.initExitListeners();
     }
@@ -375,18 +386,24 @@ export class CloudSyncQueue {
         if (typeof window === 'undefined') return;
 
         const handleExit = () => {
-            // 保留中リクエストまたは進行中の変更がある場合、離脱時に即座に送信
-            if (this.hasPendingRequest || this.isSending || this.retryTimer) {
+            // クールダウン待機中・保留中リクエスト・リトライ待ちがあれば離脱時に即座に送信
+            if (this.hasPendingRequest || this.isSending || this.retryTimer || this.cooldownTimer) {
+                if (this.cooldownTimer) {
+                    clearTimeout(this.cooldownTimer);
+                    this.cooldownTimer = null;
+                }
                 this.sendBeaconSync();
             }
         };
 
         window.addEventListener('pagehide', handleExit);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                handleExit();
-            }
-        });
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    handleExit();
+                }
+            });
+        }
     }
 
     /**
@@ -419,22 +436,42 @@ export class CloudSyncQueue {
 
     /**
      * 強制セーブ要求受付（リザルト確定時・クエスト終了時など）
-     * 楽観的UI: 画面を一切ロックせず即座にバックグラウンド実行
+     * 楽観的UI: 画面を一切ロックせずバックグラウンド実行（最小間隔＋ジッターでスパイク抑制）
+     * @param {{ immediate?: boolean }} [options]
      */
-    requestSync() {
+    requestSync(options = {}) {
+        const immediate = Boolean(options && options.immediate);
         this.hasPendingRequest = true;
 
-        // リトライ待機中の場合は最新リクエストとして統合し、待機タイマーを解除して即時送信へ
         if (this.retryTimer) {
             clearTimeout(this.retryTimer);
             this.retryTimer = null;
         }
 
-        // すでに通信中の場合は完了後に最新統合で送信されるため早期リターン
         if (this.isSending) {
             return;
         }
 
+        if (!immediate && this.lastSentAt > 0 && this.minSyncIntervalMs > 0) {
+            const elapsed = Date.now() - this.lastSentAt;
+            if (elapsed < this.minSyncIntervalMs) {
+                if (!this.cooldownTimer) {
+                    const jitter = this.maxJitterMs > 0 ? Math.floor(Math.random() * this.maxJitterMs) : 0;
+                    const waitMs = Math.max(50, (this.minSyncIntervalMs - elapsed) + jitter);
+                    this.notifyStatus('retrying');
+                    this.cooldownTimer = setTimeout(() => {
+                        this.cooldownTimer = null;
+                        this.processNext();
+                    }, waitMs);
+                }
+                return;
+            }
+        }
+
+        if (this.cooldownTimer) {
+            clearTimeout(this.cooldownTimer);
+            this.cooldownTimer = null;
+        }
         this.processNext();
     }
 
@@ -458,24 +495,37 @@ export class CloudSyncQueue {
         this.hasPendingRequest = false;
         this.notifyStatus('saving');
 
-        const success = await this.sendPayload(payload);
+        const result = await this.sendPayload(payload);
         this.isSending = false;
 
-        if (success) {
+        if (result.ok) {
             this.retryCount = 0;
+            this.lastSentAt = Date.now();
             this.lastSyncTime = new Date();
+            if (typeof result.revision === 'number' && Number.isFinite(result.revision)) {
+                setSaveRevision(result.revision);
+            }
             this.notifyStatus('synced');
 
-            // 送信中に新たなリクエストが届いていた場合は最新統合で即座に送信
+            // 送信中に新たなリクエストが届いていた場合はクールダウン付きで再予約
             if (this.hasPendingRequest) {
-                this.processNext();
+                this.requestSync({ immediate: false });
             }
+        } else if (result.status === 'conflict') {
+            // 別端末で新しいリビジョンが保存済み：古いデータでの強制上書きを抑止
+            this.retryCount = 0;
+            this.hasPendingRequest = false;
+            console.warn('[SQ-CloudSync] リビジョン競合を検知しました（serverRevision=' + result.serverRevision + '）');
+            this.notifyStatus('conflict');
+        } else if (result.status === 'auth_failed') {
+            this.retryCount = 0;
+            this.hasPendingRequest = false;
+            console.warn('[SQ-CloudSync] 端末認証エラー:', result.message);
+            this.notifyStatus('error');
         } else {
-            // 通信失敗: 保留状態に戻す
+            // 通信失敗・ロック混雑: 保留状態に戻して指数バックオフ再試行
             this.hasPendingRequest = true;
             if (this.retryCount < this.maxRetries) {
-                // 指数バックオフ + フルジッター (Full Jitter)
-                // WaitTime = random(0, BaseDelay * 2^RetryCount)
                 const maxWait = this.baseDelay * Math.pow(2, this.retryCount);
                 const waitTime = Math.floor(Math.random() * maxWait);
                 this.retryCount++;
@@ -487,7 +537,6 @@ export class CloudSyncQueue {
                     this.processNext();
                 }, waitTime);
             } else {
-                // 5回連続失敗時は打ち切り（localStorage は安全に維持）
                 console.error('[SQ-CloudSync] 最大リトライ回数(5回)を超過しました。次回トリガー時に再開します。');
                 this.retryCount = 0;
                 this.notifyStatus('error');
@@ -503,7 +552,7 @@ export class CloudSyncQueue {
         const timerId = setTimeout(() => controller.abort(), this.timeoutMs);
 
         try {
-            const res = await fetch(API_URL, {
+            const res = await fetch(SAVE_API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain' },
                 body: JSON.stringify(payload),
@@ -511,17 +560,35 @@ export class CloudSyncQueue {
             });
             clearTimeout(timerId);
 
+            let json = null;
+            try { json = await res.json(); } catch {}
+
+            if (json && json.status === 'success') {
+                return { ok: true, status: 'success', revision: json.revision };
+            }
+            if (res.status === 409 || (json && (json.status === 'conflict' || json.errorCode === 'REVISION_CONFLICT'))) {
+                return {
+                    ok: false,
+                    status: 'conflict',
+                    serverRevision: json?.serverRevision,
+                    message: json?.message || '別端末で新しいデータが保存されています。'
+                };
+            }
+            if (res.status === 403 || (json && json.errorCode === 'AUTH_FAILED')) {
+                return {
+                    ok: false,
+                    status: 'auth_failed',
+                    message: json?.message || '端末認証に失敗しました。'
+                };
+            }
             if (!res.ok) {
                 console.warn(`[SQ-CloudSync] HTTPエラー: ${res.status}`);
-                return false;
             }
-
-            const json = await res.json();
-            return json && json.status === 'success';
+            return { ok: false, status: 'retry', message: json?.message || '' };
         } catch (e) {
             clearTimeout(timerId);
             console.warn('[SQ-CloudSync] 通信例外:', e.message || e);
-            return false;
+            return { ok: false, status: 'retry', message: e.message || '' };
         }
     }
 
@@ -534,7 +601,7 @@ export class CloudSyncQueue {
 
         try {
             if (typeof fetch === 'function') {
-                fetch(API_URL, {
+                fetch(SAVE_API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain' },
                     body: JSON.stringify(payload),
@@ -567,6 +634,68 @@ function showApiConfirm(msg) {
     return Promise.resolve(false);
 }
 
+/**
+ * 引き継ぎQRコード文字列のパース（sq_xfer:1:<userId>:<authSecret>）
+ */
+export function parseTransferQrPayload(rawStr) {
+    const str = String(rawStr || '').trim();
+    if (!str) return null;
+    const match = /^sq_xfer:1:([A-Za-z0-9_-]{4,48}):([A-Za-z0-9_-]{16,128})$/.exec(str);
+    if (!match) return null;
+    return {
+        userId: match[1],
+        authSecret: match[2]
+    };
+}
+
+/**
+ * 引き継ぎ用あいことばPIN（4〜6桁数字）をサーバーへ登録
+ */
+export async function setTransferPinApi(rawPin) {
+    const pin = toHalfWidth(String(rawPin || '')).trim();
+    if (!/^\d{4,6}$/.test(pin)) {
+        return {
+            status: 'error',
+            errorCode: 'INVALID_PIN_FORMAT',
+            message: 'あいことばPINは半角数字4〜6桁で入力してください。'
+        };
+    }
+    const rawUserId = runtimeState?.currentUserId || (typeof localStorage !== 'undefined' ? localStorage.getItem('sq_user_id') : '') || '';
+    const userId = String(rawUserId).trim();
+    if (!userId) {
+        return { status: 'error', errorCode: 'INVALID_USER_ID', message: 'ユーザーIDが見つかりません。' };
+    }
+
+    try {
+        const res = await fetch(SAVE_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({
+                action: 'setPin',
+                protocolVersion: 2,
+                userId,
+                authSecret: getAuthSecret(),
+                pin
+            })
+        });
+        const json = await res.json();
+        if (json && json.status === 'success') {
+            setHasTransferPin(true);
+            return json;
+        }
+        if (json && String(json.message || '').includes('無効なアクション')) {
+            return {
+                status: 'error',
+                errorCode: 'UNSUPPORTED_BACKEND',
+                message: 'サーバー側（GAS）がまだPIN機能（Ver 4.0）へ未更新のため、設定はサーバー更新後に有効になります。（IDカード内の引き継ぎQRは現在も保存できます）'
+            };
+        }
+        return json || { status: 'error', message: 'PIN設定に失敗しました。' };
+    } catch (e) {
+        return { status: 'error', errorCode: 'NETWORK_ERROR', message: '通信エラーが発生しました: ' + (e.message || e) };
+    }
+}
+
 export async function uploadData() {
     if (typeof window !== 'undefined' && typeof window.showConfirm === 'function') {
         if (!(await showApiConfirm("現在のデータをクラウドに保存しますか？\n（同じIDの古いデータは上書きされます）"))) return;
@@ -583,18 +712,25 @@ export async function uploadData() {
     const originalText = btn ? btn.innerText : "送信";
     if (btn) { btn.innerText = "送信中..."; btn.disabled = true; }
     try {
-        const res = await fetch(API_URL, {
+        const res = await fetch(SAVE_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify(payload)
         });
         const json = await res.json();
         if (json.status === 'success') {
+            if (typeof json.revision === 'number' && Number.isFinite(json.revision)) {
+                setSaveRevision(json.revision);
+            }
+            cloudSync.lastSentAt = Date.now();
             cloudSync.lastSyncTime = new Date();
             cloudSync.notifyStatus('synced');
             await showApiAlert("クラウドへの保存が完了しました！");
+        } else if (json.status === 'conflict' || json.errorCode === 'REVISION_CONFLICT') {
+            cloudSync.notifyStatus('conflict');
+            await showApiAlert("⚠️ 別の端末でより新しいデータが保存されています。\n先祖返りを防ぐため保存を中止しました。必要であれば「データをダウンロード」で最新データを取り込んでください。");
         } else {
-            await showApiAlert("保存失敗: " + json.message);
+            await showApiAlert("保存失敗: " + (json.message || '不明なエラー'));
         }
     } catch(e) {
         await showApiAlert("通信エラー: " + e);
@@ -603,11 +739,18 @@ export async function uploadData() {
     }
 }
 
-export async function downloadData() {
-    const inputId = document.getElementById('input-sync-id')?.value.trim();
+export async function downloadData(overrideParams = null) {
+    const inputId = String(overrideParams?.userId || document.getElementById('input-sync-id')?.value || '').trim();
+    const transferSecret = String(overrideParams?.authSecret || '').trim();
+    const rawPin = overrideParams?.pin !== undefined
+        ? String(overrideParams.pin)
+        : String(document.getElementById('input-sync-pin')?.value || '');
+    const inputPin = toHalfWidth(rawPin).trim();
+
     if (!inputId) return showApiAlert("IDを入力してください");
 
-    const confirmed = await showApiConfirm(`ID: 【${inputId}】 のデータを読み込みますか？\n現在の端末データは上書きされます。`);
+    const modeHint = transferSecret ? '（引き継ぎQR認証）' : (inputPin ? '（あいことばPIN認証）' : '');
+    const confirmed = await showApiConfirm(`ID: 【${inputId}】${modeHint} のデータを読み込みますか？\n現在の端末データは上書きされます。`);
     if (!confirmed) return;
 
     const btns = document.querySelectorAll('#sync-overlay button');
@@ -619,11 +762,22 @@ export async function downloadData() {
     const originalText = btn ? btn.innerText : "ダウンロード";
     if (btn) { btn.innerText = "受信中..."; btn.disabled = true; }
 
+    // PIN復元または旧データ移行時に新端末を許可登録するための新規トークン候補
+    const pendingClientSecret = transferSecret ? '' : generateAuthSecret();
+    const sameDeviceSecret = (!transferSecret && inputId === runtimeState.currentUserId) ? getAuthSecret() : '';
+
     try {
-        const res = await fetch(API_URL, {
+        const res = await fetch(SAVE_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ action: 'load', userId: inputId })
+            body: JSON.stringify({
+                action: 'load',
+                protocolVersion: 2,
+                userId: inputId,
+                authSecret: transferSecret || sameDeviceSecret,
+                clientAuthSecret: pendingClientSecret,
+                pin: inputPin
+            })
         });
         const json = await res.json();
 
@@ -781,9 +935,18 @@ export async function downloadData() {
                 });
             }
 
-            // ユーザーIDの確実な保存
+            // ユーザーID・認証トークン・リビジョンの確実な保存
             runtimeState.currentUserId = inputId;
             localStorage.setItem('sq_user_id', inputId);
+            if (transferSecret) {
+                setAuthSecret(transferSecret);
+            } else if (json.boundNewDevice && pendingClientSecret) {
+                setAuthSecret(pendingClientSecret);
+            } else {
+                getAuthSecret();
+            }
+            setSaveRevision(typeof json.revision === 'number' ? json.revision : 0);
+            setHasTransferPin(Boolean(json.hasPin));
 
             // セーブ実行（安全ガード通過＆二重バックアップ退避）
             saveGame();
@@ -920,68 +1083,111 @@ export function parseAndMergeGradeData(data, targetGrade) {
     }
 }
 
+// 静的JSONミラーのマニフェストキャッシュ（GitHub Pages ./data/manifest.json）
+let _staticManifestCache = null;
+
+export function getStaticManifestCache() {
+    return _staticManifestCache;
+}
+
+export function resetStaticManifestCache() {
+    _staticManifestCache = null;
+}
+
 /**
- * サーバーから指定学年の最新データを取得（半角正規化キー優先・安全フェッチ）
+ * GitHub Pages 静的JSONミラーのマニフェストを取得（GAS負荷 0）
  */
-async function fetchGradeFromServer(cleanGrade) {
+export async function fetchStaticManifest() {
+    if (typeof window !== 'undefined' && window.location) {
+        const search = String(window.location.search || '');
+        if (search.includes('debug=true') || search.includes('source=gas')) {
+            _staticManifestCache = null;
+            return null;
+        }
+    }
+    const base = String(STATIC_DATA_BASE_URL || './data').replace(/\/+$/, '');
+    const url = `${base}/manifest.json?t=${Date.now()}`;
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const res = await fetch(url, { cache: 'no-cache', signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const json = await res.json();
+        if (json && typeof json === 'object' && json.grades && typeof json.grades === 'object') {
+            _staticManifestCache = json;
+            return json;
+        }
+    } catch {
+        // 静的ミラー未生成・ローカル開発環境等では静かにGASフォールバックへ委譲
+    }
+    return null;
+}
+
+/**
+ * サーバーから指定学年の最新データを取得
+ * 1. forceGas=false かつ静的JSONミラー利用可能時: ./data/grades/gXX.json を高速取得（GAS負荷 0）
+ * 2. フォールバックまたは手動強制同期時: 半角正規化キーで GAS へ単発フェッチ（旧2重並列fetch廃止）
+ * @param {string} cleanGrade
+ * @param {{ forceGas?: boolean }} [options]
+ */
+export async function fetchGradeFromServer(cleanGrade, options = {}) {
     const halfG = toHalfWidth(cleanGrade);
-    const fullG = toFullWidth(cleanGrade);
-    // 半角正規化コードを第一候補に配置
-    const candidateGrades = [...new Set([halfG, cleanGrade, fullG].filter(Boolean))];
-    const isDebug = window.location.search.includes('debug=true');
+    const forceGas = Boolean(options && options.forceGas);
+    const search = (typeof window !== 'undefined' && window.location) ? String(window.location.search || '') : '';
+    const isDebug = search.includes('debug=true');
+    const isGasForcedByUrl = search.includes('source=gas');
 
-    // 全候補をフェッチ
-    const fetchPromises = candidateGrades.map(async (tryGrade) => {
-        const url = isDebug
-            ? ('http://localhost:8000/sample_api.json?grade=' + encodeURIComponent(tryGrade) + '&t=' + Date.now())
-            : (API_URL + '?grade=' + encodeURIComponent(tryGrade) + '&t=' + Date.now());
-
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 25000); // 25秒タイムアウト
-            const res = await fetch(url, { signal: controller.signal });
-            clearTimeout(timeoutId);
-            if (res.ok) {
-                const json = await res.json();
-                if (json && !json.error && (Array.isArray(json.questions) || Array.isArray(json.typing))) {
-                    return { tryGrade, data: json };
+    // 1. 静的JSONミラー（GitHub Pages CDN）を最優先取得（GAS 30並列枠を一切消費しない）
+    if (!isDebug && !forceGas && !isGasForcedByUrl) {
+        const manifest = _staticManifestCache;
+        const entry = manifest && manifest.grades ? manifest.grades[halfG] : null;
+        const staticRel = entry?.file || (manifest && GRADE_STATIC_FILE_MAP[halfG] ? `grades/${GRADE_STATIC_FILE_MAP[halfG]}` : null);
+        if (staticRel) {
+            const base = String(STATIC_DATA_BASE_URL || './data').replace(/\/+$/, '');
+            const verTag = entry?.updatedAt ? `?v=${encodeURIComponent(entry.updatedAt)}` : '';
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 12000);
+                const res = await fetch(`${base}/${staticRel}${verTag}`, { signal: controller.signal });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const json = await res.json();
+                    if (json && !json.error && (Array.isArray(json.questions) || Array.isArray(json.typing))) {
+                        json.grade = halfG;
+                        json.gradeCode = halfG;
+                        return json;
+                    }
                 }
+            } catch (staticErr) {
+                console.warn(`[SQ-Data] 静的JSON【${halfG}】取得失敗、GASへフォールバック:`, staticErr.message);
             }
-        } catch (fetchErr) {
-            console.warn(`[SQ-Data] 候補【${tryGrade}】の取得失敗またはタイムアウト:`, fetchErr.message);
-        }
-        return null;
-    });
-
-    const results = await Promise.allSettled(fetchPromises);
-    const validDataList = [];
-    for (const r of results) {
-        if (r.status === 'fulfilled' && r.value && r.value.data) {
-            validDataList.push(r.value);
         }
     }
 
-    if (validDataList.length === 0) return null;
-    
-    // 複数候補がある場合、1. 更新日時が最新 2. 通常問題＋タイピング数が多いものを最良データとして採用
-    if (validDataList.length > 1) {
-        validDataList.sort((a, b) => {
-            const timeA = parseDateTime(a.data.updatedAt || a.data.version);
-            const timeB = parseDateTime(b.data.updatedAt || b.data.version);
-            if (timeA !== timeB) return timeB - timeA;
-            const countA = (Array.isArray(a.data.questions) ? a.data.questions.length : 0) + (Array.isArray(a.data.typing) ? a.data.typing.length : 0);
-            const countB = (Array.isArray(b.data.questions) ? b.data.questions.length : 0) + (Array.isArray(b.data.typing) ? b.data.typing.length : 0);
-            return countB - countA;
-        });
+    // 2. GAS フォールバック（または手動強制同期）：半角正規化キー1発のみ（旧2重並列取得を廃止）
+    const url = isDebug
+        ? ('http://localhost:8000/sample_api.json?grade=' + encodeURIComponent(halfG) + '&t=' + Date.now())
+        : (API_URL + '?grade=' + encodeURIComponent(halfG) + '&t=' + Date.now());
+
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 25000);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+            const json = await res.json();
+            if (json && !json.error && (Array.isArray(json.questions) || Array.isArray(json.typing))) {
+                json.grade = halfG;
+                json.gradeCode = halfG;
+                return json;
+            }
+        }
+    } catch (fetchErr) {
+        console.warn(`[SQ-Data] 学年【${halfG}】のリモート取得失敗またはタイムアウト:`, fetchErr.message);
     }
 
-    const best = validDataList[0];
-    // 学年コードを半角正規化して返却
-    if (best.data) {
-        best.data.grade = halfG;
-        best.data.gradeCode = halfG;
-    }
-    return best.data;
+    return null;
 }
 
 // 進行中のバックグラウンド同期管理
@@ -989,6 +1195,7 @@ const activeSyncPromises = new Map();
 
 /**
  * バックグラウンドで最新データをサーバーと照合し、最新データが存在する場合のみ安全に更新（SWR Revalidate）
+ * ※ manifest.json がある場合は事前比較で未更新学年の通信を 0 回にスキップ
  */
 async function syncGradeInBackground(cleanGrade) {
     const halfG = toHalfWidth(cleanGrade);
@@ -998,10 +1205,23 @@ async function syncGradeInBackground(cleanGrade) {
 
     const syncPromise = (async () => {
         try {
+            const cached = await getCachedGradeData(halfG);
+
+            // manifest.json と照合してキャッシュが既に最新なら通信そのものをスキップ（通信量0）
+            const manifestEntry = _staticManifestCache?.grades?.[halfG];
+            if (manifestEntry && cached && cached.data) {
+                const timeManifest = parseDateTime(manifestEntry.updatedAt);
+                const timeCached = parseDateTime(cached.updatedAt);
+                const sameCounts = (manifestEntry.questionCount === (cached.questionCount || 0))
+                    && (manifestEntry.typingCount === (cached.typingCount || 0));
+                if (timeManifest > 0 && timeManifest <= timeCached && sameCounts) {
+                    return false;
+                }
+            }
+
             const serverData = await fetchGradeFromServer(halfG);
             if (!serverData) return false;
 
-            const cached = await getCachedGradeData(halfG);
             const serverQuestions = Array.isArray(serverData.questions) ? serverData.questions.length : 0;
             const serverTyping = Array.isArray(serverData.typing) ? serverData.typing.length : 0;
             const serverVer = String(serverData.updatedAt || serverData.version || '');
@@ -1009,7 +1229,6 @@ async function syncGradeInBackground(cleanGrade) {
             let shouldUpdate = false;
 
             if (!cached || !cached.data) {
-                // キャッシュ未存在なら無条件に反映
                 shouldUpdate = true;
             } else {
                 const timeServer = parseDateTime(serverVer);
@@ -1017,28 +1236,20 @@ async function syncGradeInBackground(cleanGrade) {
                 const cachedQuestions = cached.questionCount || 0;
                 const cachedTyping = cached.typingCount || 0;
 
-                // サーバーの更新日時がキャッシュより新しい場合
                 if (timeServer > timeCached) {
                     shouldUpdate = true;
-                }
-                // 日時が同等または未記録でも、問題数やタイピング数が増加している場合
-                else if (timeServer >= timeCached && (serverQuestions > cachedQuestions || serverTyping > cachedTyping)) {
+                } else if (timeServer >= timeCached && (serverQuestions > cachedQuestions || serverTyping > cachedTyping)) {
                     shouldUpdate = true;
-                }
-                // サーバーの更新日時は同じだが問題数が一致しない場合（かつサーバー側が空でないこと）
-                else if (timeServer === timeCached && serverQuestions > 0 && (serverQuestions !== cachedQuestions || serverTyping !== cachedTyping)) {
+                } else if (timeServer === timeCached && serverQuestions > 0 && (serverQuestions !== cachedQuestions || serverTyping !== cachedTyping)) {
                     shouldUpdate = true;
                 }
             }
 
             if (shouldUpdate) {
-                // 1. IndexedDB キャッシュを最新データで安全に上書き保存
                 await saveCachedGradeData(halfG, serverData);
-                // 2. メモリ内の問題データも最新データでクリーンに置き換え
                 parseAndMergeGradeData(serverData, halfG);
                 console.log(`[SQ-Sync] 学年【${halfG}】の最新問題を自動検知し同期完了（通常: ${serverQuestions}問 / タイピング: ${serverTyping}問 / 更新: ${serverVer || 'N/A'}）`);
 
-                // 3. 現在タイトル画面でこの学年が選択されている場合は教科一覧を自動再描画
                 if (typeof window !== 'undefined') {
                     const currentSelectedGrade = document.getElementById('grade-select')?.value;
                     if (currentSelectedGrade && isGradeMatch(currentSelectedGrade, halfG) && typeof window.filterSubjects === 'function') {
@@ -1046,10 +1257,8 @@ async function syncGradeInBackground(cleanGrade) {
                     }
                 }
                 return true;
-            } else {
-                console.log(`[SQ-Sync] 学年【${halfG}】は最新です（通常: ${serverQuestions}問）`);
-                return false;
             }
+            return false;
         } catch (e) {
             console.warn(`[SQ-Sync] 学年【${halfG}】の同期失敗:`, e);
             return false;
@@ -1066,8 +1275,8 @@ async function syncGradeInBackground(cleanGrade) {
  * 指定学年の問題データをオンデマンド非同期ロード
  * SWR（Stale-While-Revalidate）方式:
  * 1. キャッシュがあれば即座に0秒展開（UIを待たせない）
- * 2. バックグラウンドで最新データを自動照合・自動同期
- * 3. キャッシュが無い場合のみサーバーから取得して展開
+ * 2. 静的JSONミラー優先でバックグラウンド差分同期（GAS負荷 0）
+ * 3. キャッシュが無い場合のみ取得して展開
  */
 export async function ensureGradeLoaded(gradeCode) {
     if (!gradeCode) return true;
@@ -1081,8 +1290,10 @@ export async function ensureGradeLoaded(gradeCode) {
 
     // 1. メモリ内にすでに展開済みの場合
     if (rawData.loadedGrades.has(cleanGrade) || rawData.loadedGrades.has(halfG) || rawData.loadedGrades.has(fullG)) {
-        // バックグラウンドで静かに最新チェック
-        syncGradeInBackground(cleanGrade).catch(() => {});
+        // 静的マニフェスト利用時のみバックグラウンド差分チェック（GASフォールバック時の重複叩きを防止）
+        if (_staticManifestCache) {
+            syncGradeInBackground(cleanGrade).catch(() => {});
+        }
         return true;
     }
 
@@ -1096,30 +1307,27 @@ export async function ensureGradeLoaded(gradeCode) {
             // 2. IndexedDB キャッシュが存在するか確認
             const cached = await getCachedGradeData(cleanGrade);
             if (cached && cached.data) {
-                // キャッシュから即時メモリ展開（待ち時間 0ms！）
                 parseAndMergeGradeData(cached.data, cleanGrade);
                 rawData.loadedGrades.add(cleanGrade);
                 rawData.loadedGrades.add(halfG);
                 rawData.loadedGrades.add(fullG);
-                console.log(`[SQ-Cache] 学年【${cleanGrade}】キャッシュから即時展開 (通常: ${cached.questionCount || 0}問) ➔ バックグラウンドで最新確認開始`);
+                console.log(`[SQ-Cache] 学年【${cleanGrade}】キャッシュから即時展開 (通常: ${cached.questionCount || 0}問)`);
 
-                // バックグラウンドで最新データを照合・同期（SWR）
+                // 静的マニフェストまたは未照合時のバックグラウンド差分同期
                 syncGradeInBackground(cleanGrade).catch(() => {});
                 return true;
             }
 
-            // 3. キャッシュが無い場合（初回など）はサーバーから取得
+            // 3. キャッシュが無い場合（初回など）はリモート取得
             console.log(`[SQ-Data] 学年【${cleanGrade}】初回リモート取得中...`);
             const serverData = await fetchGradeFromServer(cleanGrade);
             if (!serverData) throw new Error(`学年【${cleanGrade}】のデータ取得に失敗しました`);
 
-            // メモリ展開
             parseAndMergeGradeData(serverData, cleanGrade);
             rawData.loadedGrades.add(cleanGrade);
             rawData.loadedGrades.add(halfG);
             rawData.loadedGrades.add(fullG);
 
-            // キャッシュ保存
             await saveCachedGradeData(cleanGrade, serverData);
             console.log(`[SQ-Data] 学年【${cleanGrade}】初回読込完了: 通常${(serverData.questions || []).length}問 / タイピング${(serverData.typing || []).length}問`);
             return true;
@@ -1140,28 +1348,28 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * タイトル画面待機中の全学年バックグラウンド自動同期＆先行ロード
- * キャッシュがあれば即メモリ展開しつつ、裏で静かにサーバーと照合して最新問題を自動取得・自動更新！
+ * タイトル画面待機中の全学年バックグラウンド同期＆先行ロード
+ * ・静的JSONミラー（manifest.json）利用時: 変更があった学年のみ GitHub Pages CDN から差分取得（GAS負荷 0）
+ * ・GASフォールバック時: IndexedDB 既存キャッシュのメモリ展開のみ実施（40人一斉起動時のGASスパイクを根絶）
  */
 let isPrefetching = false;
 export function startIdleGradePrefetch() {
     if (isPrefetching) return;
     isPrefetching = true;
 
-    // 全12学年を対象に順次バックグラウンド同期
     const allTargets = [...ALL_GRADES];
     let index = 0;
 
     async function syncNext() {
         if (index >= allTargets.length) {
-            console.log('[SQ-Prefetch] 全学年のバックグラウンド最新同期が完了しました。どの学年を選択しても最新問題で即座に開始できます。');
+            console.log('[SQ-Prefetch] 全学年のバックグラウンド展開・差分同期が完了しました。');
             isPrefetching = false;
             return;
         }
         const target = allTargets[index++];
         const clean = target.toString().trim();
 
-        // 1. まずローカルキャッシュがあれば即メモリ展開（未ロードの場合）
+        // 1. ローカルIndexedDBキャッシュがあれば即メモリ展開
         if (!rawData.loadedGrades.has(clean)) {
             const cached = await getCachedGradeData(clean);
             if (cached && cached.data) {
@@ -1170,63 +1378,93 @@ export function startIdleGradePrefetch() {
             }
         }
 
-        // 2. サーバーから最新データをチェック＆差分があれば自動更新（SWR Revalidate）
-        syncGradeInBackground(clean)
-            .catch(() => {})
-            .finally(() => {
-                if (typeof window.requestIdleCallback === 'function') {
-                    window.requestIdleCallback(syncNext, { timeout: 2500 });
-                } else {
-                    setTimeout(syncNext, 500);
-                }
-            });
+        // 2. 静的JSONミラー（manifest.json）が存在する場合のみ、差分がある学年をGitHub Pagesから同期（GASは一切叩かない）
+        const nextTick = () => {
+            if (typeof window.requestIdleCallback === 'function') {
+                window.requestIdleCallback(syncNext, { timeout: 2500 });
+            } else {
+                setTimeout(syncNext, 200);
+            }
+        };
+
+        if (_staticManifestCache && _staticManifestCache.grades && _staticManifestCache.grades[clean]) {
+            syncGradeInBackground(clean).catch(() => {}).finally(nextTick);
+        } else {
+            nextTick();
+        }
     }
 
     if (typeof window.requestIdleCallback === 'function') {
         window.requestIdleCallback(syncNext, { timeout: 2000 });
     } else {
-        setTimeout(syncNext, 600);
+        setTimeout(syncNext, 400);
     }
 }
 
 export async function fetchData() {
     try {
-        const params = new URLSearchParams(window.location.search);
+        const search = (typeof window !== 'undefined' && window.location) ? String(window.location.search || '') : '';
+        const params = new URLSearchParams(search);
         if (params.get('refresh') === 'true' || params.get('clear_cache') === 'true') {
             console.log('[SQ-Cache] URLパラメータ指定による問題キャッシュクリアを実行');
             await clearQuestionCache();
         }
 
-        const isDebug = window.location.search.includes('debug=true');
-        // 初回起動時は共通マスター（キャラ・ボス・ショップ等）のみを高速取得
-        const url = isDebug ? ('http://localhost:8000/sample_api.json?action=master&t=' + Date.now()) : (API_URL + '?action=master&t=' + Date.now());
-        
+        const isDebug = search.includes('debug=true');
+        const forceGas = params.get('source') === 'gas';
         let data = null;
-        try {
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP通信エラー: ${res.status}`);
-            data = await res.json();
-            // オンライン取得成功時にマスターデータを安全にローカルキャッシュ（オフライン起動保証）
-            try {
-                localStorage.setItem('sq_master_cache', JSON.stringify(data));
-            } catch (storeErr) {
-                console.warn('[SQ-Data] マスターキャッシュ保存スキップ:', storeErr);
-            }
-        } catch (fetchErr) {
-            console.warn('[SQ-Data] マスターデータ取得失敗（オフラインの可能性）:', fetchErr.message);
-            // オフライン時のフォールバック: 前回のマスターキャッシュを展開
-            let cachedMasterRaw = null;
-            try {
-                cachedMasterRaw = localStorage.getItem('sq_master_cache');
-            } catch (storageErr) {}
-            if (cachedMasterRaw) {
+
+        // 1. 最優先: GitHub Pages 静的JSONミラー（./data/manifest.json + ./data/master.json, GAS負荷 0）
+        if (!isDebug && !forceGas) {
+            const manifest = await fetchStaticManifest();
+            if (manifest && manifest.masterFile) {
+                const base = String(STATIC_DATA_BASE_URL || './data').replace(/\/+$/, '');
+                const verTag = manifest.masterUpdatedAt ? `?v=${encodeURIComponent(manifest.masterUpdatedAt)}` : '';
                 try {
-                    data = JSON.parse(cachedMasterRaw);
-                    console.log('[SQ-Data] オフライン用マスターキャッシュを展開しました。');
-                } catch (parseErr) {}
+                    const res = await fetch(`${base}/${manifest.masterFile}${verTag}`);
+                    if (res.ok) {
+                        const staticMaster = await res.json();
+                        if (staticMaster && typeof staticMaster === 'object' && Array.isArray(staticMaster.characters)) {
+                            data = staticMaster;
+                            console.log('[SQ-Data] GitHub Pages 静的マスターJSONから高速ロードしました（GAS負荷 0）');
+                        }
+                    }
+                } catch (staticErr) {
+                    console.warn('[SQ-Data] 静的マスターJSON取得失敗、GASへフォールバック:', staticErr.message);
+                }
             }
-            // キャッシュすら存在しない初回オフライン時のみ本来のエラーを投げる
-            if (!data) throw fetchErr;
+        }
+
+        // 2. フォールバック: 現行 GAS（またはデバッグモック）
+        if (!data) {
+            const url = isDebug
+                ? ('http://localhost:8000/sample_api.json?action=master&t=' + Date.now())
+                : (API_URL + '?action=master&t=' + Date.now());
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP通信エラー: ${res.status}`);
+                data = await res.json();
+            } catch (fetchErr) {
+                console.warn('[SQ-Data] マスターデータ取得失敗（オフラインの可能性）:', fetchErr.message);
+                let cachedMasterRaw = null;
+                try {
+                    cachedMasterRaw = localStorage.getItem('sq_master_cache');
+                } catch (storageErr) {}
+                if (cachedMasterRaw) {
+                    try {
+                        data = JSON.parse(cachedMasterRaw);
+                        console.log('[SQ-Data] オフライン用マスターキャッシュを展開しました。');
+                    } catch (parseErr) {}
+                }
+                if (!data) throw fetchErr;
+            }
+        }
+
+        // オンライン取得成功時にマスターデータを安全にローカルキャッシュ（オフライン起動保証）
+        try {
+            localStorage.setItem('sq_master_cache', JSON.stringify(data));
+        } catch (storeErr) {
+            console.warn('[SQ-Data] マスターキャッシュ保存スキップ:', storeErr);
         }
 
         // マスターの更新日時・バージョンを保存（IndexedDBキャッシュの有効性判定に使用）
@@ -1551,7 +1789,9 @@ export async function redeemGiftCodeApi(rawCode) {
             headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify({
                 action: 'redeemGiftCode',
+                protocolVersion: 2,
                 userId: String(rawUserId).trim(),
+                authSecret: getAuthSecret(),
                 code: code
             }),
             signal: controller.signal

@@ -5,13 +5,13 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.4.0';
-import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.4.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.4.0';
-import { cloudSync } from './api.js?v=12.4.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.4.0';
-import { addFarmExp } from './farm-engine.js?v=12.4.0';
-import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=12.4.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=13.0.0';
+import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=13.0.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=13.0.0';
+import { cloudSync } from './api.js?v=13.0.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=13.0.0';
+import { addFarmExp } from './farm-engine.js?v=13.0.0';
+import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=13.0.0';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -2126,15 +2126,23 @@ export function generateTbEnemyTeamFromPassword(password, playerParty) {
 // ----------------------------------------------------
 let qrScanStream = null;
 let qrScanAnimId = null;
+let qrScanCustomHandler = null;
 
 /**
  * QRコードスキャナー（カメラ）を起動
+ * @param {{ title?: string, subtitle?: string, onScanned?: (rawData: string) => void }} [options]
  */
-export async function openQrScanner() {
+export async function openQrScanner(options = null) {
     const overlay = document.getElementById('qr-scanner-overlay');
     const video = document.getElementById('qr-scanner-video');
     const statusEl = document.getElementById('qr-scanner-status');
+    const titleEl = overlay?.querySelector('h2');
+    const subtitleEl = overlay?.querySelector('p');
     if (!overlay || !video) return;
+
+    qrScanCustomHandler = (options && typeof options.onScanned === 'function') ? options.onScanned : null;
+    if (titleEl) titleEl.innerText = (options && options.title) ? options.title : '📷 QRコード読み取り';
+    if (subtitleEl) subtitleEl.innerText = (options && options.subtitle) ? options.subtitle : '友達の対戦QRコードをカメラにかざしてください';
 
     overlay.classList.remove('hidden');
     if (statusEl) statusEl.innerText = 'カメラを起動中...';
@@ -2149,6 +2157,10 @@ export async function openQrScanner() {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: 'environment' } }
         });
+        if (overlay.classList.contains('hidden')) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+        }
         qrScanStream = stream;
         video.srcObject = stream;
         video.playsInline = true;
@@ -2213,6 +2225,7 @@ export function closeQrScanner() {
         qrScanStream.getTracks().forEach(track => track.stop());
         qrScanStream = null;
     }
+    qrScanCustomHandler = null;
     const overlay = document.getElementById('qr-scanner-overlay');
     if (overlay) overlay.classList.add('hidden');
 }
@@ -2225,6 +2238,14 @@ export const stopTbQrScanner = closeQrScanner;
  * @param {string} rawDataStr
  */
 function handleQrCodeResult(rawDataStr) {
+    const customHandler = qrScanCustomHandler;
+    if (typeof customHandler === 'function') {
+        playSE('hit');
+        closeQrScanner();
+        customHandler(String(rawDataStr || '').trim());
+        return;
+    }
+
     let pass = (rawDataStr || '').trim();
     // URLの場合は tb_pass クエリパラメータを抽出
     if (pass.includes('tb_pass=')) {
