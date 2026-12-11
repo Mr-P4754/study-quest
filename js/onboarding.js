@@ -16,9 +16,9 @@ import {
     saveGame,
     getDefaultOnboardingState,
     normalizeOnboardingState
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
-import { playSE, isGradeMatch } from './utils.js?v=12.2.0';
+import { playSE, isGradeMatch } from './utils.js?v=12.2.1';
 
 const ELEMENTARY_GRADES = ['小1', '小2', '小3', '小4', '小5', '小6'];
 const UPPER_GRADES = ['中1', '中2', '中3', '高1', '高2', '高3'];
@@ -494,7 +494,7 @@ export function syncModalGuides() {
     const farmGuide = document.getElementById('ob-farm-guide');
     const needNurtureStep = !ob.completed && !ob.steps.nurture1;
     const farmSlots = Array.isArray(gameState.farm?.slots) ? gameState.farm.slots : [];
-    const hasAnyFarmed = farmSlots.some(s => s && s.charId);
+    const hasAnyFarmed = farmSlots.some(s => Boolean(s));
     const ownedCount = Object.keys(gameState.charaInventory || {}).length;
     if (farmGuide) {
         if (needNurtureStep) {

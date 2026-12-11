@@ -6,8 +6,8 @@ import {
     API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=12.2.0';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=12.2.0';
+} from './state.js?v=12.2.1';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=12.2.1';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -182,6 +182,27 @@ export async function getQuestionCacheStatus() {
 }
 
 /**
+ * IndexedDB にキャッシュ済みの全学年データをメモリ（rawData.questions / typing）へ一括展開
+ * リベンジモード起動時など、全学年横断で問題IDを照合する際の未ロード誤判定を防止する
+ */
+export async function hydrateAllCachedGrades() {
+    const records = await getQuestionCacheStatus();
+    if (!Array.isArray(records) || records.length === 0) return 0;
+    let hydrated = 0;
+    for (const rec of records) {
+        if (!rec || !rec.data) continue;
+        const g = rec.grade || rec.data.grade || rec.data.gradeCode || '';
+        if (!g) continue;
+        const cleanG = String(g).trim();
+        if (!rawData.loadedGrades || !rawData.loadedGrades.has(toHalfWidth(cleanG))) {
+            parseAndMergeGradeData(rec.data, cleanG);
+            hydrated++;
+        }
+    }
+    return hydrated;
+}
+
+/**
  * 指定学年の問題をサーバーから即時強制同期（キャッシュバスター直結・リロード不要）
  */
 export async function forceSyncGradeQuestions(gradeCode) {
@@ -245,6 +266,7 @@ export async function forceSyncAllGrades(onProgress) {
 if (typeof window !== 'undefined') {
     window.clearQuestionCache = clearQuestionCache;
     window.getQuestionCacheStatus = getQuestionCacheStatus;
+    window.hydrateAllCachedGrades = hydrateAllCachedGrades;
     window.forceSyncGradeQuestions = forceSyncGradeQuestions;
     window.forceSyncAllGrades = forceSyncAllGrades;
 }
@@ -647,7 +669,8 @@ export async function downloadData() {
                 const item = gameState.charaInventory[id];
                 if (item) {
                     if (typeof item.level !== 'number' || item.level < 1) item.level = 1;
-                    if (typeof item.count !== 'number' || item.count < 1) item.count = 1;
+                    if (typeof item.count !== 'number' || !Number.isFinite(item.count) || item.count < 0) item.count = 0;
+                    else item.count = Math.floor(item.count);
                     item.exp = (typeof item.exp === 'number' && item.exp > 0) ? Math.ceil(item.exp) : 0;
                     if (item.heldItem === undefined) item.heldItem = null;
                 }
@@ -1394,14 +1417,16 @@ export async function fetchData() {
             window.StudyelEngine.restoreCharacters();
         }
 
-        // 復習リスト（revengeList）のクリーンアップ（存在しない過去問IDによる停止を防止）
-        cleanupMissingRevengeIds();
+        // 復習リスト（revengeList）の誤消去防止:
+        // ?action=master 取得直後はオンデマンド問題が未ロードのため、ここではフィルタしない。
+        // 全12学年ロード完了後のみ cleanupMissingRevengeIds() を安全実行する。
 
         // 旧形式統合データで全学年問題が入っている場合はその学年を登録
         if (rawData.questions && rawData.questions.length > 0) {
             rawData.questions.forEach(q => {
                 if (q.grade) rawData.loadedGrades.add(q.grade.toString().trim());
             });
+            cleanupMissingRevengeIds();
         }
 
         document.getElementById('loading-screen')?.classList.add('hidden');
@@ -1453,12 +1478,26 @@ function normalizeCharacterDictionary() {
 }
 
 /**
- * 存在しない問題IDを復習リストから除外
+ * 全12学年がメモリ展開済みか判定
  */
-function cleanupMissingRevengeIds() {
-    if (!gameState || !Array.isArray(gameState.revengeList)) return;
-    const validIds = new Set((rawData.questions || []).map(q => q.id));
-    gameState.revengeList = gameState.revengeList.filter(id => validIds.has(id));
+export function areAllGradesLoaded() {
+    if (!rawData.loadedGrades) return false;
+    return ALL_GRADES.every(g =>
+        rawData.loadedGrades.has(g) ||
+        rawData.loadedGrades.has(toHalfWidth(g)) ||
+        rawData.loadedGrades.has(toFullWidth(g))
+    );
+}
+
+/**
+ * 存在しない問題IDを復習リストから除外（全12学年がロード済みかつ問題が存在する場合のみ安全実行）
+ */
+export function cleanupMissingRevengeIds() {
+    if (!gameState || !Array.isArray(gameState.revengeList) || gameState.revengeList.length === 0) return;
+    if (!Array.isArray(rawData.questions) || rawData.questions.length === 0) return;
+    if (!areAllGradesLoaded()) return;
+    const validIds = new Set(rawData.questions.map(q => String(q.id)));
+    gameState.revengeList = gameState.revengeList.filter(id => validIds.has(String(id)));
 }
 
 function generateStringHash(str) {

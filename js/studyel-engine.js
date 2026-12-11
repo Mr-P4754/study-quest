@@ -3,10 +3,10 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, playData, rogueData } from './state.js?v=12.2.0';
-import { playSE } from './utils.js?v=12.2.0';
-import { showCutIn } from './battle-core.js?v=12.2.0';
-import { GuideModule } from './ui-manager.js?v=12.2.0';
+import { gameState, rawData, saveGame, playData, rogueData } from './state.js?v=12.2.1';
+import { playSE } from './utils.js?v=12.2.1';
+import { showCutIn } from './battle-core.js?v=12.2.1';
+import { GuideModule } from './ui-manager.js?v=12.2.1';
 
 // ------------------------------------------------------------
 // 定数・設定定義
@@ -199,14 +199,40 @@ export function getDominantCategory() {
 }
 
 /**
+ * スタディエルID（例: studyel_sci_hum_gen1, studyel_science_gen2）から
+ * ADULT_FORMS の正規形態キー（sci_hum / sci_gen / hum_gen / science / humanities / general / all）を正確に抽出する
+ * @param {string|null|undefined} formId
+ * @param {string} [fallback='general']
+ * @returns {string}
+ */
+export function extractStudyelFormKey(formId, fallback = 'general') {
+    if (!formId || typeof formId !== 'string') return fallback;
+    const str = formId.trim();
+    if (ADULT_FORMS[str]) return str;
+    const genMatch = str.match(/^studyel_(.+?)_gen\d+$/);
+    if (genMatch && ADULT_FORMS[genMatch[1]]) {
+        return genMatch[1];
+    }
+    const stripped = str.replace(/^studyel_/, '').replace(/_gen\d+$/, '');
+    if (ADULT_FORMS[stripped]) return stripped;
+    // 最長一致フォールバック（複合形態 sci_hum / sci_gen / hum_gen を単一より先に判定）
+    const sortedKeys = Object.keys(ADULT_FORMS).sort((a, b) => b.length - a.length);
+    for (const k of sortedKeys) {
+        if (stripped === k || str.includes(`_${k}_`) || str.endsWith(`_${k}`)) {
+            return k;
+        }
+    }
+    return fallback;
+}
+
+/**
  * 成体の属性情報または優勢属性を取得
  */
 export function getActiveCategory() {
     const st = gameState.studyel;
     if (!st) return 'science';
     if (st.stage >= 4 && st.finalStats && st.finalStats.formId) {
-        const type = st.finalStats.formId.split('_')[1];
-        return type || 'all';
+        return extractStudyelFormKey(st.finalStats.formId, 'all');
     }
     return getDominantCategory();
 }
@@ -440,16 +466,17 @@ export function restoreCharacters() {
 
     targetFormIds.forEach(id => {
         if (!id || typeof id !== 'string') return;
-        // 例: studyel_science_gen1
-        const parts = id.split('_');
-        const formKey = (parts && parts.length >= 2) ? parts[1] : 'general';
+        // 例: studyel_science_gen1, studyel_sci_hum_gen1
+        const formKey = extractStudyelFormKey(id, 'general');
         const formInfo = ADULT_FORMS[formKey] || ADULT_FORMS.general || {
             id: 'general', name: '機技のスタディエル', type: 'TIME', skills: ['TIME'], cost: 6, color: '#3498db', desc: ''
         };
         const genMatch = id.match(/gen(\d+)/);
         const genNum = genMatch ? genMatch[1] : '1';
+        const isCompositeForm = ['sci_hum', 'sci_gen', 'hum_gen'].includes(formKey);
+        const defaultSkills = (formInfo && Array.isArray(formInfo.skills) && formInfo.skills.length > 0) ? [...formInfo.skills] : ['TIME'];
 
-        // 1. rawData.characters に無ければ登録
+        // 1. rawData.characters に無ければ登録（過去の複合形態誤復元データも自動修復）
         let cMaster = rawData.characters.find(c => String(c.id) === String(id));
         if (!cMaster) {
             cMaster = {
@@ -469,17 +496,19 @@ export function restoreCharacters() {
             };
             rawData.characters.push(cMaster);
         } else {
-            // 既存にあっても常に画像やスタディエルフラグを保証
+            // 既存にあっても常に画像・属性・スタディエルフラグを保証（複合形態の旧バグ誤復元を修復）
             cMaster.isStudyel = true;
             cMaster.noGacha = true;
-            if (!cMaster.imageUrl || !cMaster.imageUrl.startsWith('data:image')) {
+            if (isCompositeForm && cMaster.type !== formInfo.type) {
+                cMaster.type = formInfo.type;
+                cMaster.desc = formInfo.desc || cMaster.desc;
+                cMaster.imageUrl = getStudyelSvgDataUri(4, formKey);
+            } else if (!cMaster.imageUrl || !cMaster.imageUrl.startsWith('data:image')) {
                 cMaster.imageUrl = getStudyelSvgDataUri(4, formKey);
             }
         }
 
-        const defaultSkills = (formInfo && Array.isArray(formInfo.skills) && formInfo.skills.length > 0) ? [...formInfo.skills] : ['TIME'];
-
-        // 2. gameState.charaInventory に無ければ登録
+        // 2. gameState.charaInventory に無ければ登録（複合形態の旧バグ誤復元 ['TIME'] も修復）
         if (!gameState.charaInventory[id]) {
             gameState.charaInventory[id] = {
                 level: (st.finalStats && st.finalStats.formId === id) ? (st.finalStats.level || 1) : 1,
@@ -493,7 +522,9 @@ export function restoreCharacters() {
             };
         } else {
             gameState.charaInventory[id].isStudyel = true;
-            if (!Array.isArray(gameState.charaInventory[id].skills) || gameState.charaInventory[id].skills.length === 0) {
+            const curSkills = gameState.charaInventory[id].skills;
+            const isBrokenCompositeSkills = isCompositeForm && Array.isArray(curSkills) && curSkills.length === 1 && curSkills[0] === 'TIME';
+            if (!Array.isArray(curSkills) || curSkills.length === 0 || isBrokenCompositeSkills) {
                 gameState.charaInventory[id].skills = defaultSkills;
             }
         }
@@ -543,7 +574,7 @@ export function getXpMultiplier(subject) {
     // Stage 4〜Ex: 確定系統
     const formId = st.finalStats?.formId;
     if (!formId) return 1.0;
-    const formKey = formId.split('_')[1];
+    const formKey = extractStudyelFormKey(formId, 'general');
 
     let matches = false;
     if (formKey === 'all') matches = true;
@@ -882,7 +913,7 @@ export function updateMiniView() {
 
     const avatar = container.querySelector('.studyel-mini-avatar');
     if (avatar) {
-        const formKey = (stage >= 4 && st.finalStats?.formId) ? st.finalStats.formId.split('_')[1] : 'general';
+        const formKey = (stage >= 4 && st.finalStats?.formId) ? extractStudyelFormKey(st.finalStats.formId, 'general') : 'general';
         avatar.innerHTML = generateStudyelSvg(stage, formKey, true);
     }
 
@@ -934,11 +965,11 @@ export function renderStudyelRoom() {
     const st = gameState.studyel || getDefaultStudyelState();
     const stage = st.stage || 1;
     const total = st.totalCorrect || 0;
-    const formKey = (stage >= 4 && st.finalStats?.formId) ? st.finalStats.formId.split('_')[1] : getDominantCategory();
+    const formKey = (stage >= 4 && st.finalStats?.formId) ? extractStudyelFormKey(st.finalStats.formId, 'general') : getDominantCategory();
 
     // 1. ヘッダー
     const genBadge = document.getElementById('st-gen-badge');
-    if (genBadge) genBadge.innerText = `第${stage}世代`;
+    if (genBadge) genBadge.innerText = `第${st.generation || 1}世代 (S${stage})`;
     const stageTitle = document.getElementById('st-stage-title');
     if (stageTitle) stageTitle.innerText = getStageName(stage);
 
@@ -1151,14 +1182,20 @@ function getBuffDescription(stage, formKey) {
     if (stage === 3) {
         return '✨ 得意教科の獲得EXP +4%<br>⏳ タイマー +1.0秒 延長';
     }
-    const baseVal = st?.finalStats?.baseValue ? Number(st.finalStats.baseValue).toFixed(2) : '1.50';
-    const bonusT = st?.finalStats?.bonusTime ? Number(st.finalStats.bonusTime).toFixed(1) : '1.5';
-    const bonusD = st?.finalStats?.bonusDamage ? Math.round(Number(st.finalStats.bonusDamage) * 100) : '10';
+    const baseVal = (st?.finalStats?.baseValue !== undefined && st?.finalStats?.baseValue !== null)
+        ? Number(st.finalStats.baseValue).toFixed(2)
+        : '1.50';
+    const stageBaseT = stage >= 5 ? 2.0 : 1.5;
+    const extraT = Number(st?.finalStats?.bonusTime ?? 0);
+    const extraTStr = (Number.isFinite(extraT) && extraT > 0) ? `（装備時 +${extraT.toFixed(1)}秒）` : '';
+    const stageBaseD = stage >= 5 ? 10 : 5;
+    const extraD = Math.round(Number(st?.finalStats?.bonusDamage ?? 0) * 100);
+    const extraDStr = (Number.isFinite(extraD) && extraD > 0) ? `（装備時 +${extraD}%）` : '';
 
     if (stage === 4) {
-        return `✨ 得意教科の獲得EXP +6%<br>⏳ タイマー +${bonusT}秒 延長<br>⚔️ 5COMBOごとに攻撃力 +${bonusD}% アップ<br>💪 属性の効果: ×${baseVal}（最大×3.00）`;
+        return `✨ 得意教科の獲得EXP +6%<br>⏳ タイマー +${stageBaseT.toFixed(1)}秒${extraTStr} 延長<br>⚔️ 5COMBOごとに攻撃力 +${stageBaseD}%${extraDStr} アップ<br>💪 属性の効果: ×${baseVal}（最大×3.00）`;
     }
-    return `✨ 得意教科の獲得EXP +10%<br>⏳ タイマー +${bonusT}秒 延長<br>⚔️ 5COMBOごとに攻撃力 +${bonusD}% アップ<br>💪 属性の効果: ×${baseVal}（最大×3.00）<br>🛡️ 残りライフ1＆時間切れ直前で<br>時間が1度だけ全回復`;
+    return `✨ 得意教科の獲得EXP +10%<br>⏳ タイマー +${stageBaseT.toFixed(1)}秒${extraTStr} 延長<br>⚔️ 5COMBOごとに攻撃力 +${stageBaseD}%${extraDStr} アップ<br>💪 属性の効果: ×${baseVal}（最大×3.00）<br>🛡️ 残りライフ1＆時間切れ直前で<br>時間が1度だけ全回復`;
 }
 
 // ------------------------------------------------------------
@@ -1167,152 +1204,5 @@ function getBuffDescription(stage, formKey) {
 export function init() {
     restoreCharacters();
     updateMiniView();
-}
-
-// ------------------------------------------------------------
-// 本番前デバッグ・検証用ヘルパー (Console用)
-// ------------------------------------------------------------
-if (typeof window !== 'undefined') {
-    window.debugStudyel = {
-        // 1. 300問（孵化イベント）直前
-        setHatchReady: () => {
-            gameState.studyel.stage = 1;
-            gameState.studyel.totalCorrect = 299;
-            gameState.studyel.nextMilestone = 300;
-            saveGame();
-            updateMiniView();
-            console.log("%c【スタディエル】孵化直前（299問 / Stage 1）に設定しました。クエストで1問正解してください。", "color: #f1c40f; font-weight: bold;");
-        },
-        // 2. 2,000問（成体覚醒）直前
-        setAwakenReady: (formType = 'science') => {
-            gameState.studyel.stage = 3;
-            gameState.studyel.totalCorrect = 1999;
-            gameState.studyel.nextMilestone = 2000;
-            if (formType === 'science') {
-                gameState.studyel.categories = { science: 1100, humanities: 600, general: 299 };
-            } else if (formType === 'humanities') {
-                gameState.studyel.categories = { science: 400, humanities: 1100, general: 499 };
-            } else if (formType === 'all') {
-                gameState.studyel.categories = { science: 660, humanities: 670, general: 669 };
-            } else {
-                gameState.studyel.categories = { science: 300, humanities: 300, general: 1100 };
-            }
-            gameState.studyel.trainingStats = { totalAttempts: 2100, totalCorrect: 1999, totalTimeSpent: 4200, totalGradeWeight: 3100, maxCombo: 65 };
-            saveGame();
-            updateMiniView();
-            console.log(`%c【スタディエル】成体覚醒直前（1,999問 / Stage 3 / ${formType}優勢）に設定しました。クエストで1問正解してください。`, "color: #e67e22; font-weight: bold;");
-        },
-        // 3. Ex超越期
-        setExStage: () => {
-            gameState.studyel.stage = 5;
-            gameState.studyel.totalCorrect = 3000;
-            gameState.studyel.nextMilestone = 3100;
-            if (!gameState.studyel.finalStats?.formId) {
-                gameState.studyel.finalStats = {
-                    formId: 'studyel_science_gen1',
-                    name: '剛理のスタディエル',
-                    baseValue: 1.50,
-                    bonusTime: 1.0,
-                    bonusDamage: 0.10,
-                    level: 5
-                };
-            }
-            saveGame();
-            restoreCharacters();
-            updateMiniView();
-            console.log("%c【スタディエル】Ex超越期（Stage 5）に設定しました。クエスト出撃中にピンチ加護（ライフ1＆残り2秒以下でタイマー全回復）が発動します。", "color: #a855f7; font-weight: bold;");
-        },
-        // 状態ログ出力
-        status: () => {
-            const info = {
-                stage: gameState.studyel?.stage,
-                totalCorrect: gameState.studyel?.totalCorrect,
-                generation: gameState.studyel?.generation,
-                categories: JSON.stringify(gameState.studyel?.categories),
-                finalStats: JSON.stringify(gameState.studyel?.finalStats)
-            };
-            console.table(info);
-            return info;
-        },
-        // クイズ自動正解クリック
-        answerCorrect: () => {
-            if (!playData.currentQ) return console.warn("出題中の問題がありません");
-            const btns = document.querySelectorAll('#ui-choices .choice-btn');
-            for (const b of btns) {
-                if (String(b.innerText).trim() === String(playData.currentQ.a).trim()) {
-                    b.click();
-                    return true;
-                }
-            }
-            return false;
-        },
-        // ピンチ発動エミュレート
-        triggerPinchState: () => {
-            gameState.lives = 1;
-            gameState.timeLeft = 2.0;
-            console.log("【QA】ピンチ状態（ライフ1 & 残り2秒）に設定しました");
-        }
-    };
-
-    // ?qa=true 時に画面上にQA検証用フローティングバーを展開
-    function setupQaFloatingBar() {
-        if (!window.location.search.includes('qa=true')) return;
-        if (document.getElementById('studyel-qa-bar')) return;
-
-        const bar = document.createElement('div');
-        bar.id = 'studyel-qa-bar';
-        bar.style.cssText = 'position:fixed;top:6px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);border:2px solid #38bdf8;border-radius:12px;padding:6px 12px;display:flex;gap:6px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,0.6);font-size:12px;align-items:center;color:#fff;';
-
-        bar.innerHTML = `
-            <span style="font-weight:bold;color:#38bdf8;">🧪 QA Panel:</span>
-            <button id="qa-btn-test1" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">[Test1: 初期確認]</button>
-            <button id="qa-btn-test2" style="background:#eab308;color:#000;font-weight:bold;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">[Test2: 孵化セット(299問)]</button>
-            <button id="qa-btn-test3" style="background:#f97316;color:#fff;font-weight:bold;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">[Test3: 覚醒セット(1999問)]</button>
-            <button id="qa-btn-test4" style="background:#a855f7;color:#fff;font-weight:bold;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">[Test4: Ex超越セット]</button>
-            <button id="qa-btn-pinch" style="background:#ef4444;color:#fff;font-weight:bold;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">[⚡ ピンチ発動(1機/2秒)]</button>
-            <button id="qa-btn-correct" style="background:#10b981;color:#fff;font-weight:bold;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;">[🎯 正解クリック]</button>
-            <div id="qa-log-badge" style="background:#1e293b;padding:2px 8px;border-radius:6px;color:#cbd5e1;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Ready</div>
-        `;
-        document.body.appendChild(bar);
-
-        const log = (msg, color = '#cbd5e1') => {
-            const el = document.getElementById('qa-log-badge');
-            if (el) { el.innerText = msg; el.style.color = color; }
-            console.log(`[QA Runner] ${msg}`);
-        };
-
-        document.getElementById('qa-btn-test1')?.addEventListener('click', () => {
-            const st = gameState.studyel;
-            const ok = st && st.stage === 1 && st.totalCorrect === 0;
-            log(ok ? "Test 1 PASS: Stage 1 / 0問" : "Test 1 FAIL", ok ? '#4ade80' : '#f87171');
-            window.debugStudyel.status();
-        });
-        document.getElementById('qa-btn-test2')?.addEventListener('click', () => {
-            window.debugStudyel.setHatchReady();
-            log("Test 2 セット完了 (299問) ➔ クエストで1問正解", '#fde047');
-        });
-        document.getElementById('qa-btn-test3')?.addEventListener('click', () => {
-            window.debugStudyel.setAwakenReady('science');
-            log("Test 3 セット完了 (1999問) ➔ クエストで1問正解", '#fb923c');
-        });
-        document.getElementById('qa-btn-test4')?.addEventListener('click', () => {
-            window.debugStudyel.setExStage();
-            log("Test 4 セット完了 (Stage 5 超越)", '#c084fc');
-        });
-        document.getElementById('qa-btn-pinch')?.addEventListener('click', () => {
-            window.debugStudyel.triggerPinchState();
-            log("ピンチ状態セット(ライフ1 & 2秒)", '#f87171');
-        });
-        document.getElementById('qa-btn-correct')?.addEventListener('click', () => {
-            const res = window.debugStudyel.answerCorrect();
-            log(res ? "正解ボタンをクリックしました" : "問題が見つかりません", res ? '#4ade80' : '#f87171');
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', setupQaFloatingBar);
-    } else {
-        setupQaFloatingBar();
-    }
 }
 

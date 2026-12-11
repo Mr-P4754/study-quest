@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     playSE,
@@ -18,8 +18,9 @@ import {
     stopBGM,
     getDisplayName,
     getGradeMultiplier,
+    resolveCharaSkills,
     toggleMute
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     closeAllCategoryModals,
@@ -27,7 +28,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -54,23 +55,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=12.2.0';
+} from './quiz-adapter.js?v=12.2.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.2.0';
+} from './qr-share-core.js?v=12.2.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.2.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=12.2.1';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.2.0';
+} from './adventure-tutorial.js?v=12.2.1';
 
 // ==========================================
 // 定数・ロール・キャノン・ステージ定義
@@ -1024,12 +1025,6 @@ function bindStaticDomEvents() {
         openAdventureTutorial('defense', {
             allowSpotlight: true,
             onSpotlight: () => startAdventureSpotlightTour('defense', { finalLabel: '▶ バトルにもどる', onFinish: resumeSilent }),
-            onTextGuide: () => {
-                if (wasPlaying && battle) {
-                    battle.isPaused = false;
-                    togglePause(true);
-                }
-            },
             onClose: resumeSilent
         });
     });
@@ -1687,7 +1682,7 @@ async function startBattle() {
     if (isFriend && _friendChallenge) {
         friendEnemySpecs = _friendChallenge.units.map((u, idx) => {
             const master = getCharaMaster(u.charId) || { id: u.charId, name: `フレンド戦士${idx + 1}`, rarity: u.rarity, type: 'ATK', value: 1.1 };
-            const skills = getCharaSkillsList(u.charId, master);
+            const skills = resolveCharaSkills(master, null);
             const role = resolveDefensePrimaryRole(u.charId, master, skills);
             const mult = ADVENTURE_RARITY_MULT[u.rarity] || 1.0;
             const rawP = (Number(master.value || 1.05) + u.level * LV_BONUS_RATE) * mult;
@@ -3497,10 +3492,12 @@ function finishBattle(outcome) {
         stars = 3;
         defState.totalWins = (defState.totalWins || 0) + 1;
     } else if (snap.isEndless) {
-        const prevBest = Number(defState.endlessBestWave) || 0;
-        defState.endlessBestWave = Math.max(prevBest, snap.wave);
-        if (snap.wave >= 3) {
-            defState.totalWins = (defState.totalWins || 0) + 1;
+        if (snap.correctCount > 0) {
+            const prevBest = Number(defState.endlessBestWave) || 0;
+            defState.endlessBestWave = Math.max(prevBest, snap.wave);
+            if (snap.wave >= 3) {
+                defState.totalWins = (defState.totalWins || 0) + 1;
+            }
         }
     }
 
@@ -3517,11 +3514,13 @@ function finishBattle(outcome) {
     let isPartial = false;
 
     if (snap.isEndless) {
-        const waveBase = 750 + snap.wave * 420 + Math.min(600, snap.enemiesDefeated * 12);
-        earnedXp = Math.min(8000, Math.round(waveBase * gradeMult * expEquipMult * studyelMult));
-        const totalDrop = Math.min(5, Math.max(0, Math.floor(snap.wave / 2)));
-        redPages = Math.ceil(totalDrop / 2);
-        bluePages = Math.floor(totalDrop / 2);
+        if (snap.correctCount > 0) {
+            const waveBase = 750 + snap.wave * 420 + Math.min(600, snap.enemiesDefeated * 12);
+            earnedXp = Math.min(8000, Math.round(waveBase * gradeMult * expEquipMult * studyelMult));
+            const totalDrop = Math.min(5, Math.max(0, Math.floor(snap.wave / 2)));
+            redPages = Math.ceil(totalDrop / 2);
+            bluePages = Math.floor(totalDrop / 2);
+        }
     } else if (snap.isFriend) {
         const fullXp = Math.round((1600 + (snap.friendEnemySpecs?.length || 1) * 180) * gradeMult * expEquipMult * studyelMult);
         if (isWin) {

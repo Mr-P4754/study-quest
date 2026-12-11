@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.2.0">
-    <link rel="stylesheet" href="css/layout.css?v=12.2.0">
-    <link rel="stylesheet" href="css/components.css?v=12.2.0">
-    <link rel="stylesheet" href="css/quests.css?v=12.2.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=12.2.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.2.0">
-    <link rel="stylesheet" href="css/studyel.css?v=12.2.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.2.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.2.0">
-    <link rel="stylesheet" href="css/paint.css?v=12.2.0">
-    <link rel="stylesheet" href="css/defense.css?v=12.2.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.2.0">
-    <link rel="stylesheet" href="css/pocket.css?v=12.2.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.2.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.2.0">
+    <link rel="stylesheet" href="css/base.css?v=12.2.1">
+    <link rel="stylesheet" href="css/layout.css?v=12.2.1">
+    <link rel="stylesheet" href="css/components.css?v=12.2.1">
+    <link rel="stylesheet" href="css/quests.css?v=12.2.1">
+    <link rel="stylesheet" href="css/quiz-image.css?v=12.2.1">
+    <link rel="stylesheet" href="css/special-quest.css?v=12.2.1">
+    <link rel="stylesheet" href="css/studyel.css?v=12.2.1">
+    <link rel="stylesheet" href="css/adventure-common.css?v=12.2.1">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.2.1">
+    <link rel="stylesheet" href="css/paint.css?v=12.2.1">
+    <link rel="stylesheet" href="css/defense.css?v=12.2.1">
+    <link rel="stylesheet" href="css/tycoon.css?v=12.2.1">
+    <link rel="stylesheet" href="css/pocket.css?v=12.2.1">
+    <link rel="stylesheet" href="css/craft-survival.css?v=12.2.1">
+    <link rel="stylesheet" href="css/onboarding.css?v=12.2.1">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.2.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 12.2.1</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1432,7 +1432,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.2.0（最新：画像付き問題出題機能・敵エリアオーバーレイ表示＆モード別出題制御）</h4>
+            <h4>Ver 12.2.1（最新：品質監査バグ修正・セキュリティ強化＆各モード安定性向上）</h4>
+            <ul>
+                <li>🛡️ <b>セーブデータ＆ミッション整合性の強化</b>: 復習（リベンジ）リストの誤消去防止（キャッシュ済み学年の自動復元）、在庫数0キャラの復元時の誤加算防止、ミッション報酬の達成条件検証とクラウド同期強化、転生キャラのステータス倍率の統一反映を行いました。</li>
+                <li>⚖️ <b>バトル・アドベンチャー全モードの安定化</b>: チームバトルの防御相性計算・問題切替時のスリップダメージ防止・勝利時XP二重加算を修正し、探索クエストのゴールはみ出し＆高Hz端末での速度補正、アドベンチャー5種のガイド復帰フリーズ解消、QRカメラ終了制御、各モードの放置・連打による不具合対策を実施しました。</li>
+                <li>🧚 <b>スタディエル＆UIの細部改善</b>: 複合進化スタディエル（理文・理総・文総）の属性・XP倍率・SVG表示を修復し、一括強化でのオンボーディング達成連動やライトテーマ時のポーズ画面視認性・効果音の補完を行いました。</li>
+            </ul>
+            <h4>Ver 12.2.0（画像付き問題出題機能・敵エリアオーバーレイ表示＆モード別出題制御）</h4>
             <ul>
                 <li>🖼️ <b>画像付き問題の出題対応（敵エリアオーバーレイ）</b>: 都道府県・図形・グラフ・地図記号など画像を見て答える問題に対応しました。通常・ランダム・サバイバル・リベンジ・探索バトルの出題時のみ敵表示スペースへ白地カードでくっきり静止表示され、正解／誤答後も次の問題へ移るまで確認できます（次2問先読み・最大2.5秒の読み込み待機セーフガード付き）。</li>
                 <li>🎮 <b>アクション性重視モードの自動除外フィルタ</b>: チームバトルおよびアドベンチャー全5モード（ペイント・キャッスル・ルーム・カード・クラフト）では操作性とリアルタイム戦況視認を最優先とし、画像付き問題を出題および単元セレクトから自動除外する仕組みを搭載しました。</li>
@@ -1823,7 +1829,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.2.0"></script>
+<script type="module" src="js/main.js?v=12.2.1"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

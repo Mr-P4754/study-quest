@@ -9,14 +9,14 @@ import {
     saveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     showAlert,
@@ -25,19 +25,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=12.2.0';
+} from './studyel-engine.js?v=12.2.1';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=12.2.0';
+} from './avatar-engine.js?v=12.2.1';
 
 import {
     loadQuestionPool,
@@ -54,21 +54,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=12.2.0';
+} from './quiz-adapter.js?v=12.2.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.2.0';
+} from './qr-share-core.js?v=12.2.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.2.0';
+} from './adventure-tutorial.js?v=12.2.1';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）
@@ -178,6 +178,7 @@ const TYCOON_THEMES = [
 const FEVER_COMBO_MULTS = [1.5, 2.0, 3.0, 4.0, 5.0];
 const FEVER_FAST_MULT = 1.3;
 const DAILY_PAGE_LIMIT = 5;
+const DAILY_RAID_PAGE_LIMIT = 5;
 const PAGE_ESCALATION_MULTS = [1.0, 1.35, 1.75, 2.25, 3.0];
 const RAID_TRIGGER_COUNT = 15;
 const STORED_BC_CAP_MULTIPLIER = 500;
@@ -210,6 +211,7 @@ let _plotFilterAttr = 'ALL';
 let _upgradeTab = 'plots';
 let _friendTab = 'visit';
 let _loadedFriendBase = null;
+let _quizRunSeq = 0;
 
 const _quizState = {
     active: false,
@@ -287,10 +289,16 @@ function ensureTycoonState() {
         p.lv = Math.min(5, Math.max(1, parseInt(p.lv, 10) || 1));
         if (!PEDESTAL_TYPES[p.t]) p.t = i === 0 ? 'OSHI' : 'FREE';
     }
-    // 日次ページ交換カウントの日付リセット
+    // 日次カウント（ページ交換・最高生産力ピーク・怪盗撃退ページ）の日付リセット
     const today = getTodayStr();
     if (!ty.dailyPageExchanged || ty.dailyPageExchanged.date !== today) {
         ty.dailyPageExchanged = { date: today, count: 0 };
+    }
+    if (!ty.dailyPeakPerQuiz || ty.dailyPeakPerQuiz.date !== today) {
+        ty.dailyPeakPerQuiz = { date: today, value: 0 };
+    }
+    if (!ty.dailyRaidPages || ty.dailyRaidPages.date !== today) {
+        ty.dailyRaidPages = { date: today, count: 0 };
     }
     if (!Array.isArray(ty.stamps)) ty.stamps = [];
     if (ty.stamps.length > 30) ty.stamps = ty.stamps.slice(-30);
@@ -533,6 +541,12 @@ export function calcTycoonBasePerQuiz() {
     // 未配置（0体）でも最低保証 10 BC/問
     const computed = Math.floor(rawSlotSum * globalMult);
     const perQuiz = Math.max(10, computed);
+    const today = getTodayStr();
+    if (!ty.dailyPeakPerQuiz || ty.dailyPeakPerQuiz.date !== today) {
+        ty.dailyPeakPerQuiz = { date: today, value: perQuiz };
+    } else if (perQuiz > (Number(ty.dailyPeakPerQuiz.value) || 0)) {
+        ty.dailyPeakPerQuiz.value = perQuiz;
+    }
 
     const activeSynergies = [];
     if (rebirths > 0) activeSynergies.push(`🪽転生×${rebirthMult.toFixed(1)}`);
@@ -938,6 +952,7 @@ export function openTycoonBase() {
 }
 
 export function closeTycoonBase() {
+    _quizRunSeq++;
     stopQuizTimers();
     stopBGM();
     ['ty-plot-modal', 'ty-upgrade-modal', 'ty-shop-modal', 'ty-quiz-modal', 'ty-friend-modal'].forEach(id => {
@@ -1806,7 +1821,8 @@ function renderShopModal() {
     const calc = calcTycoonBasePerQuiz();
     const used = ty.dailyPageExchanged.count;
     const remain = Math.max(0, DAILY_PAGE_LIMIT - used);
-    const { singleCost, setCost } = getPageExchangePrices(calc.perQuiz, used);
+    const effectivePerQuiz = Math.max(calc.perQuiz, Number(ty.dailyPeakPerQuiz?.value) || 0);
+    const { singleCost, setCost } = getPageExchangePrices(effectivePerQuiz, used);
 
     const redOwned = Number(gameState.inventory?.redPages) || 0;
     const blueOwned = Number(gameState.inventory?.bluePages) || 0;
@@ -1919,6 +1935,7 @@ function stopQuizTimers() {
 }
 
 function closeQuizModal() {
+    _quizRunSeq++;
     stopQuizTimers();
     _quizState.active = false;
     document.getElementById('ty-quiz-modal')?.classList.add('hidden');
@@ -1926,8 +1943,9 @@ function closeQuizModal() {
 }
 
 async function openQuizSetupModal(mode = 'fever') {
+    const mySeq = ++_quizRunSeq;
     stopQuizTimers();
-    ensureTycoonState();
+    const ty = ensureTycoonState();
     _quizState.mode = mode;
     _quizState.active = false;
 
@@ -1965,13 +1983,14 @@ async function openQuizSetupModal(mode = 'fever') {
         `;
     } else if (mode === 'raid') {
         const rewardBc = Math.floor(calc.perQuiz * 15);
+        const raidPageRemain = Math.max(0, DAILY_RAID_PAGE_LIMIT - (Number(ty.dailyRaidPages?.count) || 0));
         if (titleEl) titleEl.textContent = '🕵️ 怪盗ボーナス防衛（3問）';
         bodyEl.innerHTML = `
             <div class="ty-quiz-intro ty-intro-raid">
                 <div class="ty-intro-badge">🛡️ 完全ノーリスク・チャンスイベント！</div>
                 <div class="ty-intro-desc">
                     3問中 <b>2問以上正解</b> で撃退成功！<br>
-                    🎁 勝利ボーナス：<b>+${formatJaNumber(rewardBc)} BC</b> ＋ 📕📘ページ×2 ＋ 記念スタンプ<br>
+                    🎁 勝利ボーナス：<b>+${formatJaNumber(rewardBc)} BC</b> ＋ 📕📘ページ×2（本日残り${raidPageRemain}/${DAILY_RAID_PAGE_LIMIT}回） ＋ 記念スタンプ<br>
                     <span class="ty-safe-note">※失敗・スキップしても BC・キャラ・XP は一切減りません！</span>
                 </div>
             </div>
@@ -2019,6 +2038,7 @@ async function openQuizSetupModal(mode = 'fever') {
     const subjSel = document.getElementById('ty-quiz-subject');
     const initGrade = populateGradeSelect(gradeSel, '');
     await populateSubjectSelect(initGrade, subjSel, true);
+    if (mySeq !== _quizRunSeq) return;
 
     gradeSel?.addEventListener('change', async () => {
         const g = gradeSel.value || '';
@@ -2057,6 +2077,7 @@ function skipPendingRaid() {
 }
 
 async function startTycoonQuizRun(mode, grade, subject) {
+    const mySeq = ++_quizRunSeq;
     stopQuizTimers();
     const bodyEl = document.getElementById('ty-quiz-body');
     if (bodyEl) {
@@ -2064,6 +2085,10 @@ async function startTycoonQuizRun(mode, grade, subject) {
     }
 
     const pool = await loadQuestionPool({ grade, subject, unit: 'ALL', includeCalc: true });
+    const modalEl = document.getElementById('ty-quiz-modal');
+    if (mySeq !== _quizRunSeq || !modalEl || modalEl.classList.contains('hidden')) {
+        return;
+    }
 
     _quizState.active = true;
     _quizState.mode = mode;
@@ -2267,8 +2292,8 @@ function finishTycoonQuizRun() {
         const isPerfect = _quizState.correctCount === _quizState.totalQ;
         const isWin = _quizState.correctCount >= 3;
 
-        // フィーバー完了時に怪盗ボーナスチャンスを発生（任意・完全ノーリスク）
-        if (_quizState.correctCount >= 1) {
+        // フィーバー完了時に怪盗ボーナスチャンスを発生（3問以上正解・任意・完全ノーリスク）
+        if (_quizState.correctCount >= 3) {
             ty.pendingRaid = true;
             ty.raidCounter = 0;
         }
@@ -2310,11 +2335,16 @@ function finishTycoonQuizRun() {
 
         if (isWin) {
             const bonusBc = Math.floor(calc.perQuiz * 15);
+            const raidUsed = Number(ty.dailyRaidPages?.count) || 0;
+            const canGrantRaidPages = raidUsed < DAILY_RAID_PAGE_LIMIT;
             let redAdd = 0;
             let blueAdd = 0;
-            for (let k = 0; k < 2; k++) {
-                if (Math.random() < 0.5) redAdd++;
-                else blueAdd++;
+            if (canGrantRaidPages) {
+                for (let k = 0; k < 2; k++) {
+                    if (Math.random() < 0.5) redAdd++;
+                    else blueAdd++;
+                }
+                ty.dailyRaidPages.count = raidUsed + 1;
             }
             ty.bc = (Number(ty.bc) || 0) + bonusBc;
             ty.totalEarnedBc = (Number(ty.totalEarnedBc) || 0) + bonusBc;
@@ -2326,6 +2356,10 @@ function finishTycoonQuizRun() {
             playSE('win');
             renderTycoonScreen();
 
+            const pageLabel = canGrantRaidPages
+                ? `${redAdd > 0 ? `📕×${redAdd} ` : ''}${blueAdd > 0 ? `📘×${blueAdd}` : ''}`
+                : `本日の上限（${DAILY_RAID_PAGE_LIMIT}回）達成済み`;
+
             bodyEl.innerHTML = `
                 <div class="ty-result-box ty-result-perfect">
                     <div class="ty-result-icon">🏆🕵️✨</div>
@@ -2333,7 +2367,7 @@ function finishTycoonQuizRun() {
                     <div class="ty-result-stats">
                         <div class="ty-res-row"><span>正解数</span><b>${_quizState.correctCount} / 3 問</b></div>
                         <div class="ty-res-row highlight"><span>🪙 ボーナスBC</span><b>+${formatJaNumber(bonusBc)} BC</b></div>
-                        <div class="ty-res-row"><span>📖 強化ページ</span><b>${redAdd > 0 ? `📕×${redAdd} ` : ''}${blueAdd > 0 ? `📘×${blueAdd}` : ''}</b></div>
+                        <div class="ty-res-row"><span>📖 強化ページ</span><b>${pageLabel}</b></div>
                         <div class="ty-res-row"><span>📒 記念スタンプ</span><b>スタンプ帳に登録！</b></div>
                     </div>
                     <button type="button" class="menu-btn btn-green mt-15" data-ty-close="quiz">🏠 基地へもどる</button>

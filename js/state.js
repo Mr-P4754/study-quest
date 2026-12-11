@@ -836,6 +836,8 @@ export function getDefaultTycoonState() {
         pendingRaid: false,
         raidCounter: 0,
         dailyPageExchanged: { date: '', count: 0 },
+        dailyPeakPerQuiz: { date: '', value: 0 },
+        dailyRaidPages: { date: '', count: 0 },
         stamps: []
     };
 }
@@ -855,7 +857,9 @@ export function getDefaultSurvivalCraftState() {
     return {
         bestDay: 0,
         totalNightsSurvived: 0,
-        activeRun: null
+        activeRun: null,
+        cheeredStamps: [],
+        pendingCheerBonus: { w: 0, s: 0, m: 0 }
     };
 }
 
@@ -1118,7 +1122,8 @@ export function loadSaveData() {
             const item = gameState.charaInventory[id];
             if (item) {
                 if (typeof item.level !== 'number' || item.level < 1) item.level = 1;
-                if (typeof item.count !== 'number' || item.count < 1) item.count = 1;
+                if (typeof item.count !== 'number' || !Number.isFinite(item.count) || item.count < 0) item.count = 0;
+                else item.count = Math.floor(item.count);
                 item.exp = (typeof item.exp === 'number' && item.exp > 0) ? Math.ceil(item.exp) : 0;
                 if (item.heldItem === undefined) item.heldItem = null;
             }
@@ -1359,6 +1364,12 @@ export function normalizeTycoonState(raw) {
         dailyPageExchanged: (raw.dailyPageExchanged && typeof raw.dailyPageExchanged === 'object')
             ? { date: String(raw.dailyPageExchanged.date || ''), count: Math.max(0, parseInt(raw.dailyPageExchanged.count, 10) || 0) }
             : { date: '', count: 0 },
+        dailyPeakPerQuiz: (raw.dailyPeakPerQuiz && typeof raw.dailyPeakPerQuiz === 'object')
+            ? { date: String(raw.dailyPeakPerQuiz.date || ''), value: Math.max(0, Math.floor(Number(raw.dailyPeakPerQuiz.value) || 0)) }
+            : { date: '', value: 0 },
+        dailyRaidPages: (raw.dailyRaidPages && typeof raw.dailyRaidPages === 'object')
+            ? { date: String(raw.dailyRaidPages.date || ''), count: Math.max(0, parseInt(raw.dailyRaidPages.count, 10) || 0) }
+            : { date: '', count: 0 },
         stamps
     };
 }
@@ -1416,10 +1427,21 @@ export function normalizeSurvivalCraftState(raw) {
             pendingXp: Math.max(0, Math.floor(Number(r.pendingXp) || 0))
         };
     }
+    const cheeredStamps = Array.isArray(raw.cheeredStamps)
+        ? Array.from(new Set(raw.cheeredStamps.map(s => String(s || '').trim()).filter(Boolean))).slice(-30)
+        : [];
+    const rawPending = (raw.pendingCheerBonus && typeof raw.pendingCheerBonus === 'object') ? raw.pendingCheerBonus : {};
+    const pendingCheerBonus = {
+        w: Math.min(20, Math.max(0, parseInt(rawPending.w, 10) || 0)),
+        s: Math.min(20, Math.max(0, parseInt(rawPending.s, 10) || 0)),
+        m: Math.min(20, Math.max(0, parseInt(rawPending.m, 10) || 0))
+    };
     return {
         bestDay: Math.max(0, parseInt(raw.bestDay, 10) || 0),
         totalNightsSurvived: Math.max(0, parseInt(raw.totalNightsSurvived, 10) || 0),
-        activeRun
+        activeRun,
+        cheeredStamps,
+        pendingCheerBonus
     };
 }
 

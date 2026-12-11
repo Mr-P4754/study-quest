@@ -5,12 +5,12 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.2.0';
-import { getDisplayName, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.2.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.2.0';
-import { cloudSync } from './api.js?v=12.2.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
-import { addFarmExp } from './farm-engine.js?v=12.2.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.2.1';
+import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.2.1';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.2.1';
+import { cloudSync } from './api.js?v=12.2.1';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
+import { addFarmExp } from './farm-engine.js?v=12.2.1';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -629,6 +629,8 @@ export function formatSkillsText(skills) {
 export const tbState = {
     isActive: false,
     isPaused: false,
+    isTransitioning: false,
+    pendingNextQuestion: false,
     stage: 1,
     maxStage: 3,
     party: [],          // 3体の自陣キャラクター情報
@@ -661,7 +663,7 @@ export function getTbCharaStats(partyMember) {
 
     if (charaData && userChara) {
         const level = (typeof userChara.level === 'number' && userChara.level >= 1) ? userChara.level : 1;
-        const baseVal = (userChara.isEvolved && userChara.customValue) ? Number(userChara.customValue) : Number(charaData.value || 1.0);
+        const baseVal = getCharaBaseValue(charaData, userChara, 1.0);
         const finalVal = baseVal + (level * LV_BONUS_RATE);
         const skills = resolveCharaSkills(charaData, userChara);
 
@@ -725,7 +727,7 @@ export function getTbCharaStats(partyMember) {
 export function calcTbMaxHp(target, isEnemy = false) {
     if (!target) return 1000;
     let val = Number(target.value) || 1.0;
-    if (!isEnemy && target.isEvolved && target.customValue) {
+    if (!isEnemy && (target.isEvolved || (Number(target.reincarnationCount) || 0) > 0) && Number(target.customValue) > 0) {
         val = Number(target.customValue) || val;
     }
     const lv = Number(target.level) || 1;
@@ -889,7 +891,7 @@ export function calcTbTickDamage(enemy, activePlayer) {
     if (activePlayer) {
         const enemySkills = enemy.skills || [enemy.type || 'ATK'];
         const playerSkills = activePlayer.skills || ['ATK'];
-        affinity = getTbAffinityMultiplier(enemySkills, playerSkills, true);
+        affinity = getTbAffinityMultiplier(enemySkills, playerSkills, false);
     }
     
     // フレンド敵なら0.4倍、通常敵なら0.3倍
@@ -960,9 +962,9 @@ export async function startTeamBattle() {
         const currentRarity = inv.currentRarity || cMaster.rarity || 'N';
         const skills = resolveCharaSkills(cMaster, inv);
         const typeStr = skills.join('・');
-        const value = (inv.isEvolved && inv.customValue) ? Number(inv.customValue) : Number(cMaster.value || 1.0);
+        const value = getCharaBaseValue(cMaster, inv, 1.0);
         const name = getDisplayName(cMaster, inv, false);
-        const maxHp = calcTbMaxHp({ value, level: lv, isEvolved: inv.isEvolved, customValue: inv.customValue }, false);
+        const maxHp = calcTbMaxHp({ value, level: lv, isEvolved: inv.isEvolved, reincarnationCount: inv.reincarnationCount, customValue: inv.customValue }, false);
 
         tbState.party.push({
             slotIndex: i,
@@ -997,6 +999,8 @@ export async function startTeamBattle() {
     // バトル状態初期化
     tbState.isActive = true;
     tbState.isPaused = false;
+    tbState.isTransitioning = false;
+    tbState.pendingNextQuestion = false;
     tbState.stage = 1;
     tbState.maxStage = 3;
     tbState.activeSlot = 0;
@@ -1300,8 +1304,8 @@ export function updateTbTimerUI() {
  * 100msごとに実行されるリアルタイムバトル処理（タイムリミット監視＋1秒ごとのスリップダメージ）
  */
 export function tbGameLoop() {
-    // バトル非アクティブ、ポーズ中、敵が存在しない、または敵HPが0以下の場合は即座に完全停止
-    if (!tbState.isActive || tbState.isPaused || !tbState.enemy || tbState.enemy.hp <= 0) return;
+    // バトル非アクティブ、ポーズ中、問題遷移待機中、敵が存在しない、または敵HPが0以下の場合は即座に完全停止
+    if (!tbState.isActive || tbState.isPaused || tbState.isTransitioning || !tbState.enemy || tbState.enemy.hp <= 0) return;
 
     // 100ms ごとに 0.1秒減少 & ティックインクリメント
     tbState.timeLeft = Math.max(0, tbState.timeLeft - 0.1);
@@ -1360,7 +1364,7 @@ export function tbGameLoop() {
  * @param {string} reason
  */
 function applyTbPenalty(reason) {
-    if (!tbState.isActive || tbState.isPaused || !tbState.enemy || tbState.enemy.hp <= 0) return;
+    if (!tbState.isActive || tbState.isPaused || tbState.isTransitioning || !tbState.enemy || tbState.enemy.hp <= 0) return;
 
     // 即座にポーズ状態にして、100ms周期の重複実行を完全に防止（1問につき1回のみ発動）
     tbState.isPaused = true;
@@ -1368,11 +1372,11 @@ function applyTbPenalty(reason) {
     const activePlayer = tbState.party[tbState.activeSlot];
     if (!activePlayer || !activePlayer.isAlive) return;
 
-    // ペナルティダメージ（敵攻撃力の1.0倍 ＋ 相性補正）
+    // ペナルティダメージ（敵攻撃力の1.0倍 ＋ 防御側相性補正）
     const baseAtk = calcTbEnemyAtk(tbState.enemy);
     const enemySkills = tbState.enemy.skills || [tbState.enemy.type || 'ATK'];
     const playerSkills = activePlayer.skills || ['ATK'];
-    const affinity = getTbAffinityMultiplier(enemySkills, playerSkills, true);
+    const affinity = getTbAffinityMultiplier(enemySkills, playerSkills, false);
     const penaltyDamage = Math.max(10, Math.floor(baseAtk * 1.0 * affinity));
 
     activePlayer.hp = Math.max(0, activePlayer.hp - penaltyDamage);
@@ -1465,6 +1469,8 @@ export function nextTbQuestion() {
     if (!tbState.isActive) return;
 
     tbState.isPaused = false; // ポーズ状態を解除してゲーム再開
+    tbState.isTransitioning = false;
+    tbState.pendingNextQuestion = false;
 
     if (tbState.qIndex >= tbState.questions.length) {
         tbState.questions = [...tbState.questions].sort(() => Math.random() - 0.5);
@@ -1519,7 +1525,7 @@ export function nextTbQuestion() {
  * @param {HTMLButtonElement} [buttonElement]
  */
 export function judgeTbAnswer(selectedChoice, buttonElement) {
-    if (!tbState.isActive || tbState.isPaused || !tbState.currentQuestion) return;
+    if (!tbState.isActive || tbState.isPaused || tbState.isTransitioning || !tbState.currentQuestion) return;
 
     const q = tbState.currentQuestion;
     // 通常クエスト共通の正解プロパティ (q.a または q.answer)
@@ -1574,6 +1580,8 @@ export function judgeTbAnswer(selectedChoice, buttonElement) {
         // 敵撃破判定
         if (tbState.enemy.hp <= 0) {
             tbState.isPaused = true; // 敵撃破時は即座に時間停止（スリップダメージを完全に阻止）
+            tbState.isTransitioning = false;
+            tbState.pendingNextQuestion = false;
             playSE('win');
 
             // 倒した敵キャラクターをリストに記録
@@ -1603,10 +1611,18 @@ export function judgeTbAnswer(selectedChoice, buttonElement) {
             return;
         }
 
-        // 次の問題へ（発光エフェクトを確認できるように500ms待機）
+        // 次の問題へ（発光エフェクトを確認できるように500ms待機。この間のスリップダメージ・タイムアップを完全凍結）
+        tbState.isTransitioning = true;
         setTimeout(() => {
-            if (tbState.isActive && !tbState.isPaused) {
+            if (!tbState.isActive) {
+                tbState.isTransitioning = false;
+                tbState.pendingNextQuestion = false;
+                return;
+            }
+            if (!tbState.isPaused) {
                 nextTbQuestion();
+            } else {
+                tbState.pendingNextQuestion = true;
             }
         }, 500);
     } else {
@@ -1871,6 +1887,9 @@ export function toggleTbPause() {
             overlay.classList.add('hidden');
         }
     }
+    if (!tbState.isPaused && tbState.pendingNextQuestion) {
+        nextTbQuestion();
+    }
 }
 
 /**
@@ -1879,6 +1898,9 @@ export function toggleTbPause() {
 export function resumeTbGame() {
     tbState.isPaused = false;
     document.getElementById('tb-pause-overlay')?.classList.add('hidden');
+    if (tbState.isActive && tbState.pendingNextQuestion) {
+        nextTbQuestion();
+    }
 }
 
 /**
@@ -1919,6 +1941,8 @@ export async function escapeTeamBattle() {
 export function finishTeamBattle(isWin, isEscape = false) {
     tbState.isActive = false;
     tbState.isPaused = false;
+    tbState.isTransitioning = false;
+    tbState.pendingNextQuestion = false;
     if (tbState.timerId) {
         clearInterval(tbState.timerId);
         tbState.timerId = null;
@@ -1932,10 +1956,10 @@ export function finishTeamBattle(isWin, isEscape = false) {
     // 確実にタイトル画面を表示
     document.getElementById('title-screen')?.classList.remove('hidden');
 
-    // 1. ダメージに応じた途中獲得XPの算出
+    // 1. ダメージに応じた途中獲得XPの算出（未撃破の敵に対する削り分のみ。撃破済み敵は撃破時に加算済み）
     let damageExp = 0;
     const enemy = tbState.enemy;
-    if (enemy && enemy.maxHp > 0 && enemy.hp < enemy.maxHp) {
+    if (!isWin && enemy && enemy.maxHp > 0 && enemy.hp > 0 && enemy.hp < enemy.maxHp) {
         const damageDealt = enemy.maxHp - enemy.hp;
         const damageRatio = Math.min(1.0, damageDealt / enemy.maxHp);
         const stageBaseExp = 1500 * tbState.stage;
@@ -1991,7 +2015,7 @@ export function generatePartyPassword() {
 
         const rarity = inv.currentRarity || cMaster.rarity || 'N';
         const skillsStr = resolveCharaSkills(cMaster, inv).join(',');
-        const value = (inv.isEvolved && inv.customValue) ? Number(inv.customValue) : Number(cMaster.value || 1.0);
+        const value = getCharaBaseValue(cMaster, inv, 1.0);
 
         return [charId, rarity, skillsStr, value];
     });

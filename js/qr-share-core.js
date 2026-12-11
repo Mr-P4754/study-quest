@@ -4,16 +4,17 @@
 // URLプロトコル: ?sq_share=<mode>:<version>:<base64url>
 // ==========================================
 
-import { gameState } from './state.js?v=12.2.0';
-import { playSE } from './utils.js?v=12.2.0';
-import { showAlert } from './ui-manager.js?v=12.2.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=12.2.0';
+import { gameState } from './state.js?v=12.2.1';
+import { playSE } from './utils.js?v=12.2.1';
+import { showAlert } from './ui-manager.js?v=12.2.1';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=12.2.1';
 
 const _shareHandlers = new Map();
 let _activeScanCallback = null;
 let _activeExpectedMode = null;
 let _qrStream = null;
 let _qrAnimId = null;
+let _camSessionId = 0;
 let _currentShareUrl = '';
 let _currentShareCode = '';
 
@@ -316,33 +317,66 @@ export async function startQrShareCamera() {
     const status = document.getElementById('sq-share-cam-status');
     if (!video || !status) return;
     stopQrShareCamera();
+    const mySessionId = ++_camSessionId;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         status.textContent = 'この端末ではカメラを使えません。下の入力欄にコードを貼ってね！';
         return;
     }
+    if (typeof window.jsQR !== 'function') {
+        status.textContent = 'QR読み取りライブラリを読み込めませんでした。下の入力欄から読み込めます。';
+        return;
+    }
     status.textContent = 'カメラを起動しています...';
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+        const overlay = document.getElementById('sq-share-modal-overlay');
+        const scanPane = document.getElementById('sq-share-pane-scan');
+        const isClosedOrSwitched = (
+            mySessionId !== _camSessionId ||
+            !overlay || overlay.classList.contains('hidden') ||
+            !scanPane || scanPane.classList.contains('hidden')
+        );
+        if (isClosedOrSwitched) {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+        }
         _qrStream = stream;
         video.srcObject = stream;
         await video.play();
+        if (mySessionId !== _camSessionId) {
+            stopQrShareCamera();
+            return;
+        }
         status.textContent = 'QRコードを映してください';
         _qrAnimId = requestAnimationFrame(tickQrShareScan);
     } catch (err) {
-        status.textContent = 'カメラを起動できませんでした。下の入力欄から読み込めます。';
+        if (mySessionId === _camSessionId) {
+            status.textContent = 'カメラを起動できませんでした。下の入力欄から読み込めます。';
+        }
     }
 }
 
 function tickQrShareScan() {
     const overlay = document.getElementById('sq-share-modal-overlay');
+    const scanPane = document.getElementById('sq-share-pane-scan');
     const video = document.getElementById('sq-share-video');
     const canvas = document.getElementById('sq-share-canvas');
-    if (!overlay || overlay.classList.contains('hidden') || !video || !canvas) {
+    if (
+        !overlay || overlay.classList.contains('hidden') ||
+        !scanPane || scanPane.classList.contains('hidden') ||
+        !video || !canvas
+    ) {
         stopQrShareCamera();
         return;
     }
-    if (video.readyState === video.HAVE_ENOUGH_DATA && typeof window.jsQR === 'function') {
+    if (typeof window.jsQR !== 'function') {
+        const status = document.getElementById('sq-share-cam-status');
+        if (status) status.textContent = 'QR読み取りライブラリが利用できません。下の入力欄から読み込めます。';
+        stopQrShareCamera();
+        return;
+    }
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (ctx) {
             canvas.width = video.videoWidth;
@@ -360,6 +394,7 @@ function tickQrShareScan() {
 }
 
 export function stopQrShareCamera() {
+    _camSessionId++;
     if (_qrAnimId) {
         cancelAnimationFrame(_qrAnimId);
         _qrAnimId = null;
@@ -367,6 +402,10 @@ export function stopQrShareCamera() {
     if (_qrStream) {
         _qrStream.getTracks().forEach(t => t.stop());
         _qrStream = null;
+    }
+    const video = document.getElementById('sq-share-video');
+    if (video && video.srcObject) {
+        video.srcObject = null;
     }
 }
 

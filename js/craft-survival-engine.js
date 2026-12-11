@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
 import {
     loadQuestionPool,
@@ -48,23 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=12.2.0';
+} from './quiz-adapter.js?v=12.2.1';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.2.0';
+} from './qr-share-core.js?v=12.2.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
-import { generateStudyelSvg } from './studyel-engine.js?v=12.2.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
+import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=12.2.1';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.2.0';
+} from './adventure-tutorial.js?v=12.2.1';
 
 // ==========================================
 // 定数・マスター定義
@@ -249,8 +249,8 @@ const PERIMETER_INDICES = (() => {
 
 let _isInitialized = false;
 let _isDomMounted = false;
-let _pendingCheerBonus = { w: 0, s: 0, m: 0 };
-const _cheeredBlueprints = new Set();
+let _isLaunchingMining = false;
+let _isLaunchingNight = false;
 
 // アクティブ実行中ラン（昼・夜共通、模擬防衛時は分離インスタンス）
 let runState = null;
@@ -313,7 +313,14 @@ function ensureSurvivalState() {
     if (!gameState.survivalCraft || typeof gameState.survivalCraft !== 'object') {
         gameState.survivalCraft = getDefaultSurvivalCraftState();
     }
-    return gameState.survivalCraft;
+    const sc = gameState.survivalCraft;
+    if (!Array.isArray(sc.cheeredStamps)) {
+        sc.cheeredStamps = [];
+    }
+    if (!sc.pendingCheerBonus || typeof sc.pendingCheerBonus !== 'object') {
+        sc.pendingCheerBonus = { w: 0, s: 0, m: 0 };
+    }
+    return sc;
 }
 
 function getBuildingMaxHp(typeId, lv = 1) {
@@ -393,7 +400,7 @@ function getStudyelMiniSvgHtml() {
     const stage = Math.min(5, Math.max(1, Number(st.stage) || 1));
     let formKey = 'general';
     if (stage >= 4 && st.finalStats?.formId) {
-        formKey = String(st.finalStats.formId).split('_')[1] || 'general';
+        formKey = extractStudyelFormKey(st.finalStats.formId, 'general');
     }
     return generateStudyelSvg(stage, formKey, true);
 }
@@ -1003,9 +1010,10 @@ export async function openCraftSurvivalSetup() {
     // 応援ボーナス待機表示
     const cheerEl = document.getElementById('cs-setup-cheer-notice');
     if (cheerEl) {
-        const hasPendingCheer = (_pendingCheerBonus.w + _pendingCheerBonus.s + _pendingCheerBonus.m) > 0;
+        const pb = sc.pendingCheerBonus || { w: 0, s: 0, m: 0 };
+        const hasPendingCheer = (pb.w + pb.s + pb.m) > 0;
         if (hasPendingCheer) {
-            cheerEl.textContent = `🎁 友達応援ボーナス待機中！（新規開始時に 🪵+${_pendingCheerBonus.w} 🪨+${_pendingCheerBonus.s} 💎+${_pendingCheerBonus.m}）`;
+            cheerEl.textContent = `🎁 友達応援ボーナス待機中！（新規開始時に 🪵+${pb.w} 🪨+${pb.s} 💎+${pb.m}）`;
             cheerEl.classList.remove('hidden');
         } else {
             cheerEl.classList.add('hidden');
@@ -1078,12 +1086,14 @@ async function handleStartNewRunClick() {
     try { localStorage.setItem('sq_last_adv_grade', grade); } catch (e) {}
 
     // 初期資源 + 待機中の応援ボーナスを反映
+    const pb = sc.pendingCheerBonus || { w: 0, s: 0, m: 0 };
     const startRes = {
-        w: 4 + _pendingCheerBonus.w,
-        s: 3 + _pendingCheerBonus.s,
-        m: 1 + _pendingCheerBonus.m
+        w: 4 + (Number(pb.w) || 0),
+        s: 3 + (Number(pb.s) || 0),
+        m: 1 + (Number(pb.m) || 0)
     };
-    _pendingCheerBonus = { w: 0, s: 0, m: 0 };
+    sc.pendingCheerBonus = { w: 0, s: 0, m: 0 };
+    saveGame();
 
     runState = {
         day: 1,
@@ -1789,31 +1799,40 @@ function closeGuardModal() {
 // ==========================================
 
 async function startMiningQuizSet() {
+    if (_isLaunchingMining) return;
     if (!runState || runState.phase !== 'day' || runState.ap <= 0) return;
-    playSE('start');
+    _isLaunchingMining = true;
 
-    const pool = await loadQuestionPool({
-        grade: runState.grade,
-        subject: runState.subject,
-        unit: runState.unit,
-        includeCalc: true
-    });
+    try {
+        playSE('start');
 
-    miningState = {
-        pool,
-        index: 0,
-        total: MINING_SET_COUNT,
-        correct: 0,
-        gained: { w: 0, s: 0, m: 0 },
-        currentQ: null,
-        timeLeft: MINING_TIME_SEC,
-        maxTime: MINING_TIME_SEC,
-        timerId: null,
-        locked: false
-    };
+        const pool = await loadQuestionPool({
+            grade: runState.grade,
+            subject: runState.subject,
+            unit: runState.unit,
+            includeCalc: true
+        });
+        if (!runState || runState.phase !== 'day' || runState.ap <= 0) return;
 
-    document.getElementById('cs-quiz-overlay')?.classList.remove('hidden');
-    showNextMiningQuestion();
+        stopMiningTimer();
+        miningState = {
+            pool,
+            index: 0,
+            total: MINING_SET_COUNT,
+            correct: 0,
+            gained: { w: 0, s: 0, m: 0 },
+            currentQ: null,
+            timeLeft: MINING_TIME_SEC,
+            maxTime: MINING_TIME_SEC,
+            timerId: null,
+            locked: false
+        };
+
+        document.getElementById('cs-quiz-overlay')?.classList.remove('hidden');
+        showNextMiningQuestion();
+    } finally {
+        _isLaunchingMining = false;
+    }
 }
 
 function stopMiningTimer() {
@@ -2061,147 +2080,156 @@ function computeFlowField(tilesMap) {
 // ==========================================
 
 async function startNightPhase() {
+    if (_isLaunchingNight) return;
     if (!runState || runState.phase === 'night') return;
+    _isLaunchingNight = true;
 
-    // 夜開始前のクリーンな朝スナップショットを保存（途中終了時の安全なやり直し保証）
-    if (!runState.isMockFriendRun) {
-        persistActiveRun(false);
-    }
-
-    const pool = await loadQuestionPool({
-        grade: runState.grade,
-        subject: runState.subject,
-        unit: runState.unit,
-        includeCalc: true
-    });
-
-    const day = runState.day;
-    const isBossNight = Boolean(BOSS_MILESTONES[day]) && !runState.isMockFriendRun;
-    const bossMeta = isBossNight ? BOSS_MILESTONES[day] : null;
-    const targetQuestions = runState.isMockFriendRun ? 6 : Math.min(12, 5 + Math.floor(day / 3));
-    const totalToSpawn = runState.isMockFriendRun
-        ? 8
-        : Math.min(24, 4 + Math.floor(day * 1.15) + (isBossNight ? 2 : 0));
-
-    // 配置キャラのパッシブ・持ち物(INIT_SP_1 / PINCH_SHIELD)・画像キャッシュを集計
-    let initSp = 0;
-    let pinchShieldReady = false;
-    let timeGuardCount = 0;
-    let expGuardCount = 0;
-    const guardInfoByTile = new Map();
-
-    Object.keys(runState.guards || {}).forEach(k => {
-        const idx = Number(k);
-        const tile = runState.tiles.get(idx);
-        if (!tile || tile.typeId !== 'G1') return;
-        const charId = String(runState.guards[k]);
-        const master = getCharaMaster(charId);
-        const mockProf = runState.isMockFriendRun ? runState.friendMeta?.guardProfiles?.[String(idx)] : null;
-        const attr = mockProf?.attr || getCharaPrimaryAttr(charId, master);
-        const power = mockProf ? (1.1 + mockProf.lv * 0.04) : getEffectiveCharaPower(charId);
-
-        if (attr === 'TIME') timeGuardCount++;
-        if (attr === 'EXP') expGuardCount++;
-
+    try {
+        // 夜開始前のクリーンな朝スナップショットを保存（途中終了時の安全なやり直し保証）
         if (!runState.isMockFriendRun) {
-            const held = getCharaHeldItemData(charId);
-            if (held?.special === 'INIT_SP_1') initSp++;
-            if (held?.special === 'PINCH_SHIELD') pinchShieldReady = true;
+            persistActiveRun(false);
         }
 
-        guardInfoByTile.set(idx, {
-            charId,
-            master,
-            attr,
-            power,
-            cooldown: 1.5 + Math.random() * 1.2
+        const pool = await loadQuestionPool({
+            grade: runState.grade,
+            subject: runState.subject,
+            unit: runState.unit,
+            includeCalc: true
         });
-        if (master) loadCharaCanvasImage(master);
-    });
+        if (!runState || runState.phase === 'night') return;
 
-    const shopBonus = getShopPermBonus();
-    const studyelTimerBonus = (gameState.studyel?.stage >= 4)
-        ? Number(gameState.studyel.finalStats?.bonusTime || 1.0)
-        : (gameState.studyel?.stage === 3 ? 1.0 : (gameState.studyel?.stage === 2 ? 0.5 : 0));
-    const nightMaxTime = Math.min(22, 12 + timeGuardCount * 1.0 + Math.min(4, shopBonus.time * 0.5) + studyelTimerBonus);
+        stopNightLoop();
 
-    runState.phase = 'night';
-    runtimeState.isGameActive = true;
+        const day = runState.day;
+        const isBossNight = Boolean(BOSS_MILESTONES[day]) && !runState.isMockFriendRun;
+        const bossMeta = isBossNight ? BOSS_MILESTONES[day] : null;
+        const targetQuestions = runState.isMockFriendRun ? 6 : Math.min(12, 5 + Math.floor(day / 3));
+        const totalToSpawn = runState.isMockFriendRun
+            ? 8
+            : Math.min(24, 4 + Math.floor(day * 1.15) + (isBossNight ? 2 : 0));
 
-    nightState = {
-        pool,
-        isBossNight,
-        bossMeta,
-        bossSpawned: false,
-        bossDefeated: false,
-        targetQuestions,
-        answeredCorrect: 0,
-        answeredTotal: 0,
-        combo: 0,
-        sp: Math.min(MAX_SP, initSp),
-        pinchShieldReady,
-        hqInvulnTimer: 0,
-        bonfire: 100,
-        isDarkness: false,
-        freezeTimer: 0,
-        enemies: [],
-        nextEnemyId: 1,
-        totalToSpawn,
-        spawnedCount: 0,
-        kills: 0,
-        spawnTimer: 0.7,
-        projectiles: [],
-        particles: [],
-        popups: [],
-        flareWaves: [],
-        flowField: computeFlowField(runState.tiles),
-        guardInfoByTile,
-        expGuardCount,
-        shopAtkMult: 1 + shopBonus.atk,
-        shopExpBonus: shopBonus.exp,
-        nightMaxTime,
-        qTimeLeft: nightMaxTime,
-        currentQ: null,
-        qLocked: false,
-        rafId: null,
-        victoryTimerId: null,
-        nextQTimerId: null,
-        lastTs: performance.now(),
-        ended: false,
-        dirtyBoard: false
-    };
+        // 配置キャラのパッシブ・持ち物(INIT_SP_1 / PINCH_SHIELD)・画像キャッシュを集計
+        let initSp = 0;
+        let pinchShieldReady = false;
+        let timeGuardCount = 0;
+        let expGuardCount = 0;
+        const guardInfoByTile = new Map();
 
-    applyPhaseTheme('night', isBossNight, false);
-    renderHeaderAndSubbar();
-    renderBoardGrid();
-    renderBottomControls();
-    updateNightSpButton();
+        Object.keys(runState.guards || {}).forEach(k => {
+            const idx = Number(k);
+            const tile = runState.tiles.get(idx);
+            if (!tile || tile.typeId !== 'G1') return;
+            const charId = String(runState.guards[k]);
+            const master = getCharaMaster(charId);
+            const mockProf = runState.isMockFriendRun ? runState.friendMeta?.guardProfiles?.[String(idx)] : null;
+            const attr = mockProf?.attr || getCharaPrimaryAttr(charId, master);
+            const power = mockProf ? (1.1 + mockProf.lv * 0.04) : getEffectiveCharaPower(charId);
 
-    playBGM(isBossNight ? 'boss' : 'battle');
-    playSE('start');
+            if (attr === 'TIME') timeGuardCount++;
+            if (attr === 'EXP') expGuardCount++;
 
-    if (isBossNight && bossMeta) {
-        showBoardToast(`🌕 ブラッドムーン警報！ ${bossMeta.emoji} ${bossMeta.name} 襲来！`, 3400);
-    } else if (initSp > 0) {
-        showBoardToast(`⚡ 持ち物効果で開幕 SP +${nightState.sp}！`, 2400);
-    } else if (runState.isMockFriendRun) {
-        showBoardToast('🤝 友達の拠点で1夜模擬防衛スタート！', 2600);
-    } else {
-        showBoardToast(`🌙 Day ${day} の夜が始まった！朝まで守り抜け！`, 2400);
-    }
+            if (!runState.isMockFriendRun) {
+                const held = getCharaHeldItemData(charId);
+                if (held?.special === 'INIT_SP_1') initSp++;
+                if (held?.special === 'PINCH_SHIELD') pinchShieldReady = true;
+            }
 
-    // 初期モンスターを即湧きさせる（ボスナイトはボスを先頭で即時出現！）
-    spawnNightEnemy(false);
-    if (isBossNight && bossMeta) {
-        spawnNightEnemy(true);
-    } else {
+            guardInfoByTile.set(idx, {
+                charId,
+                master,
+                attr,
+                power,
+                cooldown: 1.5 + Math.random() * 1.2
+            });
+            if (master) loadCharaCanvasImage(master);
+        });
+
+        const shopBonus = getShopPermBonus();
+        const studyelTimerBonus = (gameState.studyel?.stage >= 4)
+            ? Number(gameState.studyel.finalStats?.bonusTime || 1.0)
+            : (gameState.studyel?.stage === 3 ? 1.0 : (gameState.studyel?.stage === 2 ? 0.5 : 0));
+        const nightMaxTime = Math.min(22, 12 + timeGuardCount * 1.0 + Math.min(4, shopBonus.time * 0.5) + studyelTimerBonus);
+
+        runState.phase = 'night';
+        runtimeState.isGameActive = true;
+
+        nightState = {
+            pool,
+            isBossNight,
+            bossMeta,
+            bossSpawned: false,
+            bossDefeated: false,
+            targetQuestions,
+            answeredCorrect: 0,
+            answeredTotal: 0,
+            combo: 0,
+            sp: Math.min(MAX_SP, initSp),
+            pinchShieldReady,
+            hqInvulnTimer: 0,
+            bonfire: 100,
+            isDarkness: false,
+            freezeTimer: 0,
+            enemies: [],
+            nextEnemyId: 1,
+            totalToSpawn,
+            spawnedCount: 0,
+            kills: 0,
+            spawnTimer: 0.7,
+            projectiles: [],
+            particles: [],
+            popups: [],
+            flareWaves: [],
+            flowField: computeFlowField(runState.tiles),
+            guardInfoByTile,
+            expGuardCount,
+            shopAtkMult: 1 + shopBonus.atk,
+            shopExpBonus: shopBonus.exp,
+            nightMaxTime,
+            qTimeLeft: nightMaxTime,
+            currentQ: null,
+            qLocked: false,
+            rafId: null,
+            victoryTimerId: null,
+            nextQTimerId: null,
+            lastTs: performance.now(),
+            ended: false,
+            dirtyBoard: false
+        };
+
+        applyPhaseTheme('night', isBossNight, false);
+        renderHeaderAndSubbar();
+        renderBoardGrid();
+        renderBottomControls();
+        updateNightSpButton();
+
+        playBGM(isBossNight ? 'boss' : 'battle');
+        playSE('start');
+
+        if (isBossNight && bossMeta) {
+            showBoardToast(`🌕 ブラッドムーン警報！ ${bossMeta.emoji} ${bossMeta.name} 襲来！`, 3400);
+        } else if (initSp > 0) {
+            showBoardToast(`⚡ 持ち物効果で開幕 SP +${nightState.sp}！`, 2400);
+        } else if (runState.isMockFriendRun) {
+            showBoardToast('🤝 友達の拠点で1夜模擬防衛スタート！', 2600);
+        } else {
+            showBoardToast(`🌙 Day ${day} の夜が始まった！朝まで守り抜け！`, 2400);
+        }
+
+        // 初期モンスターを即湧きさせる（ボスナイトはボスを先頭で即時出現！）
         spawnNightEnemy(false);
-    }
-    renderHeaderAndSubbar();
-    showNextNightQuestion();
+        if (isBossNight && bossMeta) {
+            spawnNightEnemy(true);
+        } else {
+            spawnNightEnemy(false);
+        }
+        renderHeaderAndSubbar();
+        showNextNightQuestion();
 
-    nightState.lastTs = performance.now();
-    nightState.rafId = requestAnimationFrame(nightGameLoop);
+        nightState.lastTs = performance.now();
+        nightState.rafId = requestAnimationFrame(nightGameLoop);
+    } finally {
+        _isLaunchingNight = false;
+    }
 }
 
 function stopNightLoop() {
@@ -3391,11 +3419,21 @@ async function handleHeaderExitClick() {
         return;
     }
     if (runState.phase === 'night') {
+        const wasPaused = Boolean(nightState?.isPaused);
+        if (nightState && !nightState.ended) {
+            nightState.isPaused = true;
+        }
         const msg = runState.isMockFriendRun
             ? '模擬防衛を中断してタイトルへ戻りますか？'
             : `夜フェーズを中断しますか？\n（Day ${runState.day} の夜開始前の状態が保持されます）`;
         const ok = await showConfirm(msg);
-        if (!ok) return;
+        if (!ok) {
+            if (nightState && !nightState.ended && !wasPaused) {
+                nightState.isPaused = false;
+                nightState.lastTs = performance.now();
+            }
+            return;
+        }
         stopNightLoop();
         clearFxCanvas();
         nightState = null;
@@ -3467,7 +3505,8 @@ function openFriendBaseOverlay(decoded) {
     const body = document.getElementById('cs-friend-body');
     if (!body) return;
 
-    const alreadyCheered = _cheeredBlueprints.has(bp.fingerprint);
+    const sc = ensureSurvivalState();
+    const alreadyCheered = sc.cheeredStamps.includes(bp.fingerprint);
     const guardCount = Object.keys(bp.guards).length;
 
     let miniGridHtml = '<div class="cs-friend-mini-grid">';
@@ -3529,27 +3568,37 @@ function openFriendBaseOverlay(decoded) {
 
 function handleCheerFriendBase() {
     if (!viewingFriendBlueprint) return;
-    const fp = viewingFriendBlueprint.fingerprint;
-    if (_cheeredBlueprints.has(fp)) return;
-    _cheeredBlueprints.add(fp);
-
+    const fp = String(viewingFriendBlueprint.fingerprint || '');
     const sc = ensureSurvivalState();
+    if (!fp || sc.cheeredStamps.includes(fp)) return;
+    sc.cheeredStamps.push(fp);
+    if (sc.cheeredStamps.length > 30) {
+        sc.cheeredStamps = sc.cheeredStamps.slice(-30);
+    }
+
     let msg = '';
     if (runState && !runState.isMockFriendRun) {
         addRes(runState.res, { w: 2, s: 2, m: 2 });
         persistActiveRun(false);
         renderHeaderAndSubbar();
+        saveGame();
+        if (typeof window !== 'undefined' && window.cloudSync?.requestSync) {
+            window.cloudSync.requestSync();
+        }
         msg = '📣 応援スタンプを送信しました！\n冒険中の拠点に 🪵+2 🪨+2 💎+2 を獲得！';
     } else if (sc.activeRun) {
         sc.activeRun.res.w = (sc.activeRun.res.w || 0) + 2;
         sc.activeRun.res.s = (sc.activeRun.res.s || 0) + 2;
         sc.activeRun.res.m = (sc.activeRun.res.m || 0) + 2;
         saveGame();
+        if (typeof window !== 'undefined' && window.cloudSync?.requestSync) {
+            window.cloudSync.requestSync();
+        }
         msg = `📣 応援スタンプを送信しました！\nセーブ中の拠点（Day ${sc.activeRun.day}）に 🪵+2 🪨+2 💎+2 を獲得！`;
     } else {
-        _pendingCheerBonus.w += 2;
-        _pendingCheerBonus.s += 2;
-        _pendingCheerBonus.m += 2;
+        sc.pendingCheerBonus.w = Math.min(20, (Number(sc.pendingCheerBonus.w) || 0) + 2);
+        sc.pendingCheerBonus.s = Math.min(20, (Number(sc.pendingCheerBonus.s) || 0) + 2);
+        sc.pendingCheerBonus.m = Math.min(20, (Number(sc.pendingCheerBonus.m) || 0) + 2);
         finalizeAdventurePlay({ earnedXp: 300, isWin: false });
         msg = '📣 応援スタンプを送信しました！\n次回の新規開始時に 🪵+2 🪨+2 💎+2（＆応援ボーナス +300 XP）を獲得！';
     }

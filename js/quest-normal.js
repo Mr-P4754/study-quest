@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     showCutIn,
@@ -29,25 +29,26 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=12.2.0';
+} from './battle-core.js?v=12.2.1';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=12.2.0';
+} from './gacha-shop.js?v=12.2.1';
 
 import {
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
-import { addFarmExp } from './farm-engine.js?v=12.2.0';
+import { addFarmExp } from './farm-engine.js?v=12.2.1';
+import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=12.2.1';
 import {
     hasQuestionImage,
     showQuizImage,
     hideQuizImage,
     preloadQuizImages
-} from './quiz-image-overlay.js?v=12.2.0';
+} from './quiz-image-overlay.js?v=12.2.1';
 
 let _questionRenderToken = 0;
 
@@ -63,6 +64,8 @@ export function startNormalGameCheck() {
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.subject == s && q.unit == u && q.choices && q.choices.length >= 2); 
     if(qList.length === 0) return alert("問題がありません"); 
     playData.selectedBossHp = hp ? Number(hp) : null; 
+    runtimeState.tempOaths = [];
+    runtimeState.tempReliefs = [];
     runtimeState.oathOrigin = 'normal'; 
     startGame(); 
 }
@@ -124,8 +127,8 @@ export function startGame() {
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.subject == s && q.unit == u && q.choices && q.choices.length >= 2);
     if(qList.length === 0) return alert("問題がありません");
     
-    let boss = (rawData.bosses && rawData.bosses.length > 0) ? rawData.bosses.find(b => b.unit == u && isGradeMatch(b.grade, g)) : null;
-    if(!boss) boss = { name: "テストの魔人", hp: 3000, icon: "😈" };
+    const foundBoss = (rawData.bosses && rawData.bosses.length > 0) ? rawData.bosses.find(b => b.unit == u && isGradeMatch(b.grade, g)) : null;
+    let boss = foundBoss ? { ...foundBoss } : { name: "テストの魔人", hp: 3000, icon: "😈" };
     if(playData.selectedBossHp) boss.hp = playData.selectedBossHp;
     
     playData.questions = qList.sort(() => Math.random() - 0.5); 
@@ -538,13 +541,16 @@ export async function startSurvivalGame() {
 // ==========================================
 // ランダムクエスト（未知の迷宮）
 // ==========================================
-export function startRandomGameCheck() {
+export async function startRandomGameCheck() {
     const g = document.getElementById('random-grade-select')?.value;
     const hp = document.getElementById('random-boss-hp-select')?.value;
     if(!g) return alert("学年を選択してください");
+    if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
     if(qList.length === 0) return alert("問題が見つかりません");
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
+    runtimeState.tempOaths = [];
+    runtimeState.tempReliefs = [];
     runtimeState.oathOrigin = 'random';
     startRandomGame();
 }
@@ -632,9 +638,8 @@ export async function startRandomGame() {
     gameState.maxTime = baseTime * charaStats.time;
     runtimeState.isGameActive = false; 
     runtimeState.isPaused = false;
-    playData.currentSP = 0;
+    applyBattleStartHeldItemBuffs();
     playData.bonusExp = 0;
-    updateSpUI();
     if (typeof window !== 'undefined' && typeof window.StudyelEngine?.resetBattleFlags === 'function') {
         window.StudyelEngine.resetBattleFlags();
     }
@@ -694,6 +699,8 @@ export function startTypingGameCheck() {
     const qList = rawData.typing.filter(t => isGradeMatch(t.grade, g));
     if(qList.length === 0) return alert("選択した学年の問題がありません");
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
+    runtimeState.tempOaths = [];
+    runtimeState.tempReliefs = [];
     runtimeState.oathOrigin = 'typing';
     startTypingGame();
 }
@@ -1234,15 +1241,36 @@ export function startCalcTimer() {
 // ==========================================
 // リベンジモード
 // ==========================================
-export function startRevengeMode() {
+export async function startRevengeMode() {
     const list = gameState.revengeList || [];
     if (list.length === 0) return alert("リベンジ対象の問題はありません！");
-    let qList = (rawData.questions || []).filter(q => list.includes(q.id) && q.choices && q.choices.length >= 2);
-    if (qList.length === 0) { 
-        gameState.revengeList = []; 
-        saveGame(); 
-        if (typeof updateTitleInfo === 'function') updateTitleInfo(); 
-        return alert("対象の問題が見つかりませんでした。リストをクリアしました。"); 
+    const idSet = new Set(list.map(String));
+    const matchRevengeQuestions = () => (rawData.questions || []).filter(q => idSet.has(String(q.id)) && q.choices && q.choices.length >= 2);
+
+    let qList = matchRevengeQuestions();
+    if (qList.length < list.length) {
+        try { await hydrateAllCachedGrades(); } catch (e) {}
+        qList = matchRevengeQuestions();
+    }
+    if (qList.length === 0 && typeof window !== 'undefined' && typeof window.ensureGradeLoaded === 'function') {
+        const candidateGrades = [...new Set([
+            gameState.onboarding?.myGrade,
+            gameState.lastGrade,
+            rawData.config?.activeGrade
+        ].filter(Boolean))];
+        for (const cg of candidateGrades) {
+            try { await window.ensureGradeLoaded(cg); } catch (e) {}
+        }
+        qList = matchRevengeQuestions();
+    }
+    if (qList.length === 0) {
+        if (areAllGradesLoaded()) {
+            gameState.revengeList = [];
+            saveGame();
+            if (typeof updateTitleInfo === 'function') updateTitleInfo();
+            return alert("対象の問題が見つかりませんでした。リストをクリアしました。");
+        }
+        return alert("リベンジ対象の問題データを読み込み中です。\n少し待つか、オンライン環境でもう一度お試しください。");
     }
     
     qList.sort(() => Math.random() - 0.5);
@@ -1270,6 +1298,9 @@ export function startRevengeMode() {
     gameState.enemyHP = gameState.maxHP;
     applyBattleStartHeldItemBuffs();
     playData.bonusExp = 0;
+    if (typeof window !== 'undefined' && typeof window.StudyelEngine?.resetBattleFlags === 'function') {
+        window.StudyelEngine.resetBattleFlags();
+    }
 
     document.getElementById('pause-overlay')?.classList.add('hidden');
     document.getElementById('title-screen')?.classList.add('hidden'); 

@@ -24,17 +24,20 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     getDisplayName,
+    getCharaBaseValue,
     parseSkillTypes,
     resolveCharaSkills,
     formatCharaSkillsLabel,
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
+
+import { cloudSync } from './api.js?v=12.2.1';
 
 import {
     showAlert,
@@ -43,13 +46,13 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from './avatar-engine.js?v=12.2.0';
+} from './avatar-engine.js?v=12.2.1';
 
 let selectedMaterials = {};
 let viewingCharaId = null;
@@ -144,17 +147,36 @@ export function closeGacha() {
     closeGachaMenu();
 }
 
+function hasAvailableGachaPool() {
+    if (!Array.isArray(rawData.characters) || rawData.characters.length === 0) return false;
+    return rawData.characters.some(c => {
+        const rawNoGacha = c.noGacha !== undefined ? c.noGacha : c['ガチャ排出キャンセル'];
+        const isNoGacha = rawNoGacha === true
+            || String(rawNoGacha).trim().toUpperCase() === 'TRUE'
+            || String(rawNoGacha).trim() === '1'
+            || String(rawNoGacha).trim() === '○';
+        if (isNoGacha || c.isBoss || c.isStudyel) return false;
+        if (String(c.id).startsWith('boss_') || String(c.id).startsWith('studyel_')) return false;
+        if (c.category === 'ボス') return false;
+        return ['N', 'R', 'SR', 'SSR', 'UR'].includes(c.rarity);
+    });
+}
+
 export async function rollGacha(times) {
     const cost = times === 10 ? 30000 : 3000;
+    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
     if (gameState.xp < cost) return alert("XPが足りません！");
     if (!(await showConfirm(`${cost} XPを消費してガチャを${times}回引きますか？`))) return;
+    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
     gameState.xp -= cost;
     executeGacha(times, null);
 }
 
 export async function rollGuaranteedTenGacha(targetRarity, cost) {
+    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
     if (gameState.xp < cost) return alert("XPが足りません！");
     if (!(await showConfirm(`${cost} XPを消費して【${targetRarity} 1体確定10連】を引きますか？`))) return;
+    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
     gameState.xp -= cost;
     executeGacha(10, targetRarity);
 }
@@ -264,8 +286,10 @@ export function showGachaResult(charas) {
  */
 export async function rollHeldItemGacha(times) {
     const cost = times === 10 ? 20000 : 2000;
+    if (!rawData.heldItems || rawData.heldItems.length === 0) return alert("持ち物データがありません");
     if (gameState.xp < cost) return alert("XPが足りません！");
     if (!(await showConfirm(`${cost.toLocaleString()} XPを消費して持ち物ガチャを${times}回引きますか？`))) return;
+    if (!rawData.heldItems || rawData.heldItems.length === 0) return alert("持ち物データがありません");
     gameState.xp -= cost;
     executeHeldItemGacha(times);
 }
@@ -753,7 +777,7 @@ export function openCharaDetail(id) {
     if (currentSkills.includes('ALL') && Array.isArray(o.skills) && !(o.skills.length === 1 && o.skills[0] === 'ALL')) {
         o.skills = ['ALL'];
     }
-    const baseVal = (o.isEvolved && o.customValue) ? o.customValue : Number(c.value);
+    const baseVal = getCharaBaseValue(c, o, 1.0);
     
     const cdName = document.getElementById('cd-name'); 
     if(cdName) cdName.innerHTML = getDisplayName(c, o);
@@ -1290,6 +1314,9 @@ export async function executeBulkEnhance() {
     updateMissionProgress('enhance', 1); 
     checkTitles(); 
     saveGame();
+    if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
+        window.OnboardingEngine.notifyAction('nurture1', { deferModal: true });
+    }
     
     const isNowMax = t.level >= maxLv;
     let msg = `強化完了！\n経験値 +${actualExpGained} を獲得しました。`;
@@ -1306,7 +1333,7 @@ export async function executeBulkEnhance() {
         const cdLv = document.getElementById('cd-lv'); if(cdLv) cdLv.innerText = 'Lv.' + t.level + ' / ' + maxLv; 
         const cdExpText = document.getElementById('cd-exp-text'); if(cdExpText) cdExpText.innerText = isNowMax ? 'MAX' : (t.exp + ' / ' + EXP_REQ); 
         const cdExpBar = document.getElementById('cd-exp-bar'); if(cdExpBar) cdExpBar.style.width = isNowMax ? '100%' : (Math.min(100, (t.exp / EXP_REQ * 100)) + '%');
-        const baseVal = (t.isEvolved && t.customValue) ? t.customValue : Number(chara.value); 
+        const baseVal = getCharaBaseValue(chara, t, 1.0); 
         const cdVal = document.getElementById('cd-val'); if(cdVal) cdVal.innerText='x'+(baseVal+(t.level*LV_BONUS_RATE)).toFixed(2);
         const btnEnhance = document.getElementById('btn-enhance');
         if (btnEnhance) {
@@ -1753,36 +1780,47 @@ export function renderMissions() {
     const l=document.getElementById('mission-list'); if(!l) return; l.innerHTML=''; let all=true; 
     MISSIONS.forEach(m=>{ 
         const p=dailyMissions.progress[m.id]||0; 
-        const fin=p>=m.target; const clm=dailyMissions.claimed[m.id]; 
-        if(!fin)all=false; 
-        l.innerHTML+=`<div class="mission-item"><b>${m.title}</b> (${p}/${m.target})<br><small>${m.desc}</small><button class="mission-btn ${fin&&!clm?'active':'disabled'}" onclick="claimMission('${m.id}',${m.reward})">${clm?'受取済':'受取'}</button></div>`; 
+        const fin=p>=m.target; const clm=Boolean(dailyMissions.claimed[m.id]); 
+        if(!fin)all=false;
+        const canClaim = fin && !clm;
+        const btnAttrs = canClaim ? `onclick="claimMission('${m.id}')"` : 'disabled';
+        l.innerHTML+=`<div class="mission-item"><b>${m.title}</b> (${p}/${m.target})<br><small>${m.desc}</small><button type="button" class="mission-btn ${canClaim?'active':'disabled'}" ${btnAttrs}>${clm?'受取済':'受取'}</button></div>`; 
     }); 
     if(all){ 
-        const isClaimed = dailyMissions.claimed.allClear;
+        const isClaimed = Boolean(dailyMissions.claimed.allClear);
         let btnStyle = isClaimed ? '' : 'background:#f1c40f; border-color:#d35400;'; 
         let btnClass = isClaimed ? 'disabled' : ''; 
         let btnText = isClaimed ? '受取済' : `${MISSION_ALL_CLEAR} EXPを受け取る`;
-        let btnAction = isClaimed ? '' : 'onclick="claimAllClear()"';
-        l.innerHTML += `<div style="margin-top:10px; padding:10px; background:#fef5e7; border:2px solid #e67e22; border-radius:10px;"><div style="font-weight:bold; color:#e67e22;">コンプリート報酬</div><button class="mission-btn ${btnClass}" style="width:100%; margin-top:5px; ${btnStyle}" ${btnAction}>${btnText}</button></div>`; 
+        let btnAction = isClaimed ? 'disabled' : 'onclick="claimAllClear()"';
+        l.innerHTML += `<div style="margin-top:10px; padding:10px; background:#fef5e7; border:2px solid #e67e22; border-radius:10px;"><div style="font-weight:bold; color:#e67e22;">コンプリート報酬</div><button type="button" class="mission-btn ${btnClass}" style="width:100%; margin-top:5px; ${btnStyle}" ${btnAction}>${btnText}</button></div>`; 
     } 
 }
 
-export function claimMission(id, r) { 
-    if(dailyMissions.claimed[id]) return; 
+export function claimMission(id) { 
+    const mission = MISSIONS.find(m => m.id === id);
+    if (!mission) return;
+    if (dailyMissions.claimed[id]) return;
+    const progress = Number(dailyMissions.progress[id]) || 0;
+    if (progress < mission.target) return;
+    const reward = Number(mission.reward) || 0;
     dailyMissions.claimed[id] = true; 
-    gameState.xp += r; 
+    gameState.xp += reward; 
     saveGame(); 
+    if (cloudSync) cloudSync.requestSync();
     renderMissions(); 
     updateTitleInfo(); 
     updateMissionBadge(); 
-    alert(r + " XP を獲得しました！"); 
+    alert(reward + " XP を獲得しました！"); 
 }
 
 export function claimAllClear() { 
-    if(dailyMissions.claimed.allClear) return; 
+    if (dailyMissions.claimed.allClear) return;
+    const allCompleted = MISSIONS.every(m => (Number(dailyMissions.progress[m.id]) || 0) >= m.target);
+    if (!allCompleted) return;
     dailyMissions.claimed.allClear = true; 
     gameState.xp += MISSION_ALL_CLEAR; 
     saveGame(); 
+    if (cloudSync) cloudSync.requestSync();
     renderMissions(); 
     updateTitleInfo(); 
     updateMissionBadge(); 

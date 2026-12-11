@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     playSE,
@@ -19,25 +19,26 @@ import {
     getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     updateUI,
     startCountdown,
     getCharaStats,
     backToTitle,
-    updateSpUI
-} from './battle-core.js?v=12.2.0';
+    updateSpUI,
+    applyBattleStartHeldItemBuffs
+} from './battle-core.js?v=12.2.1';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
-import { cloudSync } from './api.js?v=12.2.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.2.0';
+import { cloudSync } from './api.js?v=12.2.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.2.1';
 
 // --- フィールド幾何・ゲームバランス定数 ---
 const MAP_SIZE = 1200;
@@ -132,7 +133,7 @@ export async function preloadRogueAssets() {
 
         let imgUrl = char.imageUrl || char.image || '';
         if (char.isStudyel) {
-            const formKey = (char.id && char.id.split('_')[1]) ? char.id.split('_')[1] : 'general';
+            const formKey = extractStudyelFormKey(char.id, 'general');
             imgUrl = getStudyelSvgDataUri(4, formKey, true);
         }
 
@@ -265,11 +266,12 @@ export function generateRogueFloor() {
     rogueData.accumulatedDist = 0;
     rogueData.invincibleUntil = Date.now() + 1000; // 開始直後は1秒無敵
 
-    // ゴール地点 G: Sから「歩数の30%」の距離（デフォルト50歩なら 50 * 32 * 0.3 = 480px）
-    const goalDist = Math.round(rogueData.maxSteps * STEP_DISTANCE * 0.3);
+    // ゴール地点 G: Sから「歩数の30%」の距離（マップ端から80px以上の安全半径内へクランプ）
+    const maxSafeRadius = Math.min(START_POS.x, MAP_SIZE - START_POS.x, START_POS.y, MAP_SIZE - START_POS.y) - 80;
+    const goalDist = Math.min(maxSafeRadius, Math.round(rogueData.maxSteps * STEP_DISTANCE * 0.3));
     const theta = Math.random() * Math.PI * 2;
-    const gx = Math.round(START_POS.x + goalDist * Math.cos(theta));
-    const gy = Math.round(START_POS.y + goalDist * Math.sin(theta));
+    const gx = Math.max(60, Math.min(MAP_SIZE - 60, Math.round(START_POS.x + goalDist * Math.cos(theta))));
+    const gy = Math.max(60, Math.min(MAP_SIZE - 60, Math.round(START_POS.y + goalDist * Math.sin(theta))));
     rogueData.goalPos = { x: gx, y: gy };
 
     // S -> G のベクトル・単位ベクトル・法線ベクトル
@@ -548,6 +550,10 @@ function rogueGameLoop(now) {
 // ==========================================
 
 function updateRogueWorld(dt, now) {
+    // 60fps基準のデルタタイム正規化（高リフレッシュレート端末での倍速化・タブ復帰ワープを防止）
+    const safeDt = (typeof dt === 'number' && Number.isFinite(dt) && dt > 0) ? Math.min(dt, 50) : (1000 / 60);
+    const dtScale = safeDt / (1000 / 60);
+
     // 1. 移動ベクトル計算 (バーチャルジョイスティック + PCキーボード)
     let moveX = joystickVector.x;
     let moveY = joystickVector.y;
@@ -561,8 +567,8 @@ function updateRogueWorld(dt, now) {
     if (mag > 0.05) {
         const normX = (mag > 1) ? (moveX / mag) : moveX;
         const normY = (mag > 1) ? (moveY / mag) : moveY;
-        const dx = normX * PLAYER_SPEED;
-        const dy = normY * PLAYER_SPEED;
+        const dx = normX * PLAYER_SPEED * dtScale;
+        const dy = normY * PLAYER_SPEED * dtScale;
 
         const nextX = Math.max(PLAYER_RADIUS, Math.min(MAP_SIZE - PLAYER_RADIUS, rogueData.playerX + dx));
         const nextY = Math.max(PLAYER_RADIUS, Math.min(MAP_SIZE - PLAYER_RADIUS, rogueData.playerY + dy));
@@ -588,22 +594,24 @@ function updateRogueWorld(dt, now) {
         const distToPlayer = Math.hypot(edx, edy);
 
         if (distToPlayer <= ENEMY_SEARCH_RADIUS) {
-            // 追尾モード
+            // 追尾モード（完全重畳時の 0/0 = NaN を防止）
             enemy.state = 'chase';
-            const normEx = edx / distToPlayer;
-            const normEy = edy / distToPlayer;
-            enemy.x = Math.max(ENEMY_RADIUS, Math.min(MAP_SIZE - ENEMY_RADIUS, enemy.x + normEx * ENEMY_CHASE_SPEED));
-            enemy.y = Math.max(ENEMY_RADIUS, Math.min(MAP_SIZE - ENEMY_RADIUS, enemy.y + normEy * ENEMY_CHASE_SPEED));
+            if (distToPlayer > 0.001) {
+                const normEx = edx / distToPlayer;
+                const normEy = edy / distToPlayer;
+                enemy.x = Math.max(ENEMY_RADIUS, Math.min(MAP_SIZE - ENEMY_RADIUS, enemy.x + normEx * ENEMY_CHASE_SPEED * dtScale));
+                enemy.y = Math.max(ENEMY_RADIUS, Math.min(MAP_SIZE - ENEMY_RADIUS, enemy.y + normEy * ENEMY_CHASE_SPEED * dtScale));
+            }
         } else {
             // 徘徊モード
             enemy.state = 'wander';
-            enemy.wanderTimer--;
+            enemy.wanderTimer -= dtScale;
             if (enemy.wanderTimer <= 0) {
                 enemy.wanderAngle += (Math.random() - 0.5) * Math.PI;
                 enemy.wanderTimer = 40 + Math.floor(Math.random() * 40);
             }
-            const wx = Math.cos(enemy.wanderAngle) * ENEMY_WANDER_SPEED;
-            const wy = Math.sin(enemy.wanderAngle) * ENEMY_WANDER_SPEED;
+            const wx = Math.cos(enemy.wanderAngle) * ENEMY_WANDER_SPEED * dtScale;
+            const wy = Math.sin(enemy.wanderAngle) * ENEMY_WANDER_SPEED * dtScale;
             enemy.x = Math.max(ENEMY_RADIUS, Math.min(MAP_SIZE - ENEMY_RADIUS, enemy.x + wx));
             enemy.y = Math.max(ENEMY_RADIUS, Math.min(MAP_SIZE - ENEMY_RADIUS, enemy.y + wy));
         }
@@ -1292,9 +1300,11 @@ export function triggerRogueBattle(isBoss = false, customEnemyChar = null) {
 
     runtimeState.isGameActive = false;
     runtimeState.isPaused = false;
-    playData.currentSP = 0;
+    applyBattleStartHeldItemBuffs();
     playData.bonusExp = 0;
-    updateSpUI();
+    if (typeof window !== 'undefined' && typeof window.StudyelEngine?.resetBattleFlags === 'function') {
+        window.StudyelEngine.resetBattleFlags();
+    }
     if (typeof window !== 'undefined' && window.handleTypingInput) {
         document.removeEventListener('keydown', window.handleTypingInput);
     }

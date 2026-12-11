@@ -9,7 +9,7 @@ import {
     LV_BONUS_RATE,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     ALL_GRADES,
@@ -18,15 +18,16 @@ import {
     generateCalcQuestion,
     resolveCharaSkills,
     getDisplayName,
+    getCharaBaseValue,
     isValidImgUrl,
     renderSafeImg,
     getOptimizedImgUrl,
     hasQuestionImage
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
-import { addFarmExp } from './farm-engine.js?v=12.2.0';
-import { getStudyelSvgDataUri } from './studyel-engine.js?v=12.2.0';
-import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.2.0';
+import { addFarmExp } from './farm-engine.js?v=12.2.1';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.2.1';
+import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.2.1';
 
 export const ADVENTURE_RARITY_COST = {
     N: 2,
@@ -466,7 +467,7 @@ export function getEffectiveCharaPower(charId) {
     const inv = getCharaInv(charId) || { level: 1, count: 1 };
     const lv = Math.max(1, Number(inv.level) || 1);
     const rarity = inv.currentRarity || master?.rarity || 'N';
-    const baseVal = (inv.isEvolved && inv.customValue) ? Number(inv.customValue) : Number(master?.value || 1.05);
+    const baseVal = getCharaBaseValue(master, inv, 1.05);
     const rarityMult = ADVENTURE_RARITY_MULT[rarity] || 1.0;
     return (baseVal + lv * LV_BONUS_RATE) * rarityMult;
 }
@@ -567,8 +568,7 @@ export function renderCharaVisualHtml(charMaster, sizePx = 48, extraClass = '') 
         return `<div class="${extraClass}" style="width:${sizePx}px;height:${sizePx}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.floor(sizePx * 0.55)}px;">✏️</div>`;
     }
     if (charMaster.isStudyel || String(charMaster.id).startsWith('studyel_')) {
-        const parts = String(charMaster.id).split('_');
-        const formKey = parts[1] || 'general';
+        const formKey = extractStudyelFormKey(charMaster.id, 'general');
         const svgUri = getStudyelSvgDataUri(4, formKey, true);
         return `<img src="${svgUri}" alt="${charMaster.name || 'スタディエル'}" class="${extraClass}" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;border-radius:8px;">`;
     }
@@ -597,8 +597,8 @@ export function loadCharaCanvasImage(charMaster) {
 
     let srcUrl = '';
     if (charMaster.isStudyel || String(charMaster.id).startsWith('studyel_')) {
-        const parts = String(charMaster.id).split('_');
-        srcUrl = getStudyelSvgDataUri(4, parts[1] || 'general', true);
+        const formKey = extractStudyelFormKey(charMaster.id, 'general');
+        srcUrl = getStudyelSvgDataUri(4, formKey, true);
     } else if (isValidImgUrl(charMaster.imageUrl || charMaster.image || '')) {
         srcUrl = getOptimizedImgUrl(charMaster.imageUrl || charMaster.image, 'thumb');
     }

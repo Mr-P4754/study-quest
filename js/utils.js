@@ -2,7 +2,7 @@
 // js/utils.js (計算ロジック・チャート描画・音響制御)
 // ==========================================
 
-import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.2.0';
+import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.2.1';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 
@@ -25,6 +25,24 @@ export function getDisplayName(char, inv, isHtml = true) {
         name += isHtml ? '<span class="name-deco-reborn">🪽</span>' : '🪽';
     }
     return name;
+}
+
+/**
+ * キャラクターの基礎補正値を取得する（進化済み・転生済みの customValue を統一参照）
+ * @param {Object|null} charMaster キャラクターマスターデータ
+ * @param {Object|null} inv ユーザーのキャラクター所持データ
+ * @param {number} [fallback=1.0] マスター未設定時のデフォルト値
+ * @returns {number}
+ */
+export function getCharaBaseValue(charMaster, inv, fallback = 1.0) {
+    const hasCustom = Boolean(
+        inv &&
+        (inv.isEvolved || (Number(inv.reincarnationCount) || 0) > 0) &&
+        Number(inv.customValue) > 0
+    );
+    if (hasCustom) return Number(inv.customValue);
+    const masterVal = Number(charMaster?.value);
+    return Number.isFinite(masterVal) && masterVal > 0 ? masterVal : fallback;
 }
 
 /**
@@ -384,17 +402,44 @@ export function toggleMute() {
 }
 
 export function playSE(type) {
-    if (runtimeState.isMuted) return;
+    if (runtimeState.isMuted || !audioCtx) return;
     if (audioCtx.state === 'suspended') {
         audioCtx.resume().catch(e => console.warn('AudioContext resume was blocked', e));
     }
     try {
+        const now = audioCtx.currentTime;
+        if (type === 'win') {
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                const t = now + i * 0.1; const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'square'; o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.1); o.start(t); o.stop(t + 0.1);
+            });
+            return;
+        }
+        if (type === 'special') {
+            [587.33, 880.00, 1174.66].forEach((freq, i) => {
+                const t = now + i * 0.06;
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(freq, t);
+                o.frequency.exponentialRampToValueAtTime(freq * 1.25, t + 0.14);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                g.gain.setValueAtTime(0.18, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                o.start(t);
+                o.stop(t + 0.16);
+            });
+            return;
+        }
         const osc = audioCtx.createOscillator();
         const gainNode = audioCtx.createGain();
         osc.connect(gainNode);
         gainNode.connect(audioCtx.destination);
-        const now = audioCtx.currentTime;
-        if (type === 'type_hit') {
+        if (type === 'select') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(740, now); osc.frequency.exponentialRampToValueAtTime(988, now + 0.06); gainNode.gain.setValueAtTime(0.12, now); gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.07); osc.start(now); osc.stop(now + 0.07);
+        } else if (type === 'cancel') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(260, now + 0.09); gainNode.gain.setValueAtTime(0.12, now); gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1); osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'type_hit') {
             osc.type = 'triangle'; osc.frequency.setValueAtTime(1500, now); gainNode.gain.setValueAtTime(0.15, now); gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.08); osc.start(now); osc.stop(now + 0.08);
         } else if (type === 'type_miss') {
             osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, now); osc.frequency.linearRampToValueAtTime(50, now + 0.15); gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.linearRampToValueAtTime(0.001, now + 0.15); osc.start(now); osc.stop(now + 0.15);
@@ -402,11 +447,6 @@ export function playSE(type) {
             osc.type = 'sine'; osc.frequency.setValueAtTime(880, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.1); gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1);
         } else if (type === 'miss') {
             osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(100, now + 0.3); gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.linearRampToValueAtTime(0.01, now + 0.3); osc.start(now); osc.stop(now + 0.3);
-        } else if (type === 'win') {
-            osc.type = 'square'; gainNode.gain.value = 0.1;
-            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
-                const t = now + i * 0.1; const o = audioCtx.createOscillator(); const g = audioCtx.createGain(); o.type = 'square'; o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.1); o.start(t); o.stop(t + 0.1);
-            });
         } else if (type === 'lose') {
             osc.type = 'triangle'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(50, now + 1.0); gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.linearRampToValueAtTime(0.01, now + 1.0); osc.start(now); osc.stop(now + 1.0);
         } else if (type === 'count') {

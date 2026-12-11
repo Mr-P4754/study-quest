@@ -396,6 +396,35 @@ body.theme-light #pause-chara-info {
     color: #1e293b;
 }
 
+.pause-chara-name {
+    font-weight: bold;
+    color: #ecf0f1;
+    font-size: 0.9em;
+}
+.pause-chara-lv {
+    color: #f39c12;
+    font-weight: bold;
+    font-size: 0.8em;
+}
+.pause-chara-meta {
+    font-size: 0.7em;
+    color: #bdc3c7;
+}
+.pause-chara-empty {
+    color: #bdc3c7;
+    font-size: 0.8em;
+}
+body.theme-light .pause-chara-name {
+    color: #0f172a;
+}
+body.theme-light .pause-chara-lv {
+    color: #d97706;
+}
+body.theme-light .pause-chara-meta,
+body.theme-light .pause-chara-empty {
+    color: #475569;
+}
+
 body.theme-light .pause-note {
     color: #64748b;
 }

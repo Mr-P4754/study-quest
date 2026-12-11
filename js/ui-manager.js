@@ -5,10 +5,11 @@
 import {
     gameState,
     rawData,
+    playData,
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     getDisplayName,
@@ -18,10 +19,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.2.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.2.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -629,6 +630,8 @@ export function returnToCurrentCategory() {
 // ==========================================
 export function openUnitSelection() { 
     closeAllCategoryModals();
+    runtimeState.tempOaths = [];
+    runtimeState.tempReliefs = [];
     const unitTitle = document.getElementById('unit-select-title'); 
     if(unitTitle) { unitTitle.innerText = "クエスト出発"; unitTitle.style.color = "#2c3e50"; } 
     
@@ -663,6 +666,8 @@ export function closeUnitSelection() {
 
 export function openRandomMenu() { 
     closeAllCategoryModals();
+    runtimeState.tempOaths = [];
+    runtimeState.tempReliefs = [];
     populateGradeSelect(document.getElementById('random-grade-select'), '学年を選択...');
     const hpSelect = document.getElementById('random-boss-hp-select');
     if (hpSelect) hpSelect.value = "1000";
@@ -677,6 +682,8 @@ export function closeRandomMenu() {
 
 export function openTypingMenu() { 
     closeAllCategoryModals();
+    runtimeState.tempOaths = [];
+    runtimeState.tempReliefs = [];
     populateGradeSelect(document.getElementById('typing-grade-select'), '学年を選択...');
     const hpSelect = document.getElementById('typing-boss-hp-select');
     if (hpSelect) hpSelect.value = "1000";
@@ -754,6 +761,7 @@ export function openOathMenu() {
 }
 
 export function closeOathMenu() {
+    runtimeState.tempOaths = [];
     document.getElementById('oath-overlay')?.classList.add('hidden');
     if (runtimeState.oathOrigin === 'survival') {
         document.getElementById('survival-overlay')?.classList.remove('hidden');
@@ -788,6 +796,7 @@ export function openReliefMenu() {
 }
 
 export function closeReliefMenu() {
+    runtimeState.tempReliefs = [];
     document.getElementById('relief-overlay')?.classList.add('hidden');
     if (runtimeState.oathOrigin === 'survival') {
         document.getElementById('survival-overlay')?.classList.remove('hidden');
@@ -1658,9 +1667,11 @@ export function showConfirm(msg) { return showAppModal(msg, 'confirm'); }
 // プレイガイドモジュール
 // ==========================================
 export const GuideModule = {
-    open: function(topicId = null) {
+    _onCloseCallback: null,
+    open: function(topicId = null, options = {}) {
         const existing = document.getElementById('guide-overlay');
         if (existing) existing.remove();
+        this._onCloseCallback = (options && typeof options.onClose === 'function') ? options.onClose : null;
         
         const overlay = document.createElement('div');
         overlay.id = 'guide-overlay';
@@ -1682,6 +1693,15 @@ export const GuideModule = {
     close: function() {
         const overlay = document.getElementById('guide-overlay');
         if (overlay) overlay.remove();
+        const cb = this._onCloseCallback;
+        this._onCloseCallback = null;
+        if (typeof cb === 'function') {
+            try {
+                cb();
+            } catch (e) {
+                console.warn('[GuideModule] onClose callback error:', e);
+            }
+        }
     },
     
     showCategoryList: function() {

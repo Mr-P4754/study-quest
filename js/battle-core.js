@@ -10,11 +10,13 @@ import {
     runtimeState,
     LV_BONUS_RATE,
     RARITY_CAPS,
+    EXP_REQ,
     saveGame
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     getDisplayName,
+    getCharaBaseValue,
     resolveCharaSkills,
     getGradeMultiplier,
     playSE,
@@ -23,22 +25,22 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=12.2.0';
+} from './gacha-shop.js?v=12.2.1';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
-import { cloudSync } from './api.js?v=12.2.0';
-import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=12.2.0';
+import { cloudSync } from './api.js?v=12.2.1';
+import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=12.2.1';
 
 export function showCutIn(t) { 
     const str = String(t);
@@ -132,19 +134,19 @@ export function togglePause() {
 
         if(mainChara) {
             const inv = (gameState.charaInventory && gameState.charaInventory[mainId]) || (gameState.charaInventory && gameState.charaInventory[mainChara.id]) || { level: 1 };
-            const baseVal = (inv.isEvolved && inv.customValue) ? inv.customValue : mainChara.value;
+            const baseVal = getCharaBaseValue(mainChara, inv, 1.0);
             const r = inv.currentRarity || mainChara.rarity;
             const name = getDisplayName(mainChara, inv);
             let val = Number(baseVal) + (inv.level * LV_BONUS_RATE);
             infoBox.innerHTML = `
                 ${iconsHtml}
                 <div style="text-align:left;">
-                    <div style="font-weight:bold; color:#ecf0f1; font-size:0.9em;">${name}</div>
-                    <div style="color:#f39c12; font-weight:bold; font-size:0.8em;">Lv.${inv.level}</div>
-                    <div style="font-size:0.7em; color:#bdc3c7;"><span class="rarity-${r}" style="font-weight:bold; font-size:1.2em; margin-right:5px;">${r}</span>メイン効果: x${val.toFixed(2)}</div>
+                    <div class="pause-chara-name">${name}</div>
+                    <div class="pause-chara-lv">Lv.${inv.level}</div>
+                    <div class="pause-chara-meta"><span class="rarity-${r}" style="font-weight:bold; font-size:1.2em; margin-right:5px;">${r}</span>メイン効果: x${val.toFixed(2)}</div>
                 </div>
             `;
-        } else { infoBox.innerHTML = `${iconsHtml}<div style="color:#bdc3c7; font-size:0.8em;">装備なし</div>`; }
+        } else { infoBox.innerHTML = `${iconsHtml}<div class="pause-chara-empty">装備なし</div>`; }
     }
 }
 
@@ -154,6 +156,14 @@ export function resumeGame() {
 }
 
 export async function retryGame() { 
+    if (typeof rogueData !== 'undefined' && rogueData.active) {
+        if (typeof showAppModal === 'function') {
+            await showAppModal("探索モード中はリトライできません。", "alert");
+        } else {
+            alert("探索モード中はリトライできません。");
+        }
+        return;
+    }
     if (!(await showConfirm("やり直しますか？"))) return; 
     hideAllQuizImages();
     runtimeState.isGameActive = false; 
@@ -206,10 +216,6 @@ export async function retryGame() {
     }
     else if (playData.isRevenge) { 
         if (typeof window.startRevengeMode === 'function') window.startRevengeMode(); 
-    }
-    else if (typeof rogueData !== 'undefined' && rogueData.active) { 
-        alert("探索モード中はリトライできません。"); 
-        resumeGame(); 
     }
     else { 
         if (typeof window.startGame === 'function') window.startGame(); 
@@ -399,7 +405,7 @@ export function getCharaStats(options = {}) {
 
             let userChara = (gameState.charaInventory && gameState.charaInventory[charId]) || (gameState.charaInventory && gameState.charaInventory[charaData.id]);
             let level = (userChara && typeof userChara.level === 'number' && userChara.level >= 1) ? userChara.level : 1;
-            let baseVal = (userChara && userChara.isEvolved && userChara.customValue) ? userChara.customValue : Number(charaData.value || 1.0);
+            let baseVal = getCharaBaseValue(charaData, userChara, 1.0);
             let finalVal = Number(baseVal) + (level * LV_BONUS_RATE);
             let bonusAmount = Math.max(0, finalVal - 1.0); // 1.0からの超過補正量
 
@@ -540,7 +546,7 @@ export function getMainCharaSkillAttribute() {
 
     const inv = (gameState.charaInventory && gameState.charaInventory[mainId]) || {};
     const level = (typeof inv.level === 'number' && inv.level >= 1) ? inv.level : 1;
-    const baseVal = (inv.isEvolved && inv.customValue) ? inv.customValue : Number(cMaster.value || 1.0);
+    const baseVal = getCharaBaseValue(cMaster, inv, 1.0);
     const finalVal = Number(baseVal) + (level * LV_BONUS_RATE);
     const skills = resolveCharaSkills(cMaster, inv);
 
@@ -972,6 +978,7 @@ export function finishGame(isClear) {
     }
     if(resScoreSpan) resScoreSpan.innerText = playData.isCalculation ? playData.calcQIndex : gameState.score; 
     
+    if (resDrop) resDrop.style.display = '';
     if (typeof rogueData !== 'undefined' && rogueData.active) {
         if (dropInfo.isRogueChar) {
             if (resDrop) resDrop.innerHTML = `仲間になった！: <span style="font-size:1.2em;">📦</span> [${dropInfo.rarity}] <b>${dropInfo.name}</b> (+1)`;

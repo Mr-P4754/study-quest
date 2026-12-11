@@ -9,7 +9,7 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     playSE,
@@ -17,8 +17,9 @@ import {
     stopBGM,
     toggleMute,
     getGradeMultiplier,
+    getCharaBaseValue,
     parseSkillTypes
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     closeAllCategoryModals,
@@ -26,9 +27,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
 
 import {
     loadQuestionPool,
@@ -51,21 +52,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=12.2.0';
+} from './quiz-adapter.js?v=12.2.1';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=12.2.0';
+} from './qr-share-core.js?v=12.2.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.2.0';
+} from './adventure-tutorial.js?v=12.2.1';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義
@@ -327,7 +328,7 @@ function buildPlayerPartyMemberFromId(charId) {
     const primaryAttr = getCharaPrimaryAttr(strId, master);
     const heldItem = getCharaHeldItemData(strId);
     const level = Math.max(1, Number(inv.level) || 1);
-    const value = (inv.isEvolved && inv.customValue) ? Number(inv.customValue) : Number(master.value || 1.05);
+    const value = getCharaBaseValue(master, inv, 1.05);
     return {
         id: strId,
         name: master.name || '文房具',
@@ -830,16 +831,15 @@ function bindDomEvents() {
         openAdventureTutorial('paint', {
             allowSpotlight: true,
             onSpotlight: () => startAdventureSpotlightTour('paint', { finalLabel: '▶ バトルにもどる', onFinish: resumeSilent }),
-            onTextGuide: () => {
-                if (wasPlaying) togglePause(true);
-            },
             onClose: resumeSilent
         });
     });
     document.getElementById('pt-pause-btn')?.addEventListener('click', () => togglePause());
     document.getElementById('pt-pin-status')?.addEventListener('click', () => {
         if (ptState.pinnedCell) {
+            const prev = ptState.pinnedCell;
             ptState.pinnedCell = null;
+            renderCellDom(prev.r, prev.c, false);
             playSE('count');
             syncPinUI();
         }
@@ -2326,12 +2326,12 @@ function computeAndSaveRewards(counts, isWin, isDraw) {
             bluePages = Math.floor(totalBonusPages / 2);
         }
     } else if (isDraw) {
-        // 完全同率は勝利時の70%支給＆連勝維持
-        earnedXp = Math.floor(winBaseXp * 0.70);
+        // 完全同率は勝利時の70%支給＆連勝維持（ただし1問以上正解必須）
+        earnedXp = ptState.correctCount > 0 ? Math.floor(winBaseXp * 0.70) : 0;
     } else {
-        // 敗北時：勝利時の50%〜65%（自色面積%に比例）を確実に保証
+        // 敗北時：1問以上正解していれば勝利時の50%〜65%（自色面積%に比例）を支給、0問正解の完全放置は0 XP
         const loseRatio = 0.50 + Math.min(0.15, (counts.playerPct / 100) * 0.30);
-        earnedXp = Math.floor(winBaseXp * loseRatio);
+        earnedXp = ptState.correctCount > 0 ? Math.floor(winBaseXp * loseRatio) : 0;
         pState.currentStreak = 0;
     }
 

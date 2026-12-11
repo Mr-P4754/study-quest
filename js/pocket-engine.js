@@ -11,7 +11,7 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=12.2.0';
+} from './state.js?v=12.2.1';
 
 import {
     playSE,
@@ -20,9 +20,10 @@ import {
     toggleMute,
     getGradeMultiplier,
     getDisplayName,
+    getCharaBaseValue,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=12.2.0';
+} from './utils.js?v=12.2.1';
 
 import {
     closeAllCategoryModals,
@@ -30,16 +31,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=12.2.0';
+} from './ui-manager.js?v=12.2.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=12.2.0';
+} from './qr-share-core.js?v=12.2.1';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -62,14 +63,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=12.2.0';
+} from './quiz-adapter.js?v=12.2.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.2.0';
+} from './adventure-tutorial.js?v=12.2.1';
 
 // ==========================================
 // 定数・マスター定義
@@ -281,7 +282,7 @@ export function buildPocketCard(charId, options = {}) {
     const isReborn = Boolean(inv?.reincarnationCount > 0);
 
     // キャラ固有のvalueとIDハッシュから10刻み基礎HPを決定
-    const rawVal = (inv?.isEvolved && inv?.customValue) ? Number(inv.customValue) : Number(master.value || 1.05);
+    const rawVal = getCharaBaseValue(master, inv, 1.05);
     const valNorm = Math.max(0, Math.min(1, (rawVal - 1.0) / 0.8));
     const hashBias = (hashString(master.id) % 5) * 0.08;
     const t = Math.max(0, Math.min(1, valNorm * 0.72 + hashBias));
@@ -1947,6 +1948,7 @@ function handlePlayerFieldCardTap(zone, benchIdx) {
 
 function handleUseRedPage() {
     if (!_battle || !_battle.active || _battle.isLocked || _battle.phase !== 'action') return;
+    if (_battle.turnIndex <= 1) return;
     const p = _battle.player;
     const ownedRed = Number(gameState.inventory?.redPages) || 0;
     if (ownedRed < 1 || p.redPageUsed) return;
@@ -2572,9 +2574,12 @@ async function confirmExitPocketBattle() {
         exitPocketBattleToSetup();
         return;
     }
+    const pausedQuiz = pausePocketQuizTimer();
     const ok = await showConfirm('対戦をやめて準備画面にもどりますか？\n（※所持キャラやXPは減りません）');
     if (ok) {
         exitPocketBattleToSetup();
+    } else if (pausedQuiz && _battle && _battle.active) {
+        resumePocketQuizTimer();
     }
 }
 
@@ -2841,10 +2846,13 @@ function renderBattleBoard() {
     const ownedBlue = Number(gameState.inventory?.bluePages) || 0;
     const redBtn = document.getElementById('pk-goods-red-btn');
     if (redBtn) {
-        const canRed = isActionReady && ownedRed >= 1 && !p.redPageUsed;
+        const canRed = isActionReady && _battle.turnIndex > 1 && ownedRed >= 1 && !p.redPageUsed;
         redBtn.disabled = !canRed;
         redBtn.className = `pk-util-btn ${canRed ? 'red-ready' : ''}`;
         redBtn.textContent = p.redPageUsed ? '📕済' : (ownedRed >= 1 ? '📕+30' : '📕未所持');
+        redBtn.title = (_battle.turnIndex <= 1 && !p.redPageUsed && ownedRed >= 1)
+            ? '先攻1ターン目は攻撃できないため使用できません'
+            : '';
     }
 
     const blueBtn = document.getElementById('pk-goods-blue-btn');
