@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.0.0">
-    <link rel="stylesheet" href="css/layout.css?v=13.0.0">
-    <link rel="stylesheet" href="css/components.css?v=13.0.0">
-    <link rel="stylesheet" href="css/quests.css?v=13.0.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.0.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.0.0">
-    <link rel="stylesheet" href="css/studyel.css?v=13.0.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.0.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.0.0">
-    <link rel="stylesheet" href="css/paint.css?v=13.0.0">
-    <link rel="stylesheet" href="css/defense.css?v=13.0.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.0.0">
-    <link rel="stylesheet" href="css/pocket.css?v=13.0.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.0.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.0.0">
+    <link rel="stylesheet" href="css/base.css?v=13.1.0">
+    <link rel="stylesheet" href="css/layout.css?v=13.1.0">
+    <link rel="stylesheet" href="css/components.css?v=13.1.0">
+    <link rel="stylesheet" href="css/quests.css?v=13.1.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.1.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.1.0">
+    <link rel="stylesheet" href="css/studyel.css?v=13.1.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.1.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.1.0">
+    <link rel="stylesheet" href="css/paint.css?v=13.1.0">
+    <link rel="stylesheet" href="css/defense.css?v=13.1.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.1.0">
+    <link rel="stylesheet" href="css/pocket.css?v=13.1.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.1.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.1.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -43,7 +43,7 @@
             }
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.0.0"></script>
+    <script src="js/lib/jsQR.min.js?v=13.1.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.0.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.1.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1444,7 +1444,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.0.0（最新：規模B対応「￥0 限界突破」基盤・サーバー側認証＆データ保護）</h4>
+            <h4>Ver 13.1.0（最新：保守性モジュール分割・ショップ改ざん防止＆目標進捗バー）</h4>
+            <ul>
+                <li>🧩 <b>共通基盤統合＆大規模モジュールの非破壊分割</b>: 6ファイルに重複していたHTMLエスケープ等の汎用処理を <code>js/core/dom-utils.js</code> へ一本化し、<code>gacha-shop.js</code>・<code>api.js</code>・ディフェンス/クラフトエンジンの定数・設計図・キャッシュ・同期キューを責務別サブモジュールへ分割しました（既存API・セーブ完全互換）。</li>
+                <li>🛡️ <b>ショップ購入＆称号受取の正規価格再検証（改ざん耐性強化）</b>: 許可証・アイテム強化・アバター・書物交換・称号報酬のすべてをマスター定義からの再計算方式へ統一し、不正引数による価格改ざんを完全遮断しました。</li>
+                <li>📊 <b>高額許可証の達成率プログレスバー表示＆CI完全性ゲート拡充</b>: サブスロット解放許可証・ファーム拡張許可証に現在の達成率と残りXPの進捗バーを追加。Service Worker の全JSプリキャッシュ網羅チェックおよび <code>index.html</code> クリックハンドラ整合チェックを自動CIへ組み込みました。</li>
+            </ul>
+            <h4>Ver 13.0.0（規模B対応「￥0 限界突破」基盤・サーバー側認証＆データ保護）</h4>
             <ul>
                 <li>🚀 <b>問題・マスターの GitHub Pages 静的JSON配信化（GAS読込95%削減）</b>: 毎日自動＆即時ミラー生成される静的JSON（<code>./data/manifest.json</code>・<code>master.json</code>・学年別ファイル）を優先取得する方式へ刷新。通常起動時のGAS負荷をほぼゼロへ圧縮し、未生成環境では自動でGASへフォールバックする完全互換設計です。</li>
                 <li>🔐 <b>サーバー側認証 v2（端末秘密鍵・引き継ぎQR＆あいことばPIN）</b>: 公開IDとは別に端末固有の256bit秘密トークンを自動発行し、小学生にログイン操作を増やすことなく他者からの乗っ取り・誤上書きを遮断。IDカードへローカル生成の「引き継ぎQR」を自動合成し、カメラ無しPC向けの4〜6桁「あいことばPIN」設定にも対応しました。</li>
@@ -1861,7 +1867,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.0.0"></script>
+<script type="module" src="js/main.js?v=13.1.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

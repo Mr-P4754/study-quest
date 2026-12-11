@@ -11,7 +11,7 @@ import {
     saveGame,
     getAuthSecret,
     getHasTransferPin
-} from './state.js?v=13.0.0';
+} from './state.js?v=13.1.0';
 
 import {
     getDisplayName,
@@ -21,7 +21,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.0.0';
+} from './utils.js?v=13.1.0';
 
 import {
     cloudSync,
@@ -30,9 +30,10 @@ import {
     setTransferPinApi,
     parseTransferQrPayload,
     downloadData
-} from './api.js?v=13.0.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=13.0.0';
-import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.0.0';
+} from './api.js?v=13.1.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.1.0';
+import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.1.0';
+import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.1.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -351,12 +352,7 @@ export async function clearAllCacheConfirm() {
     }
 }
 
-if (typeof window !== 'undefined') {
-    window.manualReloadCache = manualReloadCache;
-    window.syncAllGradesNow = syncAllGradesNow;
-    window.clearAllCacheConfirm = clearAllCacheConfirm;
-    window.renderQuestionCacheStatus = renderQuestionCacheStatus;
-}
+// グローバル公開は js/main.js で一元バインド (REQ-REF03)
 
 export function filterUnits() {
     const gSelect = document.getElementById('grade-select'); 
@@ -1153,12 +1149,7 @@ export async function generateAndDownloadIdCard() {
     }
 }
 
-if (typeof window !== 'undefined') {
-    window.generateAndDownloadIdCard = generateAndDownloadIdCard;
-    window.updateCloudSyncIndicator = updateCloudSyncIndicator;
-    window.registerTransferPin = registerTransferPin;
-    window.openTransferQrScanner = openTransferQrScanner;
-}
+// グローバル公開は js/main.js で一元バインド (REQ-REF03)
 
 
 export function openVersionHistory() { 
@@ -1281,14 +1272,7 @@ export function checkAdminGifts() {
 // ==========================================
 let isSubmittingGiftCode = false;
 
-function escapeGiftHtml(str) {
-    return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+// escapeGiftHtml は js/core/dom-utils.js の escapeHtml を共通インポート済
 
 function setGiftCodeFeedback(type, message) {
     const el = document.getElementById('gift-code-feedback');

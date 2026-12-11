@@ -10,14 +10,15 @@ import {
     scheduleSaveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=13.0.0';
+} from './state.js?v=13.1.0';
+import { escapeHtml } from './core/dom-utils.js?v=13.1.0';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=13.0.0';
+} from './utils.js?v=13.1.0';
 
 import {
     showAlert,
@@ -26,19 +27,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=13.0.0';
+} from './ui-manager.js?v=13.1.0';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=13.0.0';
+} from './studyel-engine.js?v=13.1.0';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=13.0.0';
+} from './avatar-engine.js?v=13.1.0';
 
 import {
     loadQuestionPool,
@@ -55,21 +56,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=13.0.0';
+} from './quiz-adapter.js?v=13.1.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=13.0.0';
+} from './qr-share-core.js?v=13.1.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.0.0';
+} from './adventure-tutorial.js?v=13.1.0';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）
@@ -241,14 +242,7 @@ let _toastTimerId = null;
 // 共通ユーティリティ
 // ==========================================
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+// escapeHtml は js/core/dom-utils.js より共通インポート済
 
 function getTodayStr() {
     const d = new Date();
@@ -2737,15 +2731,6 @@ export function initTycoonEngine() {
     _initialized = true;
     ensureTycoonState();
     registerShareHandler('tycoon', handleIncomingTycoonShare);
-
-    if (typeof window !== 'undefined') {
-        window.openTycoonBase = openTycoonBase;
-        window.closeTycoonBase = closeTycoonBase;
-        window.addTycoonQuizBc = addTycoonQuizBc;
-        window.calcTycoonBasePerQuiz = calcTycoonBasePerQuiz;
-        window.initTycoonEngine = initTycoonEngine;
-        window.TycoonEngine = TycoonEngine;
-    }
 }
 
 export const TycoonEngine = {

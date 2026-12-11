@@ -1,9 +1,9 @@
 // ============================================================================
 // STUDY QUEST RPG - Service Worker (sw.js)
-// Ver 13.0.0: 規模B対応「￥0 限界突破」静的JSONミラー配信・認証v2・データ保護基盤
+// Ver 13.1.0: 保守性モジュール分割・共通基盤統合・ショップ改ざん防止・オフライン完全性CI
 // ============================================================================
 
-const CACHE_NAME = 'sq-static-v13.0.0';
+const CACHE_NAME = 'sq-static-v13.1.0';
 const IMG_CACHE_NAME = 'sq-img-v1';
 const IMG_CACHE_MAX_ENTRIES = 600;
 const AUDIO_CACHE_NAME = 'sq-audio-v1';
@@ -13,7 +13,7 @@ const DATA_CACHE_NAME = 'sq-data-v1';
 // 音声バックグラウンドキャッシュの多重取得防止セット
 const _audioCachingInFlight = new Set();
 
-// プレキャッシュ対象静的アセット一覧 (FR-03)
+// プレキャッシュ対象静的アセット一覧 (FR-03 / REQ-MOD04)
 // ※ 大型BGM(MP3)は初回ロード帯域保護のため除外し、初回再生時に sq-audio-v1 へ遅延キャッシュする
 const PRECACHE_ASSETS = [
     './',
@@ -21,46 +21,55 @@ const PRECACHE_ASSETS = [
     './manifest.json',
     './icons/icon-192.svg',
     './icons/icon-512.svg',
-    './css/base.css?v=13.0.0',
-    './css/layout.css?v=13.0.0',
-    './css/components.css?v=13.0.0',
-    './css/quests.css?v=13.0.0',
-    './css/quiz-image.css?v=13.0.0',
-    './css/special-quest.css?v=13.0.0',
-    './css/studyel.css?v=13.0.0',
-    './css/adventure-common.css?v=13.0.0',
-    './css/adventure-tutorial.css?v=13.0.0',
-    './css/onboarding.css?v=13.0.0',
-    './css/paint.css?v=13.0.0',
-    './css/defense.css?v=13.0.0',
-    './css/tycoon.css?v=13.0.0',
-    './css/pocket.css?v=13.0.0',
-    './css/craft-survival.css?v=13.0.0',
-    './js/lib/jsQR.min.js?v=13.0.0',
-    './js/lib/qr-encoder.js?v=13.0.0',
-    './js/main.js?v=13.0.0',
-    './js/state.js?v=13.0.0',
-    './js/studyel-engine.js?v=13.0.0',
-    './js/onboarding.js?v=13.0.0',
-    './js/utils.js?v=13.0.0',
-    './js/api.js?v=13.0.0',
-    './js/quiz-image-overlay.js?v=13.0.0',
-    './js/battle-core.js?v=13.0.0',
-    './js/quest-normal.js?v=13.0.0',
-    './js/quest-explore.js?v=13.0.0',
-    './js/gacha-shop.js?v=13.0.0',
-    './js/ui-manager.js?v=13.0.0',
-    './js/special-quest-engine.js?v=13.0.0',
-    './js/avatar-engine.js?v=13.0.0',
-    './js/farm-engine.js?v=13.0.0',
-    './js/quiz-adapter.js?v=13.0.0',
-    './js/qr-share-core.js?v=13.0.0',
-    './js/adventure-tutorial.js?v=13.0.0',
-    './js/paint-engine.js?v=13.0.0',
-    './js/defense-engine.js?v=13.0.0',
-    './js/tycoon-engine.js?v=13.0.0',
-    './js/pocket-engine.js?v=13.0.0',
-    './js/craft-survival-engine.js?v=13.0.0',
+    './css/base.css?v=13.1.0',
+    './css/layout.css?v=13.1.0',
+    './css/components.css?v=13.1.0',
+    './css/quests.css?v=13.1.0',
+    './css/quiz-image.css?v=13.1.0',
+    './css/special-quest.css?v=13.1.0',
+    './css/studyel.css?v=13.1.0',
+    './css/adventure-common.css?v=13.1.0',
+    './css/adventure-tutorial.css?v=13.1.0',
+    './css/onboarding.css?v=13.1.0',
+    './css/paint.css?v=13.1.0',
+    './css/defense.css?v=13.1.0',
+    './css/tycoon.css?v=13.1.0',
+    './css/pocket.css?v=13.1.0',
+    './css/craft-survival.css?v=13.1.0',
+    './js/lib/jsQR.min.js?v=13.1.0',
+    './js/lib/qr-encoder.js?v=13.1.0',
+    './js/core/dom-utils.js?v=13.1.0',
+    './js/api/question-cache-db.js?v=13.1.0',
+    './js/api/cloud-sync-queue.js?v=13.1.0',
+    './js/shop/missions-titles.js?v=13.1.0',
+    './js/shop/held-items.js?v=13.1.0',
+    './js/shop/shop-system.js?v=13.1.0',
+    './js/adventure/defense-defs.js?v=13.1.0',
+    './js/adventure/craft-defs.js?v=13.1.0',
+    './js/adventure/craft-blueprint.js?v=13.1.0',
+    './js/main.js?v=13.1.0',
+    './js/state.js?v=13.1.0',
+    './js/studyel-engine.js?v=13.1.0',
+    './js/onboarding.js?v=13.1.0',
+    './js/utils.js?v=13.1.0',
+    './js/api.js?v=13.1.0',
+    './js/quiz-image-overlay.js?v=13.1.0',
+    './js/battle-core.js?v=13.1.0',
+    './js/quest-normal.js?v=13.1.0',
+    './js/quest-explore.js?v=13.1.0',
+    './js/gacha-shop.js?v=13.1.0',
+    './js/ui-manager.js?v=13.1.0',
+    './js/special-quest-engine.js?v=13.1.0',
+    './js/avatar-engine.js?v=13.1.0',
+    './js/farm-engine.js?v=13.1.0',
+    './js/quiz-adapter.js?v=13.1.0',
+    './js/qr-share-core.js?v=13.1.0',
+    './js/adventure-tutorial.js?v=13.1.0',
+    './js/paint-engine.js?v=13.1.0',
+    './js/defense-engine.js?v=13.1.0',
+    './js/tycoon-engine.js?v=13.1.0',
+    './js/pocket-engine.js?v=13.1.0',
+    './js/craft-survival-engine.js?v=13.1.0',
     'https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap'
 ];
 

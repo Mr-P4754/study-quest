@@ -9,7 +9,7 @@ import {
     LV_BONUS_RATE,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=13.0.0';
+} from './state.js?v=13.1.0';
 
 import {
     ALL_GRADES,
@@ -23,11 +23,11 @@ import {
     renderSafeImg,
     getOptimizedImgUrl,
     hasQuestionImage
-} from './utils.js?v=13.0.0';
+} from './utils.js?v=13.1.0';
 
-import { addFarmExp } from './farm-engine.js?v=13.0.0';
-import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=13.0.0';
-import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=13.0.0';
+import { addFarmExp } from './farm-engine.js?v=13.1.0';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=13.1.0';
+import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=13.1.0';
 
 export const ADVENTURE_RARITY_COST = {
     N: 2,
@@ -625,12 +625,4 @@ export function loadCharaCanvasImage(charMaster) {
     });
 }
 
-/**
- * 小学生にも読みやすい数値フォーマット（12,500 / 15.2万 / 1.25億）
- */
-export function formatJaNumber(n) {
-    const val = Math.floor(Number(n) || 0);
-    if (val >= 100000000) return `${(val / 100000000).toFixed(2)}億`;
-    if (val >= 100000) return `${(val / 10000).toFixed(1)}万`;
-    return val.toLocaleString('ja-JP');
-}
+export { formatJaNumber } from './core/dom-utils.js?v=13.1.0';

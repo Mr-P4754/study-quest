@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=13.0.0';
+} from './state.js?v=13.1.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=13.0.0';
+} from './utils.js?v=13.1.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=13.0.0';
+} from './ui-manager.js?v=13.1.0';
 
 import {
     loadQuestionPool,
@@ -48,200 +48,48 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=13.0.0';
+} from './quiz-adapter.js?v=13.1.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=13.0.0';
+} from './qr-share-core.js?v=13.1.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.0.0';
-import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=13.0.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.1.0';
+import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=13.1.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.0.0';
+} from './adventure-tutorial.js?v=13.1.0';
 
-// ==========================================
-// 定数・マスター定義
-// ==========================================
-
-const GRID_SIZE = 7;
-const TOTAL_TILES = GRID_SIZE * GRID_SIZE; // 49
-const HQ_INDEX = 24; // (3, 3)
-const MAX_AP = 5;
-const MINING_SET_COUNT = 3;
-const MINING_TIME_SEC = 15;
-const MAX_SP = 3;
-const B62_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-
-const BUILDING_ORDER = ['W1', 'W2', 'T1', 'G1', 'A1', 'F1', 'H1'];
-
-const BUILDING_DEFS = {
-    W1: {
-        id: 'W1',
-        name: '木の柵',
-        emoji: '🪵',
-        cost: { w: 2, s: 0, m: 0 },
-        hp: [120, 195, 290],
-        maxCount: 20,
-        primaryRes: 'w',
-        walkable: false,
-        desc: '低コストの壁。モンスターの進路をふさいで足止め！'
-    },
-    W2: {
-        id: 'W2',
-        name: '石の城壁',
-        emoji: '🪨',
-        cost: { w: 1, s: 3, m: 0 },
-        hp: [320, 510, 740],
-        maxCount: 16,
-        primaryRes: 's',
-        walkable: false,
-        desc: 'とても頑丈な要塞の壁。高日数のボス防衛の要！'
-    },
-    T1: {
-        id: 'T1',
-        name: 'トゲトラップ',
-        emoji: '🌵',
-        cost: { w: 2, s: 2, m: 0 },
-        hp: [150, 235, 340],
-        maxCount: 10,
-        primaryRes: 'w',
-        walkable: true,
-        dmg: [48, 82, 125],
-        desc: '踏んだ敵に通過ダメージ＋一時足止め！通路に置こう'
-    },
-    G1: {
-        id: 'G1',
-        name: '見張り台',
-        emoji: '🗼',
-        cost: { w: 3, s: 2, m: 0 },
-        hp: [180, 280, 400],
-        maxCount: 4,
-        primaryRes: 'w',
-        walkable: false,
-        atkMult: [1.0, 1.35, 1.75],
-        desc: '所持キャラを1体配置！属性ごとの固有迎撃＆パッシブ発動'
-    },
-    A1: {
-        id: 'A1',
-        name: '魔石タレット',
-        emoji: '🔮',
-        cost: { w: 0, s: 2, m: 3 },
-        hp: [160, 250, 360],
-        maxCount: 6,
-        primaryRes: 'm',
-        walkable: false,
-        dmg: [68, 108, 158],
-        desc: 'クイズ正解時に一番近い敵へ貫通魔石レーザーを発射！'
-    },
-    F1: {
-        id: 'F1',
-        name: 'かがり火',
-        emoji: '🔥',
-        cost: { w: 3, s: 0, m: 1 },
-        hp: [140, 220, 320],
-        maxCount: 4,
-        primaryRes: 'w',
-        walkable: false,
-        decayCut: [0.12, 0.16, 0.20],
-        auraAtk: [0.15, 0.20, 0.25],
-        desc: '夜の焚き火減少を緩和＋周囲2マスの攻撃力UP（+15%〜）'
-    },
-    H1: {
-        id: 'H1',
-        name: '修理工房',
-        emoji: '⛲',
-        cost: { w: 3, s: 3, m: 2 },
-        hp: [150, 240, 350],
-        maxCount: 2,
-        primaryRes: 's',
-        walkable: false,
-        repairPct: [0.25, 0.30, 0.35],
-        desc: '毎朝（夜明け時）に全建築物＆本部HPを25%〜自動修復！'
-    }
-};
-
-const HQ_LEVELS = [
-    { lv: 1, maxHp: 500, cost: null, atk: 42 },
-    { lv: 2, maxHp: 750, cost: { w: 4, s: 4, m: 1 }, atk: 58 },
-    { lv: 3, maxHp: 1000, cost: { w: 6, s: 6, m: 2 }, atk: 76 },
-    { lv: 4, maxHp: 1250, cost: { w: 8, s: 8, m: 3 }, atk: 96 },
-    { lv: 5, maxHp: 1500, cost: { w: 10, s: 10, m: 5 }, atk: 120 }
-];
-
-const BOSS_MILESTONES = {
-    7: {
-        name: '紅月の巨狼',
-        emoji: '🐺',
-        bonusXp: 3000,
-        redPages: 3,
-        bluePages: 3,
-        title: '🔥 7夜突破の開拓者'
-    },
-    14: {
-        name: '闇夜の鉄巨人',
-        emoji: '🤖',
-        bonusXp: 6000,
-        redPages: 5,
-        bluePages: 5,
-        title: '⚔️ 14夜の要塞守護者'
-    },
-    21: {
-        name: '紅蓮のワイバーン',
-        emoji: '🐉',
-        bonusXp: 10000,
-        redPages: 7,
-        bluePages: 7,
-        title: '🛡️ 21夜の不屈の賢者'
-    },
-    30: {
-        name: '深淵の魔王',
-        emoji: '👹',
-        bonusXp: 15000,
-        redPages: 10,
-        bluePages: 10,
-        title: '👑 30夜制覇の覇王'
-    },
-    50: {
-        name: '終焉の古龍',
-        emoji: '🐲',
-        bonusXp: 25000,
-        redPages: 15,
-        bluePages: 15,
-        title: '🌟 50夜の伝説'
-    },
-    99: {
-        name: '99夜の支配者',
-        emoji: '👁️',
-        bonusXp: 50000,
-        redPages: 25,
-        bluePages: 25,
-        title: '🏆 伝説の99夜サバイバー'
-    }
-};
-
-const GUARD_PASSIVE_DESC = {
-    ATK: '🔥 ATK: 周囲2マスに高火力ショット（×1.55）',
-    TIME: '💧 TIME: 周囲2マス鈍足化＋夜タイマー +1.0秒',
-    EXP: '⚡ EXP: 範囲雷撃（最大3体）＋夜明けXP +15%',
-    ALL: '✨ ALL: 広範囲光弾＋正解毎に周囲設備を自動修復'
-};
-
-const PERIMETER_INDICES = (() => {
-    const arr = [];
-    for (let i = 0; i < TOTAL_TILES; i++) {
-        const r = Math.floor(i / GRID_SIZE);
-        const c = i % GRID_SIZE;
-        if (r === 0 || r === GRID_SIZE - 1 || c === 0 || c === GRID_SIZE - 1) arr.push(i);
-    }
-    return arr;
-})();
+import { escapeHtml as escHtml } from './core/dom-utils.js?v=13.1.0';
+import {
+    GRID_SIZE,
+    TOTAL_TILES,
+    HQ_INDEX,
+    MAX_AP,
+    MINING_SET_COUNT,
+    MINING_TIME_SEC,
+    MAX_SP,
+    B62_CHARS,
+    BUILDING_ORDER,
+    BUILDING_DEFS,
+    HQ_LEVELS,
+    BOSS_MILESTONES,
+    GUARD_PASSIVE_DESC,
+    PERIMETER_INDICES,
+    getBuildingMaxHp
+} from './adventure/craft-defs.js?v=13.1.0';
+import {
+    encodeTilesToB62,
+    hydrateCraftRunFromSave,
+    serializeCraftRunForSave,
+    decodeCraftBlueprintPayload
+} from './adventure/craft-blueprint.js?v=13.1.0';
 
 // ==========================================
 // ランタイム内部状態
@@ -272,14 +120,7 @@ let toastTimer = null;
 // ユーティリティ
 // ==========================================
 
-function escHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+// escHtml は js/core/dom-utils.js より共通インポート済
 
 function safeGetLastGrade(fallback = '小3') {
     try {
@@ -323,12 +164,7 @@ function ensureSurvivalState() {
     return sc;
 }
 
-function getBuildingMaxHp(typeId, lv = 1) {
-    const def = BUILDING_DEFS[typeId];
-    if (!def) return 100;
-    const clampedLv = Math.min(3, Math.max(1, Number(lv) || 1));
-    return def.hp[clampedLv - 1];
-}
+// getBuildingMaxHp は js/adventure/craft-defs.js よりインポート済
 
 function getUpgradeCost(typeId, nextLv) {
     const def = BUILDING_DEFS[typeId];
@@ -434,97 +270,16 @@ function showBoardToast(msg, durationMs = 2000) {
 // ==========================================
 
 function hydrateRunFromSave(saved) {
-    const tiles = new Map();
-    if (Array.isArray(saved.tiles)) {
-        saved.tiles.forEach(entry => {
-            if (!Array.isArray(entry) || entry.length < 4) return;
-            const idx = parseInt(entry[0], 10);
-            const typeId = String(entry[1]);
-            const lv = Math.min(3, Math.max(1, parseInt(entry[2], 10) || 1));
-            if (isNaN(idx) || idx < 0 || idx >= TOTAL_TILES || idx === HQ_INDEX) return;
-            if (!BUILDING_DEFS[typeId]) return;
-            const maxHp = getBuildingMaxHp(typeId, lv);
-            const hp = Math.min(maxHp, Math.max(1, Math.floor(Number(entry[3]) || maxHp)));
-            tiles.set(idx, { idx, typeId, lv, hp, maxHp });
-        });
-    }
-
-    // 見張り台キャラの安全復元（インベントリ欠損・重複・非G1タイルを除去）
-    const guards = {};
-    const usedCharIds = new Set();
-    if (saved.guards && typeof saved.guards === 'object') {
-        Object.keys(saved.guards).forEach(k => {
-            const idx = parseInt(k, 10);
-            const charId = String(saved.guards[k]);
-            const tile = tiles.get(idx);
-            if (!tile || tile.typeId !== 'G1') return;
-            if (!gameState.charaInventory || !gameState.charaInventory[charId]) return;
-            if (usedCharIds.has(charId)) return;
-            usedCharIds.add(charId);
-            guards[String(idx)] = charId;
-        });
-    }
-
-    const baseMaxHp = Math.min(1500, Math.max(500, Math.floor(Number(saved.baseMaxHp) || 500)));
-    const baseHp = Math.min(baseMaxHp, Math.max(1, Math.floor(Number(saved.baseHp) || baseMaxHp)));
-
-    return {
-        day: Math.max(1, parseInt(saved.day, 10) || 1),
-        phase: 'day',
-        ap: Math.min(MAX_AP, Math.max(0, Number.isFinite(Number(saved.ap)) ? parseInt(saved.ap, 10) : MAX_AP)),
-        grade: String(saved.grade || safeGetLastGrade('小3')),
-        subject: String(saved.subject || 'ALL'),
-        unit: String(saved.unit || 'ALL'),
-        baseHp,
-        baseMaxHp,
-        res: {
-            w: Math.max(0, parseInt(saved.res?.w, 10) || 0),
-            s: Math.max(0, parseInt(saved.res?.s, 10) || 0),
-            m: Math.max(0, parseInt(saved.res?.m, 10) || 0)
-        },
-        tiles,
-        guards,
-        pendingXp: Math.max(0, Math.floor(Number(saved.pendingXp) || 0)),
-        dayMiningCombo: 0,
-        isMockFriendRun: false,
-        friendMeta: null
-    };
+    return hydrateCraftRunFromSave(saved, {
+        charaInventory: gameState.charaInventory,
+        fallbackGrade: safeGetLastGrade('小3')
+    });
 }
 
 function serializeRunForSave(stateObj) {
-    const sparseTiles = [];
-    stateObj.tiles.forEach(t => {
-        if (t.hp > 0 && t.idx !== HQ_INDEX && BUILDING_DEFS[t.typeId]) {
-            sparseTiles.push([t.idx, t.typeId, t.lv, Math.max(1, Math.floor(t.hp))]);
-        }
+    return serializeCraftRunForSave(stateObj, {
+        charaInventory: gameState.charaInventory
     });
-    const cleanGuards = {};
-    Object.keys(stateObj.guards || {}).forEach(k => {
-        const tile = stateObj.tiles.get(Number(k));
-        const charId = String(stateObj.guards[k]);
-        if (tile && tile.typeId === 'G1' && gameState.charaInventory && gameState.charaInventory[charId]) {
-            cleanGuards[String(k)] = charId;
-        }
-    });
-
-    return {
-        day: stateObj.day,
-        phase: 'day', // 強制終了時は安全に朝（夜開始前）から再開
-        ap: stateObj.ap,
-        grade: stateObj.grade,
-        subject: stateObj.subject,
-        unit: stateObj.unit,
-        baseHp: Math.max(1, Math.floor(stateObj.baseHp)),
-        baseMaxHp: Math.max(500, Math.floor(stateObj.baseMaxHp)),
-        res: {
-            w: Math.max(0, Math.floor(stateObj.res.w)),
-            s: Math.max(0, Math.floor(stateObj.res.s)),
-            m: Math.max(0, Math.floor(stateObj.res.m))
-        },
-        tiles: sparseTiles,
-        guards: cleanGuards,
-        pendingXp: Math.max(0, Math.floor(stateObj.pendingXp || 0))
-    };
 }
 
 function persistActiveRun(syncCloud = false) {
@@ -550,16 +305,11 @@ function encodeBlueprintPayload() {
 
     let tileStr = '';
     const guardsArr = [];
-    let bestOrCurDay = Math.max(sc.bestDay || 0, src ? src.day : 1);
-    let baseMaxHp = src ? src.baseMaxHp : 500;
+    const bestOrCurDay = Math.max(sc.bestDay || 0, src ? src.day : 1);
+    const baseMaxHp = src ? src.baseMaxHp : 500;
 
     if (src) {
-        src.tiles.forEach(t => {
-            const typeIdx = BUILDING_ORDER.indexOf(t.typeId);
-            if (typeIdx < 0 || t.idx < 0 || t.idx >= TOTAL_TILES || t.idx === HQ_INDEX) return;
-            const kindLv = typeIdx * 3 + Math.min(2, Math.max(0, (t.lv || 1) - 1));
-            tileStr += B62_CHARS[t.idx] + B62_CHARS[kindLv];
-        });
+        tileStr = encodeTilesToB62(src.tiles);
         Object.keys(src.guards || {}).slice(0, 4).forEach(k => {
             const idx = parseInt(k, 10);
             const charId = String(src.guards[k]);
@@ -569,15 +319,11 @@ function encodeBlueprintPayload() {
             guardsArr.push([idx, charId, Math.max(1, Number(inv?.level) || 1), attrCode >= 0 ? attrCode : 0]);
         });
     } else {
-        // 未プレイ時用の見本拠点
         const demo = [
             [17, 'W2', 1], [23, 'W2', 1], [25, 'W2', 1], [31, 'W2', 1],
             [16, 'G1', 1], [18, 'A1', 1], [30, 'F1', 1]
         ];
-        demo.forEach(([idx, typeId, lv]) => {
-            const typeIdx = BUILDING_ORDER.indexOf(typeId);
-            tileStr += B62_CHARS[idx] + B62_CHARS[typeIdx * 3 + (lv - 1)];
-        });
+        tileStr = encodeTilesToB62(demo);
         const eqId = String(gameState.equipped || '1');
         const inv = getCharaInv(eqId);
         const attrCode = Math.max(0, ['ATK', 'TIME', 'EXP', 'ALL'].indexOf(getCharaPrimaryAttr(eqId)));
@@ -595,65 +341,7 @@ function encodeBlueprintPayload() {
 }
 
 function decodeBlueprintPayload(decoded) {
-    const data = decoded?.data || {};
-    const tiles = new Map();
-
-    if (typeof data.t === 'string') {
-        for (let i = 0; i + 1 < data.t.length; i += 2) {
-            const idx = B62_CHARS.indexOf(data.t[i]);
-            const kindLv = B62_CHARS.indexOf(data.t[i + 1]);
-            if (idx < 0 || idx >= TOTAL_TILES || idx === HQ_INDEX || kindLv < 0) continue;
-            const typeIdx = Math.floor(kindLv / 3);
-            const lv = (kindLv % 3) + 1;
-            const typeId = BUILDING_ORDER[typeIdx];
-            if (!typeId || !BUILDING_DEFS[typeId]) continue;
-            const maxHp = getBuildingMaxHp(typeId, lv);
-            tiles.set(idx, { idx, typeId, lv, hp: maxHp, maxHp });
-        }
-    } else if (Array.isArray(data.t)) {
-        data.t.forEach(entry => {
-            if (!Array.isArray(entry) || entry.length < 2) return;
-            const idx = parseInt(entry[0], 10);
-            const typeId = typeof entry[1] === 'number' ? BUILDING_ORDER[entry[1]] : String(entry[1]);
-            const lv = Math.min(3, Math.max(1, parseInt(entry[2], 10) || 1));
-            if (isNaN(idx) || idx < 0 || idx >= TOTAL_TILES || idx === HQ_INDEX || !BUILDING_DEFS[typeId]) return;
-            const maxHp = getBuildingMaxHp(typeId, lv);
-            tiles.set(idx, { idx, typeId, lv, hp: maxHp, maxHp });
-        });
-    }
-
-    const guards = {};
-    const guardProfiles = {};
-    const attrMap = ['ATK', 'TIME', 'EXP', 'ALL'];
-    if (Array.isArray(data.g)) {
-        data.g.slice(0, 4).forEach(entry => {
-            if (!Array.isArray(entry) || entry.length < 2) return;
-            const idx = parseInt(entry[0], 10);
-            const charId = String(entry[1]);
-            const lv = Math.max(1, parseInt(entry[2], 10) || 1);
-            const attr = attrMap[Number(entry[3]) || 0] || 'ATK';
-            const tile = tiles.get(idx);
-            if (!tile || tile.typeId !== 'G1') return;
-            guards[String(idx)] = charId;
-            guardProfiles[String(idx)] = { charId, lv, attr };
-        });
-    }
-
-    const { avatar, msg } = unpackAvatarCode(data.a);
-    const day = Math.max(1, parseInt(data.d, 10) || 1);
-    const baseMaxHp = Math.min(1500, Math.max(500, parseInt(data.h, 10) || 500));
-    const fingerprint = `${day}_${typeof data.t === 'string' ? data.t : JSON.stringify(data.t || [])}_${JSON.stringify(data.a || [])}`;
-
-    return {
-        day,
-        baseMaxHp,
-        avatar,
-        msg,
-        tiles,
-        guards,
-        guardProfiles,
-        fingerprint
-    };
+    return decodeCraftBlueprintPayload(decoded, { unpackAvatarCode });
 }
 
 // ==========================================

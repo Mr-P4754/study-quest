@@ -2442,4 +2442,40 @@
     font-weight: 800;
 }
 
+/* ==========================================
+   Ver 13.1.0: ショップ高額許可証 目標達成率プログレスバー (REQ-ECO02)
+   ========================================== */
+.shop-goal-progress {
+    margin-top: 6px;
+}
+.shop-goal-bar {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.25);
+    overflow: hidden;
+}
+.shop-goal-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    transition: width 0.25s ease;
+}
+.shop-goal-fill.is-ready {
+    background: linear-gradient(90deg, #10b981, #34d399);
+}
+.shop-goal-meta {
+    margin-top: 3px;
+    font-size: 0.72em;
+    font-weight: 700;
+    color: #d97706;
+}
+.shop-goal-meta.is-ready {
+    color: #059669;
+}
+body.theme-light .shop-goal-bar {
+    background: rgba(15, 23, 42, 0.12);
+}
+
+
 

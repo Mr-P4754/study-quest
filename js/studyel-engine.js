@@ -3,10 +3,11 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData } from './state.js?v=13.0.0';
-import { playSE } from './utils.js?v=13.0.0';
-import { showCutIn } from './battle-core.js?v=13.0.0';
-import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.0.0';
+import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState } from './state.js?v=13.1.0';
+import { playSE } from './utils.js?v=13.1.0';
+import { showCutIn } from './battle-core.js?v=13.1.0';
+import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.1.0';
+export { getDefaultStudyelState };
 
 // ------------------------------------------------------------
 // 定数・設定定義
@@ -123,38 +124,7 @@ let currentQuestionGrade = '';
 let currentQuestionSubject = '';
 let pinchHealTriggeredInQuest = false;
 
-// ------------------------------------------------------------
-// 初期データファクトリ
-// ------------------------------------------------------------
-export function getDefaultStudyelState(generation = 1, history = []) {
-    return {
-        stage: 1,            // 1:タマゴ, 2:幼体, 3:若体, 4:成体, 5:超越
-        totalCorrect: 0,     // 累計正解数 (0〜3000+)
-        nextMilestone: 100,  // 次回節目ボーナス基準値
-        generation: generation, // 世代数
-        categories: {
-            science: 0,      // 理系正解数
-            humanities: 0,   // 文系正解数
-            general: 0       // その他正解数
-        },
-        trainingStats: {
-            totalAttempts: 0,    // 正誤問わず解答試行総数
-            totalCorrect: 0,     // 幼体・若体期正解数
-            totalTimeSpent: 0,   // 総解答秒数
-            maxCombo: 0,         // 最大コンボ数
-            totalGradeWeight: 0  // 学年係数累計
-        },
-        finalStats: {
-            formId: null,        // 成体ID (例: studyel_science_gen1)
-            name: '',            // 成体表示名
-            baseValue: 1.50,     // 現在の補正値 (最大3.00)
-            bonusTime: 0.0,      // 追加秒数
-            bonusDamage: 0.0,    // コンボ追加ダメージ率
-            level: 1             // 覚醒初期レベル
-        },
-        history: Array.isArray(history) ? history : [] // 歴代成体IDリスト
-    };
-}
+// getDefaultStudyelState は js/state.js より単一ソースでインポート・再エクスポート済
 
 // ------------------------------------------------------------
 // 判定ヘルパー

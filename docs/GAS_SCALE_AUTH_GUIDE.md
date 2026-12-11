@@ -431,9 +431,24 @@ if (action === 'setPin') {
 
 ---
 
-## （任意）GAS「🚀 ゲームに即時反映」から GitHub Pages 静的JSONを即時更新する連携
+## （任意）GAS「🚀 ゲームに即時反映」から GitHub Pages 静的JSONを30秒で即時更新する連携 (REQ-OPS01)
 
-普段は毎日 04:00 JST に GitHub Actions が自動同期しますが、スプレッドシート編集後 **約30秒で全生徒へ静的JSON配信したい場合** は、以下の関数を `Code.gs` に追加し、Script Properties に `GITHUB_DISPATCH_TOKEN`（Fine-grained PAT：`Contents: Read & Write` または `Actions: Write` 権限のみ）を設定して `buildMasterJson` / `buildGradeJson` の末尾から呼ぶだけで全自動化できます。
+普段は毎日 04:00 JST に GitHub Actions が自動同期しますが、授業直前にスプレッドシートを編集して **約30秒で全生徒へ静的JSON配信したい場合** は、以下の3ステップで連携を有効化できます（GAS v4.0 の `Code.gs` には `triggerGitHubStaticSync_()` が既に組み込み済みのため、**コード編集不要**です）。
+
+### 3ステップ設定手順（所要約2分）
+1. **GitHub で最小権限トークン（Fine-grained PAT）を発行する**
+   - GitHub 右上アイコン ＞ **Settings ＞ Developer settings ＞ Personal access tokens ＞ Fine-grained tokens ＞ Generate new token**。
+   - **Token name**: `sq-gas-static-sync`（任意）
+   - **Repository access**: **Only select repositories** を選び、`Mr-P4754/study-quest` と `Mr-P4754/study-quest-rpg` の **2リポジトリのみ** を指定。
+   - **Repository permissions**: **Contents: Read and write**（※`repository_dispatch` API 実行に必要な最小権限。他権限はすべて No access のまま）。
+   - 「Generate token」を押して発行されたトークン（`github_pat_...`）をコピー。
+2. **GAS の「スクリプト プロパティ」へ登録する**
+   - 本番 `SQ_Master` ＞「拡張機能 ＞ Apps Script」＞ 左メニューの歯車「**プロジェクトの設定**」を開く。
+   - 下部「**スクリプト プロパティ** ＞ スクリプト プロパティを追加」をクリック。
+   - プロパティ名：`GITHUB_DISPATCH_TOKEN` ／ 値：手順1でコピーしたトークン →「保存」。
+3. **動作確認**
+   - `SQ_Master` メニュー「⚔️ STUDY QUEST ＞ ⚡ 共通マスターのみ即時反映」を実行。
+   - 約5秒後に GitHub の「Actions」タブで **`Deploy static content to Pages`（Triggered via repository_dispatch）** が自動起動し、約30〜40秒で全生徒向け静的JSONへ反映されます。
 
 ```javascript
 function triggerGitHubStaticSync_() {

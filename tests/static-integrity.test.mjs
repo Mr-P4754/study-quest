@@ -224,4 +224,67 @@ describe('静的品質・整合性チェック (REQ-CI01)', () => {
         assert.ok(swSrc.includes("const DATA_CACHE_NAME = 'sq-data-v1'"), 'sw.js に DATA_CACHE_NAME が見つかりません');
         assert.ok(swSrc.includes('handleStaticDataRequest'), 'sw.js に静的JSONミラー用ハンドラが見つかりません');
     });
+
+    it('Ver 13.1.0: js/ 配下の全JSファイルが sw.js PRECACHE_ASSETS に網羅登録されていること (REQ-MOD04)', () => {
+        const swSrc = fs.readFileSync(SW_PATH, 'utf-8');
+        const precacheMatch = swSrc.match(/const\s+PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+        assert.ok(precacheMatch, 'sw.js に PRECACHE_ASSETS が見つかりません');
+        const precachedRelSet = new Set(
+            [...precacheMatch[1].matchAll(/['"]\.\/([^?'"\n]+)(?:\?[^'"\n]*)?['"]/g)].map(m => m[1])
+        );
+        const missing = [];
+        for (const file of JS_FILES) {
+            const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+            if (!precachedRelSet.has(rel)) {
+                missing.push(rel);
+            }
+        }
+        assert.deepEqual(
+            missing,
+            [],
+            `sw.js PRECACHE_ASSETS に未登録のJSファイルがあります（オフラインPWA漏れ）:\n${missing.join('\n')}`
+        );
+    });
+
+    it('Ver 13.1.0: index.html の全 onclick ハンドラが js/main.js でグローバル公開されていること (REQ-CI01)', () => {
+        const indexHtml = fs.readFileSync(INDEX_PATH, 'utf-8');
+        const mainSrc = stripComments(fs.readFileSync(path.join(ROOT, 'js/main.js'), 'utf-8'));
+
+        const exposed = new Set();
+        const globalBlock = mainSrc.match(/Object\.assign\(globalScope,\s*\{([\s\S]*?)\}\);/)?.[1] || '';
+        for (const rawLine of globalBlock.split('\n')) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            const m = line.match(/^([A-Za-z0-9_$]+)(?:\s*:|,|$)/);
+            if (m) exposed.add(m[1]);
+        }
+        for (const m of mainSrc.matchAll(/\bwindow\.([A-Za-z0-9_$]+)\s*=/g)) {
+            exposed.add(m[1]);
+        }
+        // 標準ブラウザグローバルは除外
+        ['event', 'window', 'document', 'location', 'history', 'this'].forEach(g => exposed.add(g));
+
+        const missingHandlers = new Set();
+        for (const m of indexHtml.matchAll(/\bonclick="([^"]+)"/g)) {
+            const expr = m[1].trim();
+            // 例: "foo()", "GuideModule.open('x')", "event.stopPropagation(); closeModal()"
+            for (const stmt of expr.split(';')) {
+                const s = stmt.trim();
+                if (!s) continue;
+                const callMatch = s.match(/^([A-Za-z_$][A-Za-z0-9_$]*)(?:\.[A-Za-z0-9_$]+)?\s*\(/);
+                if (callMatch) {
+                    const rootIdent = callMatch[1];
+                    if (!exposed.has(rootIdent)) {
+                        missingHandlers.add(`${rootIdent} (in "${expr}")`);
+                    }
+                }
+            }
+        }
+        assert.deepEqual(
+            [...missingHandlers],
+            [],
+            `index.html の onclick に js/main.js 未公開のシンボルがあります:\n${[...missingHandlers].join('\n')}`
+        );
+    });
 });
+

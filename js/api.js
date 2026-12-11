@@ -9,180 +9,32 @@ import {
     getSaveRevision, setSaveRevision, setHasTransferPin,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=13.0.0';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.0.0';
+} from './state.js?v=13.1.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.1.0';
+import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.1.0';
+import {
+    parseDateTime,
+    getCachedGradeData,
+    saveCachedGradeData,
+    clearQuestionCache,
+    getQuestionCacheStatus
+} from './api/question-cache-db.js?v=13.1.0';
+import {
+    createSavePayload,
+    validateSaveData,
+    CloudSyncQueue,
+    cloudSync
+} from './api/cloud-sync-queue.js?v=13.1.0';
 
-// ==========================================
-// IndexedDB スマートキャッシュマネージャー
-// （マスター更新日時 updatedAt に完全連動・UI/ゲーム挙動への悪影響を完全遮断）
-// ==========================================
-const DB_NAME = 'SQ_QuestionDatabase';
-const DB_VERSION = 1;
-const STORE_NAME = 'question_cache';
-
-/**
- * IndexedDB 接続オープンヘルパー（環境非対応やエラー時は安全に null を返却）
- */
-function openQuestionDB() {
-    return new Promise((resolve) => {
-        try {
-            const idb = typeof window !== 'undefined' ? window.indexedDB : null;
-            if (!idb) {
-                resolve(null);
-                return;
-            }
-            const req = idb.open(DB_NAME, DB_VERSION);
-            req.onupgradeneeded = (e) => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains(STORE_NAME)) {
-                    db.createObjectStore(STORE_NAME, { keyPath: 'grade' });
-                }
-            };
-            req.onsuccess = (e) => resolve(e.target.result);
-            req.onerror = () => resolve(null);
-        } catch (e) {
-            resolve(null);
-        }
-    });
-}
-
-/**
- * 日時文字列のタイムスタンプ化ヘルパー
- */
-function parseDateTime(timeStr) {
-    if (!timeStr) return 0;
-    try {
-        const s = timeStr.toString().trim().replace(/\//g, '-');
-        const t = Date.parse(s);
-        return isNaN(t) ? 0 : t;
-    } catch {
-        return 0;
-    }
-}
-
-/**
- * 指定学年の問題キャッシュを取得（半角正規化キーを優先検索し、全角キーもフォールバック対応）
- */
-async function getCachedGradeData(gradeCode) {
-    const db = await openQuestionDB();
-    if (!db) return null;
-    const clean = gradeCode ? gradeCode.toString().trim() : '';
-    const halfG = toHalfWidth(clean);
-    const fullG = toFullWidth(clean);
-
-    return new Promise((resolve) => {
-        try {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const store = tx.objectStore(STORE_NAME);
-
-            // 1. まず半角キー（正規化キー）で検索
-            const reqHalf = store.get(halfG);
-            reqHalf.onsuccess = () => {
-                if (reqHalf.result && reqHalf.result.data) {
-                    return resolve(reqHalf.result);
-                }
-                // 2. 半角で見つからず全角と異なる場合、全角キーでフォールバック検索
-                if (fullG && fullG !== halfG) {
-                    const reqFull = store.get(fullG);
-                    reqFull.onsuccess = () => {
-                        if (reqFull.result && reqFull.result.data) {
-                            return resolve(reqFull.result);
-                        }
-                        resolve(null);
-                    };
-                    reqFull.onerror = () => resolve(null);
-                } else {
-                    resolve(null);
-                }
-            };
-            reqHalf.onerror = () => resolve(null);
-        } catch (e) {
-            resolve(null);
-        }
-    });
-}
-
-/**
- * 指定学年の問題キャッシュを保存（半角正規化キー1本に統一し、古い全角キーがあれば自動消去）
- */
-async function saveCachedGradeData(gradeCode, data) {
-    const db = await openQuestionDB();
-    if (!db || !data) return;
-    const clean = gradeCode ? gradeCode.toString().trim() : '';
-    const halfG = toHalfWidth(clean);
-    const fullG = toFullWidth(clean);
-
-    return new Promise((resolve) => {
-        try {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            const store = tx.objectStore(STORE_NAME);
-            const updatedAt = String(data.updatedAt || data.version || '');
-            const questionCount = Array.isArray(data.questions) ? data.questions.length : 0;
-            const typingCount = Array.isArray(data.typing) ? data.typing.length : 0;
-
-            // 半角正規化キーで保存
-            store.put({
-                grade: halfG,
-                updatedAt: updatedAt,
-                questionCount: questionCount,
-                typingCount: typingCount,
-                data: data,
-                timestamp: Date.now()
-            });
-
-            // 過去の古い全角キー（例: '中１'）がストアに残っていれば削除して一本化
-            if (fullG && fullG !== halfG) {
-                store.delete(fullG);
-            }
-
-            tx.oncomplete = () => resolve(true);
-            tx.onerror = () => resolve(false);
-        } catch (e) {
-            resolve(false);
-        }
-    });
-}
-
-/**
- * 全問題キャッシュの完全消去（手動クリア・再同期安全弁）
- */
-export async function clearQuestionCache() {
-    const db = await openQuestionDB();
-    if (!db) return false;
-    return new Promise((resolve) => {
-        try {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            const store = tx.objectStore(STORE_NAME);
-            const req = store.clear();
-            req.onsuccess = () => {
-                console.log('[SQ-Cache] 問題キャッシュを完全消去しました。');
-                resolve(true);
-            };
-            req.onerror = () => resolve(false);
-        } catch (e) {
-            resolve(false);
-        }
-    });
-}
-
-/**
- * IndexedDB内の全学年キャッシュ状況を取得（可視化用）
- */
-export async function getQuestionCacheStatus() {
-    const db = await openQuestionDB();
-    if (!db) return [];
-    return new Promise((resolve) => {
-        try {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const store = tx.objectStore(STORE_NAME);
-            const req = store.getAll();
-            req.onsuccess = () => resolve(req.result || []);
-            req.onerror = () => resolve([]);
-        } catch (e) {
-            resolve([]);
-        }
-    });
-}
+// Facade 後方互換 re-export (REQ-MOD02)
+export {
+    clearQuestionCache,
+    getQuestionCacheStatus,
+    createSavePayload,
+    validateSaveData,
+    CloudSyncQueue,
+    cloudSync
+};
 
 /**
  * IndexedDB にキャッシュ済みの全学年データをメモリ（rawData.questions / typing）へ一括展開
@@ -266,356 +118,10 @@ export async function forceSyncAllGrades(onProgress) {
     return results;
 }
 
-if (typeof window !== 'undefined') {
-    window.clearQuestionCache = clearQuestionCache;
-    window.getQuestionCacheStatus = getQuestionCacheStatus;
-    window.hydrateAllCachedGrades = hydrateAllCachedGrades;
-    window.forceSyncGradeQuestions = forceSyncGradeQuestions;
-    window.forceSyncAllGrades = forceSyncAllGrades;
-}
+// キャッシュ操作関数のグローバル公開は js/main.js で一元バインド (REQ-REF03)
 
-// ==========================================
-// 強制クラウドセーブ＆ID自動保全システム (CloudSyncQueue)
-// ==========================================
-
-/**
- * クラウドセーブ用送信ペイロードの生成ヘルパー
- * （要件定義書 5. データモデルに準拠）
- */
-export function createSavePayload() {
-    let storedUserId = '';
-    try {
-        if (typeof localStorage !== 'undefined') storedUserId = localStorage.getItem('sq_user_id') || '';
-    } catch (e) {}
-    const rawUserId = runtimeState?.currentUserId || storedUserId || '';
-    return {
-        action: 'save',
-        protocolVersion: 2,
-        userId: String(rawUserId).trim(),
-        authSecret: getAuthSecret(),
-        baseRevision: getSaveRevision(),
-        data: {
-            xp: Number(gameState.xp) || 0,
-            equippedParty: Array.isArray(gameState.equippedParty) ? gameState.equippedParty : [String(gameState.equipped || '1'), null, null],
-            unlockedSlots: Number(gameState.unlockedSlots) || 1,
-            equipped: String((gameState.equippedParty && gameState.equippedParty[0]) || gameState.equipped || '1'),
-            itemLevels: gameState.itemLevels || {},
-            charaInventory: gameState.charaInventory || {},
-            heldItemInventory: gameState.heldItemInventory || {},
-            heldItemPityCount: Math.max(0, Math.min(HELD_ITEM_PITY_MAX, parseInt(gameState.heldItemPityCount, 10) || 0)),
-            teamParty: Array.isArray(gameState.teamParty) ? gameState.teamParty : [null, null, null],
-            missions: dailyMissions || {},
-            stats: gameState.stats || {},
-            subjectStats: gameState.subjectStats || {},
-            unlockedTitles: Array.isArray(gameState.unlockedTitles) ? gameState.unlockedTitles : [],
-            claimedGifts: Array.isArray(gameState.claimedGifts) ? gameState.claimedGifts : [],
-            claimedGiftCodes: Array.isArray(gameState.claimedGiftCodes) ? gameState.claimedGiftCodes : [],
-            revengeList: Array.isArray(gameState.revengeList) ? gameState.revengeList : [],
-            unitProgress: gameState.unitProgress || {},
-            inventory: gameState.inventory || {},
-            calcRecords: gameState.calcRecords || {},
-            studyel: gameState.studyel || {},
-            farm: gameState.farm || { unlockedSlots: FARM_DEFAULT_SLOTS, slots: Array(FARM_MAX_SLOTS).fill(null), totalCareCount: 0 },
-            avatar: gameState.avatar || {},
-            unlockedAvatars: Array.isArray(gameState.unlockedAvatars) ? gameState.unlockedAvatars : [],
-            theme: gameState.theme || 'dark',
-            paint: gameState.paint || {},
-            defense: gameState.defense || {},
-            tycoon: gameState.tycoon || {},
-            pocket: gameState.pocket || {},
-            survivalCraft: gameState.survivalCraft || {},
-            tutorialSeen: gameState.tutorialSeen || {},
-            onboarding: gameState.onboarding || {}
-        }
-    };
-}
-
-/**
- * クラウドセーブ前のデータ保護セーフガード検証
- * 空データ・未初期化状態でのクラウド上書きを物理遮断する
- */
-export function validateSaveData(payload) {
-    if (!payload || typeof payload !== 'object') return false;
-    if (!payload.userId) return false;
-    const d = payload.data;
-    if (!d || typeof d !== 'object') return false;
-
-    // 【最優先・絶対厳守安全ガード】
-    // charaInventory が未初期化、オブジェクトでない、またはキーが空の場合はクラウド上書きを物理遮断
-    if (!d.charaInventory || typeof d.charaInventory !== 'object' || Object.keys(d.charaInventory).length === 0) {
-        console.warn('[SQ-CloudSyncGuard] クラウドセーブ遮断: charaInventory が空または未初期化のため送信を中止しました。');
-        return false;
-    }
-    return true;
-}
-
-/**
- * 非同期キュー管理クラス (CloudSyncQueue)
- * ・楽観的UI（即時画面ロック解除、スピナーなし）
- * ・重複要求の最新統合（Coalesce）＆ 最小クールダウン(45秒)＋ジッター(0〜8秒)平準化
- * ・指数バックオフ + フルジッター（最大5回リトライ）
- * ・v2 楽観ロック(revision)競合・認証エラー検知
- * ・画面離脱時の fetch(..., { keepalive: true }) 保証
- */
-export class CloudSyncQueue {
-    constructor() {
-        this.baseDelay = 2000;          // リトライ基本ディレイ 2秒
-        this.maxRetries = 5;            // 最大リトライ回数 5回
-        this.timeoutMs = 15000;         // 通常送信タイムアウト 15秒
-        this.minSyncIntervalMs = 45000; // 自動同期の最小間隔 45秒（一斉スパイク平準化）
-        this.maxJitterMs = 8000;        // ランダムジッター上限 8秒
-
-        this.isSending = false;         // 通信実行中フラグ
-        this.hasPendingRequest = false; // 通信中の新規リクエスト保留フラグ
-        this.retryCount = 0;            // 現在のリトライ試行回数
-        this.retryTimer = null;         // リトライ待機タイマー
-        this.cooldownTimer = null;      // クールダウン待機タイマー
-        this.lastSentAt = 0;            // 最後の正常送信時刻 (ms)
-
-        this.status = 'idle';           // 'idle' | 'saving' | 'retrying' | 'synced' | 'conflict' | 'error'
-        this.lastSyncTime = null;       // 最後の正常同期日時 (Date)
-        this.listeners = [];            // 状態購読リスナー
-
-        this.initExitListeners();
-    }
-
-    /**
-     * 画面離脱時（pagehide / visibilitychange hidden）の自動送信保証
-     */
-    initExitListeners() {
-        if (typeof window === 'undefined') return;
-
-        const handleExit = () => {
-            // クールダウン待機中・保留中リクエスト・リトライ待ちがあれば離脱時に即座に送信
-            if (this.hasPendingRequest || this.isSending || this.retryTimer || this.cooldownTimer) {
-                if (this.cooldownTimer) {
-                    clearTimeout(this.cooldownTimer);
-                    this.cooldownTimer = null;
-                }
-                this.sendBeaconSync();
-            }
-        };
-
-        window.addEventListener('pagehide', handleExit);
-        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'hidden') {
-                    handleExit();
-                }
-            });
-        }
-    }
-
-    /**
-     * 同期状態リスナーの登録
-     */
-    subscribe(listener) {
-        if (typeof listener === 'function') {
-            this.listeners.push(listener);
-            listener(this.status, this.getFormattedSyncTime());
-        }
-    }
-
-    /**
-     * 状態通知ヘルパー
-     */
-    notifyStatus(status) {
-        this.status = status;
-        const timeStr = this.getFormattedSyncTime();
-        this.listeners.forEach(fn => {
-            try { fn(status, timeStr); } catch (e) { console.error('[SQ-CloudSync] リスナー実行エラー:', e); }
-        });
-    }
-
-    getFormattedSyncTime() {
-        if (!this.lastSyncTime) return '';
-        const h = ('0' + this.lastSyncTime.getHours()).slice(-2);
-        const m = ('0' + this.lastSyncTime.getMinutes()).slice(-2);
-        return `${h}:${m}`;
-    }
-
-    /**
-     * 強制セーブ要求受付（リザルト確定時・クエスト終了時など）
-     * 楽観的UI: 画面を一切ロックせずバックグラウンド実行（最小間隔＋ジッターでスパイク抑制）
-     * @param {{ immediate?: boolean }} [options]
-     */
-    requestSync(options = {}) {
-        const immediate = Boolean(options && options.immediate);
-        this.hasPendingRequest = true;
-
-        if (this.retryTimer) {
-            clearTimeout(this.retryTimer);
-            this.retryTimer = null;
-        }
-
-        if (this.isSending) {
-            return;
-        }
-
-        if (!immediate && this.lastSentAt > 0 && this.minSyncIntervalMs > 0) {
-            const elapsed = Date.now() - this.lastSentAt;
-            if (elapsed < this.minSyncIntervalMs) {
-                if (!this.cooldownTimer) {
-                    const jitter = this.maxJitterMs > 0 ? Math.floor(Math.random() * this.maxJitterMs) : 0;
-                    const waitMs = Math.max(50, (this.minSyncIntervalMs - elapsed) + jitter);
-                    this.notifyStatus('retrying');
-                    this.cooldownTimer = setTimeout(() => {
-                        this.cooldownTimer = null;
-                        this.processNext();
-                    }, waitMs);
-                }
-                return;
-            }
-        }
-
-        if (this.cooldownTimer) {
-            clearTimeout(this.cooldownTimer);
-            this.cooldownTimer = null;
-        }
-        this.processNext();
-    }
-
-    /**
-     * キュー処理ループ
-     */
-    async processNext() {
-        if (this.isSending) return;
-        if (!this.hasPendingRequest) return;
-
-        const payload = createSavePayload();
-
-        // データ保護セーフガード検証
-        if (!validateSaveData(payload)) {
-            this.hasPendingRequest = false;
-            this.notifyStatus('error');
-            return;
-        }
-
-        this.isSending = true;
-        this.hasPendingRequest = false;
-        this.notifyStatus('saving');
-
-        const result = await this.sendPayload(payload);
-        this.isSending = false;
-
-        if (result.ok) {
-            this.retryCount = 0;
-            this.lastSentAt = Date.now();
-            this.lastSyncTime = new Date();
-            if (typeof result.revision === 'number' && Number.isFinite(result.revision)) {
-                setSaveRevision(result.revision);
-            }
-            this.notifyStatus('synced');
-
-            // 送信中に新たなリクエストが届いていた場合はクールダウン付きで再予約
-            if (this.hasPendingRequest) {
-                this.requestSync({ immediate: false });
-            }
-        } else if (result.status === 'conflict') {
-            // 別端末で新しいリビジョンが保存済み：古いデータでの強制上書きを抑止
-            this.retryCount = 0;
-            this.hasPendingRequest = false;
-            console.warn('[SQ-CloudSync] リビジョン競合を検知しました（serverRevision=' + result.serverRevision + '）');
-            this.notifyStatus('conflict');
-        } else if (result.status === 'auth_failed') {
-            this.retryCount = 0;
-            this.hasPendingRequest = false;
-            console.warn('[SQ-CloudSync] 端末認証エラー:', result.message);
-            this.notifyStatus('error');
-        } else {
-            // 通信失敗・ロック混雑: 保留状態に戻して指数バックオフ再試行
-            this.hasPendingRequest = true;
-            if (this.retryCount < this.maxRetries) {
-                const maxWait = this.baseDelay * Math.pow(2, this.retryCount);
-                const waitTime = Math.floor(Math.random() * maxWait);
-                this.retryCount++;
-                console.warn(`[SQ-CloudSync] 保存失敗。リトライ ${this.retryCount}/${this.maxRetries} (${waitTime}ms後に再試行)`);
-                this.notifyStatus('retrying');
-
-                this.retryTimer = setTimeout(() => {
-                    this.retryTimer = null;
-                    this.processNext();
-                }, waitTime);
-            } else {
-                console.error('[SQ-CloudSync] 最大リトライ回数(5回)を超過しました。次回トリガー時に再開します。');
-                this.retryCount = 0;
-                this.notifyStatus('error');
-            }
-        }
-    }
-
-    /**
-     * 通常送信（AbortController 15秒タイムアウト, Content-Type: text/plain で CORS Preflight 抑制）
-     */
-    async sendPayload(payload) {
-        const controller = new AbortController();
-        const timerId = setTimeout(() => controller.abort(), this.timeoutMs);
-
-        try {
-            const res = await fetch(SAVE_API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' },
-                body: JSON.stringify(payload),
-                signal: controller.signal
-            });
-            clearTimeout(timerId);
-
-            let json = null;
-            try { json = await res.json(); } catch {}
-
-            if (json && json.status === 'success') {
-                return { ok: true, status: 'success', revision: json.revision };
-            }
-            if (res.status === 409 || (json && (json.status === 'conflict' || json.errorCode === 'REVISION_CONFLICT'))) {
-                return {
-                    ok: false,
-                    status: 'conflict',
-                    serverRevision: json?.serverRevision,
-                    message: json?.message || '別端末で新しいデータが保存されています。'
-                };
-            }
-            if (res.status === 403 || (json && json.errorCode === 'AUTH_FAILED')) {
-                return {
-                    ok: false,
-                    status: 'auth_failed',
-                    message: json?.message || '端末認証に失敗しました。'
-                };
-            }
-            if (!res.ok) {
-                console.warn(`[SQ-CloudSync] HTTPエラー: ${res.status}`);
-            }
-            return { ok: false, status: 'retry', message: json?.message || '' };
-        } catch (e) {
-            clearTimeout(timerId);
-            console.warn('[SQ-CloudSync] 通信例外:', e.message || e);
-            return { ok: false, status: 'retry', message: e.message || '' };
-        }
-    }
-
-    /**
-     * 画面離脱時保証（fetch keepalive: true）
-     */
-    sendBeaconSync() {
-        const payload = createSavePayload();
-        if (!validateSaveData(payload)) return;
-
-        try {
-            if (typeof fetch === 'function') {
-                fetch(SAVE_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain' },
-                    body: JSON.stringify(payload),
-                    keepalive: true
-                }).catch(() => {});
-            }
-        } catch (e) {
-            console.warn('[SQ-CloudSync] 離脱時送信例外:', e);
-        }
-    }
-}
-
-// シングルトンインスタンスのエクスポート
-export const cloudSync = new CloudSyncQueue();
+// createSavePayload / validateSaveData / CloudSyncQueue / cloudSync は
+// js/api/cloud-sync-queue.js よりインポート・再エクスポート済 (REQ-MOD02)
 if (typeof window !== 'undefined') {
     window.cloudSync = cloudSync;
 }
@@ -964,16 +470,7 @@ export async function downloadData(overrideParams = null) {
     }
 }
 
-// 全角・半角変換ヘルパー
-function toHalfWidth(str) {
-    if (!str) return '';
-    return str.toString().replace(/[！-～]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
-}
-
-function toFullWidth(str) {
-    if (!str) return '';
-    return str.toString().replace(/[!-~]/g, s => String.fromCharCode(s.charCodeAt(0) + 0xFEE0));
-}
+// toHalfWidth / toFullWidth は js/core/dom-utils.js より共通インポート済
 
 // 学年別ロード管理
 if (!rawData.loadedGrades) {
@@ -1343,9 +840,7 @@ export async function ensureGradeLoaded(gradeCode) {
     return loadPromise;
 }
 
-if (typeof window !== 'undefined') {
-    window.ensureGradeLoaded = ensureGradeLoaded;
-}
+// ensureGradeLoaded のグローバル公開は js/main.js で一元バインド (REQ-REF03)
 
 /**
  * タイトル画面待機中の全学年バックグラウンド同期＆先行ロード

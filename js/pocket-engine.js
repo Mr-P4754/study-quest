@@ -11,7 +11,8 @@ import {
     RARITY_ORDER,
     saveGame,
     normalizePocketState
-} from './state.js?v=13.0.0';
+} from './state.js?v=13.1.0';
+import { escapeHtml, shuffleArray } from './core/dom-utils.js?v=13.1.0';
 
 import {
     playSE,
@@ -23,7 +24,7 @@ import {
     getCharaBaseValue,
     resolveCharaSkills,
     getRarityIndex
-} from './utils.js?v=13.0.0';
+} from './utils.js?v=13.1.0';
 
 import {
     closeAllCategoryModals,
@@ -31,16 +32,16 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=13.0.0';
+} from './ui-manager.js?v=13.1.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.0.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.1.0';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=13.0.0';
+} from './qr-share-core.js?v=13.1.0';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -63,14 +64,14 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=13.0.0';
+} from './quiz-adapter.js?v=13.1.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.0.0';
+} from './adventure-tutorial.js?v=13.1.0';
 
 // ==========================================
 // 定数・マスター定義
@@ -188,14 +189,7 @@ let _uidCounter = 1;
 // ユーティリティ
 // ==========================================
 
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+// escapeHtml / shuffleArray は js/core/dom-utils.js より共通インポート済
 
 function round10(val, min = 10) {
     return Math.max(min, Math.round(Number(val) / 10) * 10);
@@ -208,15 +202,6 @@ function hashString(str) {
         h = ((h << 5) - h + s.charCodeAt(i)) | 0;
     }
     return Math.abs(h);
-}
-
-function shuffleArray(arr) {
-    const out = [...arr];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
 }
 
 function delay(ms) {

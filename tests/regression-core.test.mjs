@@ -1127,3 +1127,183 @@ describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v
     });
 });
 
+// ============================================================================
+// Ver 13.1.0 新機能テスト（共通基盤dom-utils・ショップ改ざん防止・Facade分割・設計図コーデック）
+// ============================================================================
+
+describe('Ver 13.1.0: 保守性モジュール分割・共通基盤統合・ショップ改ざん防止＆目標進捗バー', () => {
+    it('[REQ-REF01..02] js/core/dom-utils.js 単体検証 ＆ getDefaultStudyelState 単一ソース確認', async () => {
+        const domUtils = await import(modUrl('js/core/dom-utils.js'));
+
+        // escapeHtml: XSS5文字すべてエスケープ＆null安全
+        assert.equal(
+            domUtils.escapeHtml(`<img src="x" onerror='alert(1)&'>`),
+            '&lt;img src=&quot;x&quot; onerror=&#39;alert(1)&amp;&#39;&gt;'
+        );
+        assert.equal(domUtils.escapeHtml(null), '');
+        assert.equal(domUtils.escapeHtml(undefined), '');
+        assert.equal(domUtils.escapeHtml(42), '42');
+
+        // toHalfWidth / toFullWidth / clamp / formatJaNumber
+        assert.equal(domUtils.toHalfWidth('４８２９Ａｂ！'), '4829Ab!');
+        assert.equal(domUtils.toFullWidth('123A'), '１２３Ａ');
+        assert.equal(domUtils.clamp(150, 0, 100), 100);
+        assert.equal(domUtils.clamp(-5, 0, 100), 0);
+        assert.equal(domUtils.clamp(Number.NaN, 5, 10), 5);
+        assert.equal(domUtils.formatJaNumber(12500), '12,500');
+        assert.equal(domUtils.formatJaNumber(152000), '15.2万');
+        assert.equal(domUtils.formatJaNumber(125000000), '1.25億');
+
+        // shuffleArray: 非破壊で同要素集合を返す
+        const orig = [1, 2, 3, 4, 5, 6];
+        const shuf = domUtils.shuffleArray(orig);
+        assert.deepEqual(orig, [1, 2, 3, 4, 5, 6], '元配列を変更しないこと');
+        assert.deepEqual([...shuf].sort((a, b) => a - b), orig);
+
+        // REQ-REF02: getDefaultStudyelState は state.js と studyel-engine.js で同一参照
+        assert.strictEqual(studyelMod.getDefaultStudyelState, stateMod.getDefaultStudyelState);
+    });
+
+    it('[REQ-ECO01..02] ショップ5関数＆称号受取の価格偽装遮断 ＆ 高額許可証プログレスバー表示', async () => {
+        stateMod.gameState.charaInventory = { '1': { level: 1, count: 1, exp: 0 } };
+        stateMod.gameState.xp = 100;
+        stateMod.gameState.unlockedSlots = 1;
+        stateMod.gameState.farm = { unlockedSlots: 3, slots: Array(10).fill(null), totalCareCount: 0 };
+        stateMod.gameState.itemLevels = {};
+        stateMod.gameState.unlockedAvatars = [];
+        stateMod.gameState.unlockedTitles = [];
+        stateMod.gameState.inventory = { redPages: 10, bluePages: 10, xpBookSmall: 0, xpBookMedium: 0, xpBookLarge: 0 };
+        stateMod.rawData.shopItems = [{ id: 'atk_up', name: '攻撃の書', desc: 'ATK強化', icon: '⚔️', price: 5000 }];
+
+        // 1. buySlotPermit: 負数・0円を渡しても正規価格500万XPで判定されXP増殖しない
+        assert.equal(gachaMod.buySlotPermit(1, -9999999), false);
+        assert.equal(gachaMod.buySlotPermit(1, 0), false);
+        assert.equal(stateMod.gameState.xp, 100);
+        assert.equal(stateMod.gameState.unlockedSlots, 1);
+
+        // 2. buyFarmSlotPermit: 負数・0円を渡しても正規価格200万XPで判定
+        assert.equal(gachaMod.buyFarmSlotPermit(4, -500000), false);
+        assert.equal(stateMod.gameState.xp, 100);
+        assert.equal(stateMod.gameState.farm.unlockedSlots, 3);
+
+        // 3. buyItem: 負数価格を渡しても正規価格5000XPで判定
+        assert.equal(gachaMod.buyItem('atk_up', -9999), false);
+        assert.equal(stateMod.gameState.xp, 100);
+        assert.equal(stateMod.gameState.itemLevels.atk_up, undefined);
+
+        // 4. buyAvatarItem: 0円を渡しても正規価格50,000XPで判定
+        assert.equal(await gachaMod.buyAvatarItem('hair_6', 0), false);
+        assert.equal(stateMod.gameState.xp, 100);
+        assert.equal(stateMod.gameState.unlockedAvatars.includes('hair_6'), false);
+
+        // 5. exchangeBook: 負数コストを渡しても正規ページ数(50)で判定
+        assert.equal(gachaMod.exchangeBook('xpBookLarge', -100), false);
+        assert.equal(stateMod.gameState.inventory.redPages, 10);
+        assert.equal(stateMod.gameState.inventory.xpBookLarge, 0);
+
+        // 6. claimTitle: 未達成の称号は高額偽装報酬でも拒否されること
+        const firstTitle = stateMod.TITLES.find(t => t.req === 'perfect');
+        stateMod.gameState.stats = {};
+        assert.equal(gachaMod.claimTitle(firstTitle.id, 999999999), false);
+        assert.equal(stateMod.gameState.xp, 100);
+
+        // 達成後は偽装報酬ではなくマスター正規報酬のみ付与されること
+        stateMod.gameState.stats.achieved_perfect = true;
+        assert.equal(gachaMod.claimTitle(firstTitle.id, 999999999), true);
+        assert.equal(stateMod.gameState.xp, 100 + Number(firstTitle.reward));
+
+        // 7. 十分なXP・ページがある状態で偽装0円を渡しても「正規価格」が正しく消費されること
+        stateMod.gameState.xp = 5000000 + 2000000 + 5000 + 50000;
+        assert.equal(gachaMod.buySlotPermit(1, 0), true);
+        assert.equal(stateMod.gameState.unlockedSlots, 2);
+        assert.equal(gachaMod.buyFarmSlotPermit(4, 0), true);
+        assert.equal(stateMod.gameState.farm.unlockedSlots, 4);
+        assert.equal(gachaMod.buyItem('atk_up', 0), true);
+        assert.equal(stateMod.gameState.itemLevels.atk_up, 1);
+        assert.equal(await gachaMod.buyAvatarItem('hair_6', 0), true);
+        assert.equal(stateMod.gameState.xp, 0, '4種購入後に正規価格合計が正確に消費されていること');
+
+        stateMod.gameState.inventory.redPages = 50;
+        stateMod.gameState.inventory.bluePages = 50;
+        assert.equal(gachaMod.exchangeBook('xpBookLarge', 0), true);
+        assert.equal(stateMod.gameState.inventory.redPages, 0);
+        assert.equal(stateMod.gameState.inventory.xpBookLarge, 1);
+
+        // 8. REQ-ECO02: 高額許可証に達成率プログレスバー＆残りXPが描画されること
+        const shopList = makeEl('shop-list');
+        stateMod.gameState.xp = 2500000;
+        stateMod.gameState.unlockedSlots = 1;
+        gachaMod.renderShop();
+        assert.ok(shopList.innerHTML.includes('shop-goal-progress'));
+        assert.ok(shopList.innerHTML.includes('達成率 50%'));
+        assert.ok(shopList.innerHTML.includes('あと 2,500,000 XP'));
+
+        const readyHtml = gachaMod.renderShopGoalProgressHtml(6000000, 5000000);
+        assert.ok(readyHtml.includes('✨ 購入可能！'));
+    });
+
+    it('[REQ-MOD01..03] Facade再エクスポート互換 ＆ defense-defs / craft-defs / craft-blueprint 往復検証', async () => {
+        // Facade 互換性確認
+        assert.equal(typeof gachaMod.buySlotPermit, 'function');
+        assert.equal(typeof gachaMod.claimMission, 'function');
+        assert.equal(typeof gachaMod.executeHeldItemGacha, 'function');
+        assert.equal(typeof apiMod.CloudSyncQueue, 'function');
+        assert.equal(typeof apiMod.clearQuestionCache, 'function');
+
+        // 分離された純粋定義＆設計図コーデックの単体検証
+        const defDefs = await import(modUrl('js/adventure/defense-defs.js'));
+        const craftDefs = await import(modUrl('js/adventure/craft-defs.js'));
+        const craftBp = await import(modUrl('js/adventure/craft-blueprint.js'));
+
+        assert.equal(defDefs.STAGES.length, 10);
+        assert.equal(craftDefs.BUILDING_ORDER.length, 7);
+        assert.equal(craftDefs.getBuildingMaxHp('W2', 2), craftDefs.BUILDING_DEFS.W2.hp[1]);
+
+        // Base62 設計図のエンコード⇔デコード往復検証
+        const sampleTiles = [
+            [17, 'W2', 2],
+            [16, 'G1', 3],
+            [24, 'W2', 1], // HQ座標(24)は無視されること
+            [30, 'F1', 1]
+        ];
+        const b62 = craftBp.encodeTilesToB62(sampleTiles);
+        assert.equal(b62.length, 6, '有効3タイル×2文字=6文字に圧縮されること');
+        const restoredMap = craftBp.decodeB62ToTiles(b62);
+        assert.equal(restoredMap.size, 3);
+        assert.equal(restoredMap.has(24), false);
+        assert.equal(restoredMap.get(17).typeId, 'W2');
+        assert.equal(restoredMap.get(17).lv, 2);
+        assert.equal(restoredMap.get(16).typeId, 'G1');
+        assert.equal(restoredMap.get(16).lv, 3);
+
+        // 疎配列セーブの往復検証（未所持見張りキャラは自動除外されること）
+        const fakeInv = { '10': { level: 5, count: 1 } };
+        const hydrated = craftBp.hydrateCraftRunFromSave({
+            day: 7,
+            ap: 3,
+            baseHp: 420,
+            baseMaxHp: 700,
+            res: { w: 5, s: 4, m: 2 },
+            tiles: [[16, 'G1', 2, 150], [17, 'W2', 1, 180]],
+            guards: { '16': '10', '17': '999' }
+        }, { charaInventory: fakeInv, fallbackGrade: '小4' });
+        assert.equal(hydrated.day, 7);
+        assert.equal(hydrated.tiles.size, 2);
+        assert.deepEqual(hydrated.guards, { '16': '10' });
+
+        const serialized = craftBp.serializeCraftRunForSave(hydrated, { charaInventory: fakeInv });
+        assert.equal(serialized.tiles.length, 2);
+        assert.deepEqual(serialized.guards, { '16': '10' });
+
+        // decodeCraftBlueprintPayload 検証
+        const decodedBp = craftBp.decodeCraftBlueprintPayload({
+            data: { d: 12, h: 900, t: b62, g: [[16, '10', 8, 2]], a: [] }
+        }, { unpackAvatarCode: () => ({ avatar: { base: 0 }, msg: 'よろしく' }) });
+        assert.equal(decodedBp.day, 12);
+        assert.equal(decodedBp.baseMaxHp, 900);
+        assert.equal(decodedBp.guardProfiles['16'].attr, 'EXP');
+        assert.equal(decodedBp.msg, 'よろしく');
+    });
+});
+
+
