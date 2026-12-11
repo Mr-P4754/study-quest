@@ -4,10 +4,11 @@
 // URLプロトコル: ?sq_share=<mode>:<version>:<base64url>
 // ==========================================
 
-import { gameState } from './state.js?v=12.2.1';
-import { playSE } from './utils.js?v=12.2.1';
-import { showAlert } from './ui-manager.js?v=12.2.1';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=12.2.1';
+import { gameState } from './state.js?v=12.3.0';
+import { playSE } from './utils.js?v=12.3.0';
+import { showAlert } from './ui-manager.js?v=12.3.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=12.3.0';
+import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=12.3.0';
 
 const _shareHandlers = new Map();
 let _activeScanCallback = null;
@@ -272,7 +273,14 @@ export function openQrShareModal({ mode, title = '📷 フレンド共有（QR�
         _currentShareUrl = encoded.url;
         _currentShareCode = encoded.code;
         if (qrImg) {
-            qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(encoded.url)}`;
+            const qrUri = generateQrSvgDataUri(encoded.url);
+            if (qrUri) {
+                qrImg.src = qrUri;
+                qrImg.classList.remove('hidden');
+            } else {
+                qrImg.removeAttribute('src');
+                qrImg.classList.add('hidden');
+            }
         }
     }
 

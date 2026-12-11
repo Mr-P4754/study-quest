@@ -74,6 +74,7 @@ export const MISSIONS = [
     { id: 'shop', target: 1, reward: 5000, title: "購買意欲", desc: "ショップでアイテム購入/交換" }
 ];
 export const MISSION_ALL_CLEAR = 60000;
+export const MISSION_COMPLETE_REQUIRED = 7;
 
 export const ROGUE_TILES = {
     WALL: '🌲', FLOOR: '🟫', VISITED: '🟫', ENEMY: '👾', STAIRS: '🚪', PLAYER: '🧙',

@@ -76,6 +76,72 @@
 .mission-btn.active { background: #e67e22; border-bottom: 3px solid #d35400; }
 .mission-btn.disabled { background: #bdc3c7; color: #7f8c8d; }
 .mission-complete { background: #d4edda; border-color: #c3e6cb; }
+.mission-complete-summary {
+    background: #fef5e7;
+    border: 2px solid #f39c12;
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: left;
+    color: #2c3e50;
+}
+.mission-complete-summary.is-ready {
+    background: linear-gradient(135deg, #fff7d6, #fdebd0);
+    border-color: #d35400;
+    box-shadow: 0 3px 10px rgba(230, 126, 34, 0.25);
+}
+.mission-complete-summary.is-claimed {
+    background: #eafaf1;
+    border-color: #27ae60;
+}
+.mission-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 0.95em;
+    color: #b75b00;
+}
+.mission-complete-summary.is-claimed .mission-summary-header { color: #1e8449; }
+.mission-summary-sub {
+    font-size: 0.8em;
+    color: #5d6d7e;
+    margin-top: 3px;
+}
+.mission-summary-bar {
+    width: 100%;
+    height: 9px;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+}
+.mission-summary-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f39c12, #e67e22);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+.mission-complete-summary.is-claimed .mission-summary-bar-fill {
+    background: linear-gradient(90deg, #2ecc71, #27ae60);
+}
+.mission-complete-claim-btn {
+    margin-top: 8px;
+    background: #f1c40f;
+    color: #4a2c00;
+    border-bottom: 3px solid #d35400;
+}
+.mission-pc-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 0.72em;
+    font-weight: bold;
+    border-radius: 999px;
+    background: #ebf5fb;
+    color: #2471a3;
+    border: 1px solid #aed6f1;
+    vertical-align: middle;
+}
 
 .version-list { text-align: left; padding: 10px; max-height: 300px; overflow-y: auto; font-size: 0.9em; line-height: 1.6; }
 .version-list h4 { color: #e67e22; margin: 10px 0 5px 0; border-bottom: 1px solid #ddd; }

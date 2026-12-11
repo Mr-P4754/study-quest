@@ -1,0 +1,166 @@
+// ============================================================================
+// tests/static-integrity.test.mjs
+// ローカル実行: node --test tests/*.test.mjs
+// 静的品質チェック（JS構文・CSS括弧・ESM import/export・?v=同期・禁止パターン検出）
+// ============================================================================
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+function walkFiles(dir, ext) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            out.push(...walkFiles(full, ext));
+        } else if (entry.name.endsWith(ext)) {
+            out.push(full);
+        }
+    }
+    return out.sort();
+}
+
+const JS_FILES = walkFiles(path.join(ROOT, 'js'), '.js');
+const CSS_FILES = walkFiles(path.join(ROOT, 'css'), '.css');
+const SW_PATH = path.join(ROOT, 'sw.js');
+const INDEX_PATH = path.join(ROOT, 'index.html');
+
+function stripComments(src) {
+    return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+}
+
+describe('静的品質・整合性チェック (REQ-CI01)', () => {
+    it('全JSファイルおよびsw.jsが node --check に合格すること', () => {
+        for (const file of [...JS_FILES, SW_PATH]) {
+            assert.doesNotThrow(
+                () => execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' }),
+                `Syntax error in ${path.relative(ROOT, file)}`
+            );
+        }
+    });
+
+    it('全CSSファイルの波括弧 { / } が一致していること', () => {
+        for (const file of CSS_FILES) {
+            const raw = fs.readFileSync(file, 'utf-8');
+            const clean = raw.replace(/\/\*[\s\S]*?\*\//g, '');
+            const opens = (clean.match(/\{/g) || []).length;
+            const closes = (clean.match(/\}/g) || []).length;
+            assert.equal(opens, closes, `${path.relative(ROOT, file)}: {=${opens} vs }=${closes}`);
+        }
+    });
+
+    it('全ESモジュールの相対名前付き import が対象モジュールの export に存在すること', () => {
+        const exportsByFile = new Map();
+        for (const file of JS_FILES) {
+            if (path.basename(file) === 'jsQR.min.js') continue;
+            const clean = stripComments(fs.readFileSync(file, 'utf-8'));
+            const exported = new Set();
+            for (const m of clean.matchAll(/\bexport\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)/g)) {
+                exported.add(m[1]);
+            }
+            for (const m of clean.matchAll(/\bexport\s*\{([^}]+)\}/g)) {
+                for (const item of m[1].split(',')) {
+                    const trimmed = item.trim();
+                    if (!trimmed) continue;
+                    const parts = trimmed.split(/\s+as\s+/);
+                    exported.add(parts[parts.length - 1].trim());
+                }
+            }
+            exportsByFile.set(path.resolve(file), exported);
+        }
+
+        const errors = [];
+        for (const file of JS_FILES) {
+            if (path.basename(file) === 'jsQR.min.js') continue;
+            const clean = stripComments(fs.readFileSync(file, 'utf-8'));
+            const re = /import\s*\{([^}]+)\}\s*from\s*['"](\.[^?'"\n]+)(?:\?[^'"\n]*)?['"]/g;
+            for (const m of clean.matchAll(re)) {
+                const targetAbs = path.resolve(path.dirname(file), m[2]);
+                const targetExports = exportsByFile.get(targetAbs);
+                if (!targetExports) {
+                    errors.push(`${path.relative(ROOT, file)}: missing module ${m[2]}`);
+                    continue;
+                }
+                for (const item of m[1].split(',')) {
+                    const trimmed = item.trim();
+                    if (!trimmed) continue;
+                    const orig = trimmed.split(/\s+as\s+/)[0].trim();
+                    if (!targetExports.has(orig)) {
+                        errors.push(`${path.relative(ROOT, file)} imports '${orig}' from ${m[2]}, which is NOT exported`);
+                    }
+                }
+            }
+        }
+        assert.deepEqual(errors, [], `ESM import errors:\n${errors.join('\n')}`);
+    });
+
+    it('index.html・sw.js・全JSファイルのバージョンおよび ?v= クエリが完全同期していること', () => {
+        const indexHtml = fs.readFileSync(INDEX_PATH, 'utf-8');
+        const verMatch = indexHtml.match(/class="version-text"[^>]*>Ver\s+(\d+\.\d+\.\d+)<\/div>/);
+        assert.ok(verMatch, 'index.html に Ver X.Y.Z 表記が見つかりません');
+        const expectedVer = verMatch[1];
+
+        // index.html 内の全 ?v= クエリ
+        for (const m of indexHtml.matchAll(/\?v=(\d+\.\d+\.\d+)/g)) {
+            assert.equal(m[1], expectedVer, `index.html にバージョン不一致の ?v=${m[1]} が残存 (期待: ${expectedVer})`);
+        }
+
+        // sw.js の CACHE_NAME および PRECACHE_ASSETS
+        const swSrc = fs.readFileSync(SW_PATH, 'utf-8');
+        const cacheMatch = swSrc.match(/const\s+CACHE_NAME\s*=\s*'sq-static-v(\d+\.\d+\.\d+)'/);
+        assert.ok(cacheMatch, 'sw.js に CACHE_NAME が見つかりません');
+        assert.equal(cacheMatch[1], expectedVer, `sw.js CACHE_NAME(${cacheMatch[1]}) !== ${expectedVer}`);
+
+        for (const m of swSrc.matchAll(/\?v=(\d+\.\d+\.\d+)/g)) {
+            assert.equal(m[1], expectedVer, `sw.js にバージョン不一致の ?v=${m[1]} が残存 (期待: ${expectedVer})`);
+        }
+
+        // PRECACHE_ASSETS 内のローカルファイル実在チェック ＆ 大型MP3混入禁止チェック
+        const precacheMatch = swSrc.match(/const\s+PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+        assert.ok(precacheMatch, 'sw.js に PRECACHE_ASSETS が見つかりません');
+        const precacheItems = Array.from(precacheMatch[1].matchAll(/'([^']+)'/g)).map(m => m[1]);
+        assert.ok(precacheItems.length > 10, 'PRECACHE_ASSETS が空です');
+
+        for (const asset of precacheItems) {
+            assert.equal(/\.(mp3|wav|ogg|m4a)(\?|$)/i.test(asset), false, `大型音声アセットがPRECACHE_ASSETSに含まれています: ${asset}`);
+            if (asset.startsWith('http://') || asset.startsWith('https://')) continue;
+            const rel = asset.split('?')[0].replace(/^\.\//, '');
+            if (!rel) continue; // './'
+            assert.ok(fs.existsSync(path.join(ROOT, rel)), `PRECACHE_ASSETS のパスが存在しません: ${asset}`);
+        }
+
+        // 全JSファイルの相対インポート ?v= クエリ同期チェック
+        for (const file of JS_FILES) {
+            if (path.basename(file) === 'jsQR.min.js') continue;
+            const src = fs.readFileSync(file, 'utf-8');
+            for (const m of src.matchAll(/\?v=(\d+\.\d+\.\d+)/g)) {
+                assert.equal(m[1], expectedVer, `${path.relative(ROOT, file)} にバージョン不一致の ?v=${m[1]} (期待: ${expectedVer})`);
+            }
+        }
+    });
+
+    it('禁止パターン（本番デバッグ口・外部QR API・旧バグコード）が再混入していないこと', () => {
+        const targets = [INDEX_PATH, SW_PATH, ...JS_FILES.filter(f => path.basename(f) !== 'jsQR.min.js')];
+        for (const file of targets) {
+            const src = fs.readFileSync(file, 'utf-8');
+            const rel = path.relative(ROOT, file);
+
+            assert.equal(/debugStudyel|setupQaFloatingBar|qa=true/.test(src), false, `${rel}: 本番デバッグツール残存`);
+            assert.equal(/api\.qrserver\.com/.test(src), false, `${rel}: 外部QR API (api.qrserver.com) 残存`);
+            assert.equal(/cdn\.jsdelivr\.net\/npm\/jsqr/i.test(src), false, `${rel}: 外部CDN版 jsQR 残存`);
+            assert.equal(/isEvolved\s*&&[^\n]*customValue/.test(src), false, `${rel}: 旧 isEvolved && customValue パターン残存`);
+
+            // スタディエルIDの .split('_')[1] 禁止（ui-manager.js の計算記録キーは許容）
+            if (rel !== 'js/ui-manager.js') {
+                assert.equal(/\.split\('_'\)/.test(src), false, `${rel}: 禁止された .split('_') が検出されました`);
+            }
+        }
+    });
+});

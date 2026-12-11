@@ -2,7 +2,7 @@
 // js/utils.js (計算ロジック・チャート描画・音響制御)
 // ==========================================
 
-import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.2.1';
+import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=12.3.0';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 
@@ -473,19 +473,18 @@ export function playBGM(modeOrCustomUrl) {
     if (targetUrl && typeof Audio !== 'undefined') {
         try {
             const audio = new Audio(targetUrl);
+            audio.preload = 'auto';
             audio.loop = true;
             audio.volume = 0.35;
             currentBgmAudio = audio;
 
             let fallbackTriggered = false;
             const triggerFallback = (err) => {
-                if (fallbackTriggered) return;
+                if (fallbackTriggered || currentBgmAudio !== audio || runtimeState.isMuted) return;
                 fallbackTriggered = true;
                 console.warn('[BGM] 実音源の再生に失敗したためMML電子音にフォールバックします:', targetUrl, err);
-                if (currentBgmAudio === audio) {
-                    try { audio.pause(); } catch(e) {}
-                    currentBgmAudio = null;
-                }
+                try { audio.pause(); } catch(e) {}
+                currentBgmAudio = null;
                 playMmlFallback();
             };
 

@@ -15,17 +15,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Quality & Regression Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run automated test suite
+        run: node --test tests/*.test.mjs
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Stage public web assets
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html manifest.json sw.js _site/
+          cp -r css js icons bgm _site/
+          if [ -f .nojekyll ]; then cp .nojekyll _site/; else touch _site/.nojekyll; fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
 
   deploy:
     environment:

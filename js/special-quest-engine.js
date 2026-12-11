@@ -5,12 +5,13 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.2.1';
-import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.2.1';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.2.1';
-import { cloudSync } from './api.js?v=12.2.1';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
-import { addFarmExp } from './farm-engine.js?v=12.2.1';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.3.0';
+import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.3.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.3.0';
+import { cloudSync } from './api.js?v=12.3.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.3.0';
+import { addFarmExp } from './farm-engine.js?v=12.3.0';
+import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=12.3.0';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -2041,9 +2042,14 @@ export function generatePartyPassword() {
     const qrImg = document.getElementById('qr-code-img');
     
     if (qrOverlay && qrImg) {
-        // QRコード生成APIを利用して画像をセット
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
-        qrOverlay.classList.remove('hidden');
+        // ゼロ依存ローカルQRエンコーダでオフライン／学校フィルタ環境でも確実に生成
+        const qrUri = generateQrSvgDataUri(shareUrl);
+        if (qrUri) {
+            qrImg.src = qrUri;
+            qrOverlay.classList.remove('hidden');
+        } else {
+            showAlert(`⚠️ QRコードを生成できませんでした。以下の対戦リンクを共有してください:\n${shareUrl}`);
+        }
     }
 }
 

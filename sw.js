@@ -1,68 +1,74 @@
 // ============================================================================
 // STUDY QUEST RPG - Service Worker (sw.js)
-// Ver 12.2.1: 品質監査バグ修正・セキュリティ強化＆各モード安定性向上
+// Ver 12.3.0: 学校・教育現場対応＆品質基盤強化（QRローカル化・MP3遅延キャッシュ・Range対応）
 // ============================================================================
 
-const CACHE_NAME = 'sq-static-v12.2.1';
+const CACHE_NAME = 'sq-static-v12.3.0';
 const IMG_CACHE_NAME = 'sq-img-v1';
 const IMG_CACHE_MAX_ENTRIES = 600;
+const AUDIO_CACHE_NAME = 'sq-audio-v1';
+const AUDIO_CACHE_MAX_ENTRIES = 10;
+
+// 音声バックグラウンドキャッシュの多重取得防止セット
+const _audioCachingInFlight = new Set();
 
 // プレキャッシュ対象静的アセット一覧 (FR-03)
+// ※ 大型BGM(MP3)は初回ロード帯域保護のため除外し、初回再生時に sq-audio-v1 へ遅延キャッシュする
 const PRECACHE_ASSETS = [
     './',
     './index.html',
     './manifest.json',
     './icons/icon-192.svg',
     './icons/icon-512.svg',
-    './css/base.css?v=12.2.1',
-    './css/layout.css?v=12.2.1',
-    './css/components.css?v=12.2.1',
-    './css/quests.css?v=12.2.1',
-    './css/quiz-image.css?v=12.2.1',
-    './css/special-quest.css?v=12.2.1',
-    './css/studyel.css?v=12.2.1',
-    './css/adventure-common.css?v=12.2.1',
-    './css/adventure-tutorial.css?v=12.2.1',
-    './css/onboarding.css?v=12.2.1',
-    './css/paint.css?v=12.2.1',
-    './css/defense.css?v=12.2.1',
-    './css/tycoon.css?v=12.2.1',
-    './css/pocket.css?v=12.2.1',
-    './css/craft-survival.css?v=12.2.1',
-    './js/main.js?v=12.2.1',
-    './js/state.js?v=12.2.1',
-    './js/studyel-engine.js?v=12.2.1',
-    './js/onboarding.js?v=12.2.1',
-    './js/utils.js?v=12.2.1',
-    './js/api.js?v=12.2.1',
-    './js/quiz-image-overlay.js?v=12.2.1',
-    './js/battle-core.js?v=12.2.1',
-    './js/quest-normal.js?v=12.2.1',
-    './js/quest-explore.js?v=12.2.1',
-    './js/gacha-shop.js?v=12.2.1',
-    './js/ui-manager.js?v=12.2.1',
-    './js/special-quest-engine.js?v=12.2.1',
-    './js/avatar-engine.js?v=12.2.1',
-    './js/farm-engine.js?v=12.2.1',
-    './js/quiz-adapter.js?v=12.2.1',
-    './js/qr-share-core.js?v=12.2.1',
-    './js/adventure-tutorial.js?v=12.2.1',
-    './js/paint-engine.js?v=12.2.1',
-    './js/defense-engine.js?v=12.2.1',
-    './js/tycoon-engine.js?v=12.2.1',
-    './js/pocket-engine.js?v=12.2.1',
-    './js/craft-survival-engine.js?v=12.2.1',
-    './bgm/おさかなシャトル.mp3',
-    'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+    './css/base.css?v=12.3.0',
+    './css/layout.css?v=12.3.0',
+    './css/components.css?v=12.3.0',
+    './css/quests.css?v=12.3.0',
+    './css/quiz-image.css?v=12.3.0',
+    './css/special-quest.css?v=12.3.0',
+    './css/studyel.css?v=12.3.0',
+    './css/adventure-common.css?v=12.3.0',
+    './css/adventure-tutorial.css?v=12.3.0',
+    './css/onboarding.css?v=12.3.0',
+    './css/paint.css?v=12.3.0',
+    './css/defense.css?v=12.3.0',
+    './css/tycoon.css?v=12.3.0',
+    './css/pocket.css?v=12.3.0',
+    './css/craft-survival.css?v=12.3.0',
+    './js/lib/jsQR.min.js?v=12.3.0',
+    './js/lib/qr-encoder.js?v=12.3.0',
+    './js/main.js?v=12.3.0',
+    './js/state.js?v=12.3.0',
+    './js/studyel-engine.js?v=12.3.0',
+    './js/onboarding.js?v=12.3.0',
+    './js/utils.js?v=12.3.0',
+    './js/api.js?v=12.3.0',
+    './js/quiz-image-overlay.js?v=12.3.0',
+    './js/battle-core.js?v=12.3.0',
+    './js/quest-normal.js?v=12.3.0',
+    './js/quest-explore.js?v=12.3.0',
+    './js/gacha-shop.js?v=12.3.0',
+    './js/ui-manager.js?v=12.3.0',
+    './js/special-quest-engine.js?v=12.3.0',
+    './js/avatar-engine.js?v=12.3.0',
+    './js/farm-engine.js?v=12.3.0',
+    './js/quiz-adapter.js?v=12.3.0',
+    './js/qr-share-core.js?v=12.3.0',
+    './js/adventure-tutorial.js?v=12.3.0',
+    './js/paint-engine.js?v=12.3.0',
+    './js/defense-engine.js?v=12.3.0',
+    './js/tycoon-engine.js?v=12.3.0',
+    './js/pocket-engine.js?v=12.3.0',
+    './js/craft-survival-engine.js?v=12.3.0',
     'https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap'
 ];
 
 /**
- * 画像専用キャッシュのエントリ数が上限を超えた場合、古い順に削除する
+ * キャッシュのエントリ数が上限を超えた場合、古い順に削除する
  * @param {Cache} cache
  * @param {number} maxEntries
  */
-async function trimImageCache(cache, maxEntries) {
+async function trimCacheEntries(cache, maxEntries) {
     try {
         const keys = await cache.keys();
         if (keys.length <= maxEntries) return;
@@ -71,6 +77,135 @@ async function trimImageCache(cache, maxEntries) {
             await cache.delete(keys[i]);
         }
     } catch (e) {}
+}
+
+/**
+ * HTTP Range ヘッダ（例: "bytes=0-1", "bytes=1024-", "bytes=-500"）を解析する
+ * @param {string} rangeHeader
+ * @param {number} totalLength
+ * @returns {{ start: number, end: number } | null} 不正・範囲外は null
+ */
+function parseAudioRangeHeader(rangeHeader, totalLength) {
+    if (typeof rangeHeader !== 'string' || !Number.isFinite(totalLength) || totalLength <= 0) {
+        return null;
+    }
+    const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+    if (!m) return null;
+
+    const startStr = m[1];
+    const endStr = m[2];
+    if (startStr === '' && endStr === '') return null;
+
+    let start;
+    let end;
+    if (startStr === '') {
+        // suffix-byte-range-spec: bytes=-N
+        const suffixLen = parseInt(endStr, 10);
+        if (!Number.isFinite(suffixLen) || suffixLen <= 0) return null;
+        start = Math.max(0, totalLength - suffixLen);
+        end = totalLength - 1;
+    } else {
+        start = parseInt(startStr, 10);
+        end = endStr === '' ? (totalLength - 1) : parseInt(endStr, 10);
+        if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+        if (start < 0 || start >= totalLength) return null;
+        if (end < start) return null;
+        if (end >= totalLength) end = totalLength - 1;
+    }
+
+    return { start, end };
+}
+
+/**
+ * 音声ファイル（BGM MP3等）かどうかを判定する
+ * @param {URL} url
+ * @returns {boolean}
+ */
+function isAudioAssetUrl(url) {
+    const p = url.pathname.toLowerCase();
+    return p.includes('/bgm/') || p.endsWith('.mp3') || p.endsWith('.ogg') || p.endsWith('.m4a') || p.endsWith('.wav');
+}
+
+/**
+ * 音声ファイル専用：遅延キャッシュ ＆ HTTP Range (206 Partial Content) 完全対応ハンドラ
+ * - キャッシュヒット時: Range要求は206スライス合成（iOS Safari / Chrome ループ完全対応）、非Rangeは200返却
+ * - キャッシュミス時: 初回再生を待たせず通常fetchを返却しつつ、裏で完全ファイル(200)を sq-audio-v1 へ永続保存
+ * - オフライン＆未キャッシュ時: 503を返却し、クライアント側の MML 電子音フォールバックへ委譲
+ * @param {Request} req
+ * @param {FetchEvent} event
+ * @returns {Promise<Response>}
+ */
+async function handleAudioRequest(req, event) {
+    const url = new URL(req.url);
+    const cacheKey = `${url.origin}${url.pathname}`;
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const cachedRes = await cache.match(cacheKey);
+
+    if (cachedRes) {
+        const rangeHeader = req.headers.get('range');
+        const contentType = cachedRes.headers.get('content-type') || 'audio/mpeg';
+
+        if (!rangeHeader) {
+            const headers = new Headers(cachedRes.headers);
+            headers.set('Accept-Ranges', 'bytes');
+            return new Response(cachedRes.body, {
+                status: 200,
+                statusText: 'OK',
+                headers
+            });
+        }
+
+        const buf = await cachedRes.arrayBuffer();
+        const total = buf.byteLength;
+        const range = parseAudioRangeHeader(rangeHeader, total);
+        if (!range) {
+            return new Response('', {
+                status: 416,
+                statusText: 'Range Not Satisfiable',
+                headers: {
+                    'Content-Range': `bytes */${total}`,
+                    'Accept-Ranges': 'bytes'
+                }
+            });
+        }
+
+        const slice = buf.slice(range.start, range.end + 1);
+        return new Response(slice, {
+            status: 206,
+            statusText: 'Partial Content',
+            headers: {
+                'Content-Type': contentType,
+                'Content-Range': `bytes ${range.start}-${range.end}/${total}`,
+                'Content-Length': String(slice.byteLength),
+                'Accept-Ranges': 'bytes'
+            }
+        });
+    }
+
+    // キャッシュミス時：バックグラウンドで完全ファイル(Range無し)を1回だけ取得して sq-audio-v1 へ保存
+    if (!_audioCachingInFlight.has(cacheKey)) {
+        _audioCachingInFlight.add(cacheKey);
+        const bgCacheTask = fetch(cacheKey, { mode: 'same-origin' })
+            .then(async (fullRes) => {
+                if (fullRes && fullRes.ok && fullRes.status === 200) {
+                    await cache.put(cacheKey, fullRes.clone());
+                    await trimCacheEntries(cache, AUDIO_CACHE_MAX_ENTRIES);
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                _audioCachingInFlight.delete(cacheKey);
+            });
+        if (event && typeof event.waitUntil === 'function') {
+            event.waitUntil(bgCacheTask);
+        }
+    }
+
+    try {
+        return await fetch(req);
+    } catch (netErr) {
+        return new Response('', { status: 503, statusText: 'Audio Offline' });
+    }
 }
 
 /**
@@ -98,7 +233,7 @@ async function handleDriveImageRequest(req) {
             if (contentType.startsWith('image/')) {
                 const resClone = corsRes.clone();
                 cache.put(cacheKey, resClone)
-                    .then(() => trimImageCache(cache, IMG_CACHE_MAX_ENTRIES))
+                    .then(() => trimCacheEntries(cache, IMG_CACHE_MAX_ENTRIES))
                     .catch(() => {});
             }
             return corsRes;
@@ -137,7 +272,8 @@ self.addEventListener('install', (event) => {
 
 /**
  * Service Worker アクティベートイベント
- * 旧バージョンの静的キャッシュ・旧世代画像キャッシュを自動走査して破棄 (FR-06)
+ * 旧バージョンの静的キャッシュ・旧世代画像/音声キャッシュのみを自動破棄 (FR-06)
+ * ※ sq-img-v1 / sq-audio-v1 はアプリ更新を跨いで永続保持する
  */
 self.addEventListener('activate', (event) => {
     event.waitUntil(
@@ -146,7 +282,8 @@ self.addEventListener('activate', (event) => {
                 keys.map((key) => {
                     if (
                         (key !== CACHE_NAME && key.startsWith('sq-static-')) ||
-                        (key !== IMG_CACHE_NAME && key.startsWith('sq-img-'))
+                        (key !== IMG_CACHE_NAME && key.startsWith('sq-img-')) ||
+                        (key !== AUDIO_CACHE_NAME && key.startsWith('sq-audio-'))
                     ) {
                         console.log('[SW] 旧バージョンキャッシュ破棄:', key);
                         return caches.delete(key);
@@ -160,6 +297,7 @@ self.addEventListener('activate', (event) => {
 /**
  * フェッチ制御イベント (FR-04, FR-05)
  * - GAS API 通信は完全バイパス (FR-05)
+ * - 音声アセット(MP3等)はオンデマンド遅延キャッシュ＋Range(206)合成
  * - Google Drive CDN 画像は専用 CORS キャッシュ（status===200 のみ・件数上限管理）
  * - JS/CSS/ナビゲーションは Network First（最新コード優先＆フォールバックキャッシュ）
  * - その他画像・フォントは Cache First
@@ -178,6 +316,12 @@ self.addEventListener('fetch', (event) => {
         url.searchParams.has('action') ||
         url.searchParams.has('grade')
     ) {
+        return;
+    }
+
+    // 同一オリジン音声アセット（MP3等）：初回再生時オンデマンド遅延キャッシュ＋Range対応
+    if (url.origin === self.location.origin && isAudioAssetUrl(url)) {
+        event.respondWith(handleAudioRequest(req, event));
         return;
     }
 

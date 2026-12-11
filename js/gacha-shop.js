@@ -21,10 +21,11 @@ import {
     TITLES,
     MISSIONS,
     MISSION_ALL_CLEAR,
+    MISSION_COMPLETE_REQUIRED,
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from './state.js?v=12.2.1';
+} from './state.js?v=12.3.0';
 
 import {
     getDisplayName,
@@ -35,9 +36,9 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=12.2.1';
+} from './utils.js?v=12.3.0';
 
-import { cloudSync } from './api.js?v=12.2.1';
+import { cloudSync } from './api.js?v=12.3.0';
 
 import {
     showAlert,
@@ -46,13 +47,13 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from './ui-manager.js?v=12.2.1';
+} from './ui-manager.js?v=12.3.0';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from './avatar-engine.js?v=12.2.1';
+} from './avatar-engine.js?v=12.3.0';
 
 let selectedMaterials = {};
 let viewingCharaId = null;
@@ -1776,24 +1777,67 @@ export function closeMissions() {
     returnToCurrentCategory();
 }
 
+export function getMissionCompletionSummary() {
+    const totalCount = MISSIONS.length;
+    const requiredCount = Math.min(totalCount, Math.max(1, Number(MISSION_COMPLETE_REQUIRED) || 7));
+    const completedCount = MISSIONS.filter(m => (Number(dailyMissions.progress[m.id]) || 0) >= m.target).length;
+    const isCompleteReady = completedCount >= requiredCount;
+    const isAllClearClaimed = Boolean(dailyMissions.claimed.allClear);
+    return {
+        completedCount,
+        requiredCount,
+        totalCount,
+        isCompleteReady,
+        isAllClearClaimed
+    };
+}
+
 export function renderMissions() { 
-    const l=document.getElementById('mission-list'); if(!l) return; l.innerHTML=''; let all=true; 
-    MISSIONS.forEach(m=>{ 
-        const p=dailyMissions.progress[m.id]||0; 
-        const fin=p>=m.target; const clm=Boolean(dailyMissions.claimed[m.id]); 
-        if(!fin)all=false;
+    const l = document.getElementById('mission-list');
+    if (!l) return;
+    l.innerHTML = '';
+
+    const summary = getMissionCompletionSummary();
+    const remainCount = Math.max(0, summary.requiredCount - summary.completedCount);
+    const pct = Math.min(100, Math.round((summary.completedCount / summary.requiredCount) * 100));
+    const summaryClass = summary.isAllClearClaimed
+        ? 'is-claimed'
+        : (summary.isCompleteReady ? 'is-ready' : '');
+
+    let summaryActionHtml = '';
+    if (summary.isCompleteReady && !summary.isAllClearClaimed) {
+        summaryActionHtml = `<button type="button" class="mission-btn mission-complete-claim-btn" onclick="claimAllClear()">🎁 コンプリート報酬 ${MISSION_ALL_CLEAR.toLocaleString()} XP を受け取る！</button>`;
+    } else if (summary.isAllClearClaimed) {
+        summaryActionHtml = `<button type="button" class="mission-btn disabled" disabled>✅ コンプリート報酬 受取済</button>`;
+    }
+
+    const summarySubText = summary.isAllClearClaimed
+        ? '本日のコンプリート達成！（残りのミッションも個別に受け取れます）'
+        : (summary.isCompleteReady
+            ? 'おめでとう！下のボタンからコンプリート報酬を受け取ろう！'
+            : `あと ${remainCount} 個クリアで +${MISSION_ALL_CLEAR.toLocaleString()} XP！（全${summary.totalCount}種からどれでもOK）`);
+
+    l.innerHTML += `
+        <div class="mission-complete-summary ${summaryClass}">
+            <div class="mission-summary-header">
+                <span>🏆 デイリーコンプリート</span>
+                <span>${Math.min(summary.completedCount, summary.requiredCount)} / ${summary.requiredCount} 達成</span>
+            </div>
+            <div class="mission-summary-bar"><div class="mission-summary-bar-fill" style="width:${pct}%"></div></div>
+            <div class="mission-summary-sub">${summarySubText}</div>
+            ${summaryActionHtml}
+        </div>
+    `;
+
+    MISSIONS.forEach(m => { 
+        const p = Number(dailyMissions.progress[m.id]) || 0;
+        const fin = p >= m.target;
+        const clm = Boolean(dailyMissions.claimed[m.id]);
         const canClaim = fin && !clm;
         const btnAttrs = canClaim ? `onclick="claimMission('${m.id}')"` : 'disabled';
-        l.innerHTML+=`<div class="mission-item"><b>${m.title}</b> (${p}/${m.target})<br><small>${m.desc}</small><button type="button" class="mission-btn ${canClaim?'active':'disabled'}" ${btnAttrs}>${clm?'受取済':'受取'}</button></div>`; 
-    }); 
-    if(all){ 
-        const isClaimed = Boolean(dailyMissions.claimed.allClear);
-        let btnStyle = isClaimed ? '' : 'background:#f1c40f; border-color:#d35400;'; 
-        let btnClass = isClaimed ? 'disabled' : ''; 
-        let btnText = isClaimed ? '受取済' : `${MISSION_ALL_CLEAR} EXPを受け取る`;
-        let btnAction = isClaimed ? 'disabled' : 'onclick="claimAllClear()"';
-        l.innerHTML += `<div style="margin-top:10px; padding:10px; background:#fef5e7; border:2px solid #e67e22; border-radius:10px;"><div style="font-weight:bold; color:#e67e22;">コンプリート報酬</div><button type="button" class="mission-btn ${btnClass}" style="width:100%; margin-top:5px; ${btnStyle}" ${btnAction}>${btnText}</button></div>`; 
-    } 
+        const pcBadge = m.id === 'typing' ? '<span class="mission-pc-tag">🖥️ PC向け・スキップ可</span>' : '';
+        l.innerHTML += `<div class="mission-item ${fin ? 'mission-complete' : ''}"><b>${m.title}</b> (${p}/${m.target})${pcBadge}<br><small>${m.desc}（報酬: ${m.reward.toLocaleString()} XP）</small><button type="button" class="mission-btn ${canClaim ? 'active' : 'disabled'}" ${btnAttrs}>${clm ? '受取済' : '受取'}</button></div>`;
+    });
 }
 
 export function claimMission(id) { 
@@ -1814,9 +1858,9 @@ export function claimMission(id) {
 }
 
 export function claimAllClear() { 
-    if (dailyMissions.claimed.allClear) return;
-    const allCompleted = MISSIONS.every(m => (Number(dailyMissions.progress[m.id]) || 0) >= m.target);
-    if (!allCompleted) return;
+    const summary = getMissionCompletionSummary();
+    if (summary.isAllClearClaimed) return;
+    if (!summary.isCompleteReady) return;
     dailyMissions.claimed.allClear = true; 
     gameState.xp += MISSION_ALL_CLEAR; 
     saveGame(); 
@@ -1839,6 +1883,10 @@ export function updateMissionBadge() {
     MISSIONS.forEach(m => { 
         if((dailyMissions.progress[m.id] || 0) >= m.target && !dailyMissions.claimed[m.id]) c++; 
     }); 
+    const summary = getMissionCompletionSummary();
+    if (summary.isCompleteReady && !summary.isAllClearClaimed) {
+        c++;
+    }
     document.getElementById('mission-badge')?.classList.toggle('hidden', c === 0); 
     updateCategoryBadges();
 }

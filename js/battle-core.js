@@ -12,7 +12,7 @@ import {
     RARITY_CAPS,
     EXP_REQ,
     saveGame
-} from './state.js?v=12.2.1';
+} from './state.js?v=12.3.0';
 
 import {
     getDisplayName,
@@ -25,22 +25,22 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.2.1';
+} from './utils.js?v=12.3.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=12.2.1';
+} from './gacha-shop.js?v=12.3.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=12.2.1';
+} from './ui-manager.js?v=12.3.0';
 
-import { cloudSync } from './api.js?v=12.2.1';
-import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=12.2.1';
+import { cloudSync } from './api.js?v=12.3.0';
+import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=12.3.0';
 
 export function showCutIn(t) { 
     const str = String(t);

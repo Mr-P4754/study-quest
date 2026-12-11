@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.2.1';
+} from './state.js?v=12.3.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
-} from './utils.js?v=12.2.1';
+} from './utils.js?v=12.3.0';
 
 import {
     updateUI,
@@ -28,17 +28,17 @@ import {
     backToTitle,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=12.2.1';
+} from './battle-core.js?v=12.3.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo
-} from './ui-manager.js?v=12.2.1';
+} from './ui-manager.js?v=12.3.0';
 
-import { cloudSync } from './api.js?v=12.2.1';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
-import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.2.1';
+import { cloudSync } from './api.js?v=12.3.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.3.0';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.3.0';
 
 // --- フィールド幾何・ゲームバランス定数 ---
 const MAP_SIZE = 1200;

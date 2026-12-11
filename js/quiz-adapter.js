@@ -9,7 +9,7 @@ import {
     LV_BONUS_RATE,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=12.2.1';
+} from './state.js?v=12.3.0';
 
 import {
     ALL_GRADES,
@@ -23,11 +23,11 @@ import {
     renderSafeImg,
     getOptimizedImgUrl,
     hasQuestionImage
-} from './utils.js?v=12.2.1';
+} from './utils.js?v=12.3.0';
 
-import { addFarmExp } from './farm-engine.js?v=12.2.1';
-import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.2.1';
-import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.2.1';
+import { addFarmExp } from './farm-engine.js?v=12.3.0';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.3.0';
+import { updateMissionProgress, checkTitles } from './gacha-shop.js?v=12.3.0';
 
 export const ADVENTURE_RARITY_COST = {
     N: 2,

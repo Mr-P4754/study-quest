@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.2.1">
-    <link rel="stylesheet" href="css/layout.css?v=12.2.1">
-    <link rel="stylesheet" href="css/components.css?v=12.2.1">
-    <link rel="stylesheet" href="css/quests.css?v=12.2.1">
-    <link rel="stylesheet" href="css/quiz-image.css?v=12.2.1">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.2.1">
-    <link rel="stylesheet" href="css/studyel.css?v=12.2.1">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.2.1">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.2.1">
-    <link rel="stylesheet" href="css/paint.css?v=12.2.1">
-    <link rel="stylesheet" href="css/defense.css?v=12.2.1">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.2.1">
-    <link rel="stylesheet" href="css/pocket.css?v=12.2.1">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.2.1">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.2.1">
+    <link rel="stylesheet" href="css/base.css?v=12.3.0">
+    <link rel="stylesheet" href="css/layout.css?v=12.3.0">
+    <link rel="stylesheet" href="css/components.css?v=12.3.0">
+    <link rel="stylesheet" href="css/quests.css?v=12.3.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=12.3.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=12.3.0">
+    <link rel="stylesheet" href="css/studyel.css?v=12.3.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=12.3.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.3.0">
+    <link rel="stylesheet" href="css/paint.css?v=12.3.0">
+    <link rel="stylesheet" href="css/defense.css?v=12.3.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=12.3.0">
+    <link rel="stylesheet" href="css/pocket.css?v=12.3.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=12.3.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=12.3.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -43,7 +43,7 @@
             }
         } catch(e) {}
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="js/lib/jsQR.min.js?v=12.3.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.2.1</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 12.3.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1432,7 +1432,14 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.2.1（最新：品質監査バグ修正・セキュリティ強化＆各モード安定性向上）</h4>
+            <h4>Ver 12.3.0（最新：学校・教育現場対応＆品質基盤強化）</h4>
+            <ul>
+                <li>📷 <b>QRコードの完全ローカル生成＆読取同梱</b>: 外部QR生成APIおよび外部CDNを廃止し、QRコードの生成・カメラ読取の両方をアプリ内で100%自己完結化しました。学校のコンテンツフィルタ環境やオフラインPWAでもフレンド共有・チーム対戦QRが確実に動作します。</li>
+                <li>📝 <b>タブレット・スマホ向けデイリーミッション緩和</b>: デイリーコンプリート報酬（+60,000 XP）の達成条件を「全9種中 <b>7種達成</b>」へ緩和し、タイピング（PC向け）をスキップしてもコンプリート可能にしました。進捗サマリーバーの常時表示とコンプ報酬未受取時の通知バッジ連動も追加しています。</li>
+                <li>🎵 <b>大型BGM（MP3）のオンデマンド遅延キャッシュ化</b>: 初回起動時の4.15MB一括先読みを廃止し、初回再生時のみ専用永続キャッシュ（<code>sq-audio-v1</code>）へ保存する方式（HTTP Range/206完全対応）へ刷新。初回読み込み転送量を約70%削減し、アプリ更新時の再ダウンロードも不要にしました。</li>
+                <li>✅ <b>CI自動テスト＆デプロイゲート導入</b>: GitHub Actions に静的整合・バージョン同期・コア回帰テスト（Node.js標準ランナー）を組み込み、品質チェック通過時のみ本番公開される体制を整備しました。</li>
+            </ul>
+            <h4>Ver 12.2.1（品質監査バグ修正・セキュリティ強化＆各モード安定性向上）</h4>
             <ul>
                 <li>🛡️ <b>セーブデータ＆ミッション整合性の強化</b>: 復習（リベンジ）リストの誤消去防止（キャッシュ済み学年の自動復元）、在庫数0キャラの復元時の誤加算防止、ミッション報酬の達成条件検証とクラウド同期強化、転生キャラのステータス倍率の統一反映を行いました。</li>
                 <li>⚖️ <b>バトル・アドベンチャー全モードの安定化</b>: チームバトルの防御相性計算・問題切替時のスリップダメージ防止・勝利時XP二重加算を修正し、探索クエストのゴールはみ出し＆高Hz端末での速度補正、アドベンチャー5種のガイド復帰フリーズ解消、QRカメラ終了制御、各モードの放置・連打による不具合対策を実施しました。</li>
@@ -1829,7 +1836,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.2.1"></script>
+<script type="module" src="js/main.js?v=12.3.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=12.2.1';
+} from './state.js?v=12.3.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=12.2.1';
+} from './utils.js?v=12.3.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=12.2.1';
+} from './ui-manager.js?v=12.3.0';
 
 import {
     loadQuestionPool,
@@ -48,23 +48,23 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=12.2.1';
+} from './quiz-adapter.js?v=12.3.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.2.1';
+} from './qr-share-core.js?v=12.3.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=12.2.1';
-import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=12.2.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.3.0';
+import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=12.3.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.2.1';
+} from './adventure-tutorial.js?v=12.3.0';
 
 // ==========================================
 // 定数・マスター定義
