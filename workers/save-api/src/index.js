@@ -14,7 +14,7 @@ const PIN_MAX_FAILS = 5;
 const PIN_LOCK_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_PAYLOAD_BYTES = 262144;
 const DEFAULT_MAX_XP_DELTA = 15000000;
-const MAX_ALLOWED_XP = 999999999;
+const MAX_ALLOWED_XP = 9999999999;
 
 function buildCorsHeaders(request, env) {
     const origin = request.headers.get('Origin') || '';

@@ -46,13 +46,14 @@
 // ============================================================================
 // STUDY QUEST RPG - GAS セーブ＆認証 v2 / 16シャード保護モジュール (Ver 4.0)
 // ============================================================================
-const LEGACY_USER_SHEET_NAME = 'Users'; // 既存セーブシート名（読み取り専用フォールバック）
+const LEGACY_USER_SHEET_NAME = 'Users'; // 既存セーブシート名（SQ_Master実測確認済・読み取り専用フォールバック）
 const SHARD_PREFIX = 'Users_';          // 新規16シャードシート接頭辞 (Users_0 〜 Users_f)
 const MAX_ACTIVE_DEVICES = 3;
 const PIN_MAX_FAILS = 5;
 const PIN_LOCK_SEC = 15 * 60;           // 15分ロック
 const MAX_SINGLE_SAVE_XP_DELTA = 15000000;
-const MAX_PAYLOAD_CHARS = 262144;
+const MAX_ALLOWED_XP = 9999999999;      // 実測最大XP(約3億)に対し十分な余裕を持たせた異常値上限(約100億)
+const MAX_PAYLOAD_CHARS = 49000;        // Googleスプレッドシート1セル上限(50,000文字)安全枠
 
 function sqSha256Hex_(text) {
   const bytes = Utilities.computeDigest(
@@ -73,9 +74,12 @@ function sqTimingSafeEqual_(a, b) {
   return diff === 0;
 }
 
-function sqGetShardSheet_(ss, userId) {
-  const shardKey = sqSha256Hex_(userId).charAt(0); // '0'..'f' (16分割)
-  const sheetName = SHARD_PREFIX + shardKey;
+function sqGetShardSheetName_(userId) {
+  return SHARD_PREFIX + sqSha256Hex_(userId).charAt(0); // '0'..'f' (16分割)
+}
+
+function sqGetOrCreateShardSheet_(ss, userId) {
+  const sheetName = sqGetShardSheetName_(userId);
   let sheet = ss.getSheetByName(sheetName);
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
@@ -127,7 +131,7 @@ function sqValidateSanity_(nextData, prevData) {
     return 'キャラクター所持データが空のため保存を拒否しました。';
   }
   const xp = Number(nextData.xp);
-  if (!isFinite(xp) || xp < 0 || xp > 999999999) return 'XP値が許容範囲外です。';
+  if (!isFinite(xp) || xp < 0 || xp > MAX_ALLOWED_XP) return 'XP値が許容範囲外です。';
   if (prevData && typeof prevData === 'object') {
     const prevXp = Math.max(0, Number(prevData.xp) || 0);
     if (xp - prevXp > MAX_SINGLE_SAVE_XP_DELTA) {
@@ -138,7 +142,7 @@ function sqValidateSanity_(nextData, prevData) {
 }
 
 /**
- * doPost 内から呼び出す v2 セーブハンドラ
+ * doPost 内から呼び出す v2 セーブハンドラ (action: 'save')
  */
 function handleSaveV2_(body, ss) {
   const userId = String(body.userId || '').trim();
@@ -151,7 +155,7 @@ function handleSaveV2_(body, ss) {
   }
   const serialized = JSON.stringify(data || {});
   if (serialized.length > MAX_PAYLOAD_CHARS) {
-    return { status: 'error', errorCode: 'PAYLOAD_TOO_LARGE', message: 'セーブデータサイズが上限を超えています。' };
+    return { status: 'error', errorCode: 'PAYLOAD_TOO_LARGE', message: 'セーブデータサイズが上限(49,000文字)を超えています。' };
   }
 
   const lock = LockService.getScriptLock();
@@ -160,7 +164,7 @@ function handleSaveV2_(body, ss) {
   }
 
   try {
-    const sheet = sqGetShardSheet_(ss, userId);
+    const sheet = sqGetOrCreateShardSheet_(ss, userId);
     const rowIdx = sqFindRowByUserId_(sheet, userId);
     const secretHash = authSecret.length >= 16 ? sqSha256Hex_(authSecret) : '';
     const nowIso = new Date().toISOString();
@@ -230,11 +234,15 @@ function handleSaveV2_(body, ss) {
 
 /**
  * doPost 内から呼び出す v2 PIN設定ハンドラ (action: 'setPin')
+ * ※ 旧 Users シートのみに存在する既存ユーザーも自動でシャードへ非破壊移行してPIN登録
  */
 function handleSetPinV2_(body, ss) {
   const userId = String(body.userId || '').trim();
   const authSecret = String(body.authSecret || '').trim();
   const pin = String(body.pin || '').trim();
+  if (!/^[A-Za-z0-9_-]{4,48}$/.test(userId)) {
+    return { status: 'error', errorCode: 'INVALID_USER_ID', message: 'ユーザーIDの形式が不正です。' };
+  }
   if (!/^\d{4,6}$/.test(pin)) {
     return { status: 'error', errorCode: 'INVALID_PIN_FORMAT', message: 'あいことばPINは半角数字4〜6桁で入力してください。' };
   }
@@ -245,13 +253,32 @@ function handleSetPinV2_(body, ss) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: 'error', errorCode: 'LOCK_BUSY', message: '混雑中です。再試行してください。' };
   try {
-    const sheet = sqGetShardSheet_(ss, userId);
-    const rowIdx = sqFindRowByUserId_(sheet, userId);
-    if (rowIdx < 0) {
-      return { status: 'error', errorCode: 'NOT_FOUND', message: '先に「クラウドに手動保存」を実行してからPINを設定してください。' };
-    }
-    const row = sheet.getRange(rowIdx, 1, 1, 8).getValues()[0];
+    const sheet = sqGetOrCreateShardSheet_(ss, userId);
+    let rowIdx = sqFindRowByUserId_(sheet, userId);
     const secretHash = sqSha256Hex_(authSecret);
+    const salt = Utilities.getUuid().replace(/-/g, '');
+    const pinHash = sqSha256Hex_(salt + ':' + pin);
+
+    if (rowIdx < 0) {
+      const legacyData = sqReadLegacyUserData_(ss, userId);
+      if (!legacyData) {
+        return { status: 'error', errorCode: 'NOT_FOUND', message: '先に「クラウドに手動保存」を実行してからPINを設定してください。' };
+      }
+      const serialized = JSON.stringify(legacyData);
+      sheet.appendRow([
+        userId,
+        JSON.stringify([secretHash]),
+        salt,
+        pinHash,
+        1,
+        serialized,
+        serialized,
+        new Date().toISOString()
+      ]);
+      return { status: 'success', hasPin: true, migrated: true, message: '引き継ぎあいことばPINを設定しました。' };
+    }
+
+    const row = sheet.getRange(rowIdx, 1, 1, 8).getValues()[0];
     const hashes = sqParseHashes_(row[1]);
     let nextHashesJson = row[1];
     if (hashes.length === 0) {
@@ -260,8 +287,6 @@ function handleSetPinV2_(body, ss) {
       return { status: 'error', errorCode: 'AUTH_FAILED', message: '認証に失敗しました。' };
     }
 
-    const salt = Utilities.getUuid().replace(/-/g, '');
-    const pinHash = sqSha256Hex_(salt + ':' + pin);
     sheet.getRange(rowIdx, 2, 1, 3).setValues([[nextHashesJson, salt, pinHash]]);
     return { status: 'success', hasPin: true, message: '引き継ぎあいことばPINを設定しました。' };
   } finally {
@@ -282,8 +307,9 @@ function handleLoadV2_(body, ss) {
     return { status: 'error', errorCode: 'INVALID_USER_ID', message: 'ユーザーIDの形式が不正です。' };
   }
 
-  const sheet = sqGetShardSheet_(ss, userId);
-  const rowIdx = sqFindRowByUserId_(sheet, userId);
+  // 存在しないID入力で空シャードを作らないよう参照のみ実施
+  const sheet = ss.getSheetByName(sqGetShardSheetName_(userId));
+  const rowIdx = sheet ? sqFindRowByUserId_(sheet, userId) : -1;
 
   // 新シャードに無い場合は既存 Users シートから非破壊フォールバック読込（完全後方互換）
   if (rowIdx < 0) {
@@ -291,7 +317,7 @@ function handleLoadV2_(body, ss) {
     if (!legacyData) {
       return { status: 'error', errorCode: 'NOT_FOUND', message: '指定されたIDのデータが見つかりませんでした。' };
     }
-    return { status: 'success', data: legacyData, revision: 0, hasPin: false, legacy: true };
+    return { status: 'success', data: legacyData, revision: 0, hasPin: false, legacy: true, boundNewDevice: false };
   }
 
   const row = sheet.getRange(rowIdx, 1, 1, 8).getValues()[0];
@@ -300,12 +326,15 @@ function handleLoadV2_(body, ss) {
   const pinHash = String(row[3] || '');
   const hasPin = Boolean(pinSalt && pinHash);
   let authenticated = false;
+  let boundNewDevice = false;
 
+  // 1. 引き継ぎQR / 同一端末トークンによる認証
   if (authSecret.length >= 16 && hashes.length > 0) {
     const cand = sqSha256Hex_(authSecret);
     if (hashes.some(function (h) { return sqTimingSafeEqual_(h, cand); })) authenticated = true;
   }
 
+  // 2. あいことばPINによる認証（総当たり5回15分ロック＋最大3端末登録）
   if (!authenticated && pin) {
     const cache = CacheService.getScriptCache();
     const rlKey = 'sq_pin_rl_' + userId;
@@ -330,16 +359,30 @@ function handleLoadV2_(body, ss) {
     }
     cache.remove(rlKey);
     authenticated = true;
-    // 新端末のトークンを許可リストへ追加（最大3端末）
+
+    // 新端末のトークンを許可リストへ排他ロック付きで追加（最大3端末 LRU）
     if (clientAuthSecret.length >= 16) {
-      const newHash = sqSha256Hex_(clientAuthSecret);
-      const next = hashes.filter(function (h) { return !sqTimingSafeEqual_(h, newHash); });
-      next.push(newHash);
-      while (next.length > MAX_ACTIVE_DEVICES) next.shift();
-      sheet.getRange(rowIdx, 2).setValue(JSON.stringify(next));
+      const lock = LockService.getScriptLock();
+      if (lock.tryLock(8000)) {
+        try {
+          const freshRowIdx = sqFindRowByUserId_(sheet, userId);
+          if (freshRowIdx > 0) {
+            const freshHashes = sqParseHashes_(sheet.getRange(freshRowIdx, 2).getValue());
+            const newHash = sqSha256Hex_(clientAuthSecret);
+            const next = freshHashes.filter(function (h) { return !sqTimingSafeEqual_(h, newHash); });
+            next.push(newHash);
+            while (next.length > MAX_ACTIVE_DEVICES) next.shift();
+            sheet.getRange(freshRowIdx, 2).setValue(JSON.stringify(next));
+            boundNewDevice = true;
+          }
+        } finally {
+          lock.releaseLock();
+        }
+      }
     }
   }
 
+  // 3. 未保護行（auth_hashes 空）の後方互換ロード
   if (!authenticated && hashes.length === 0) authenticated = true;
 
   if (!authenticated) {
@@ -355,7 +398,34 @@ function handleLoadV2_(body, ss) {
 
   let parsed = null;
   try { parsed = JSON.parse(row[5]); } catch (e) {}
-  return { status: 'success', data: parsed, revision: Number(row[4]) || 1, hasPin: hasPin };
+  return {
+    status: 'success',
+    data: parsed,
+    revision: Number(row[4]) || 1,
+    hasPin: hasPin,
+    boundNewDevice: boundNewDevice
+  };
+}
+```
+
+### `doPost(e)` への組み込み箇所（既存 `doPost` の `action` 分岐を以下へ差し替え）
+
+> ※ 既存の `giftCode` / `redeemGiftCode` 等の分岐はそのまま残し、`save` / `load` / `setPin` の3分岐だけを呼び替えるだけで完了します。
+
+```javascript
+// 既存 doPost(e) 内の JSON パース後 (body = JSON.parse(e.postData.contents); ss = SpreadsheetApp.getActiveSpreadsheet();)
+const action = String(body.action || '').trim();
+if (action === 'save') {
+  return ContentService.createTextOutput(JSON.stringify(handleSaveV2_(body, ss)))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+if (action === 'load') {
+  return ContentService.createTextOutput(JSON.stringify(handleLoadV2_(body, ss)))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+if (action === 'setPin') {
+  return ContentService.createTextOutput(JSON.stringify(handleSetPinV2_(body, ss)))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 ```
 
