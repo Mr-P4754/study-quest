@@ -15,6 +15,8 @@ import {
     EXP_REQ,
     MAT_EXP,
     SELL_PRICES,
+    HELD_ITEM_PITY_MAX,
+    HELD_ITEM_SELL_PRICES,
     LOGIN_BONUS_EXP,
     MAX_ITEM_LEVEL,
     MASTER_COUNT,
@@ -24,8 +26,9 @@ import {
     MISSION_COMPLETE_REQUIRED,
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
-    saveGame
-} from './state.js?v=12.3.0';
+    saveGame,
+    scheduleSaveGame
+} from './state.js?v=12.4.0';
 
 import {
     getDisplayName,
@@ -36,9 +39,9 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=12.3.0';
+} from './utils.js?v=12.4.0';
 
-import { cloudSync } from './api.js?v=12.3.0';
+import { cloudSync } from './api.js?v=12.4.0';
 
 import {
     showAlert,
@@ -47,13 +50,13 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from './ui-manager.js?v=12.3.0';
+} from './ui-manager.js?v=12.4.0';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from './avatar-engine.js?v=12.3.0';
+} from './avatar-engine.js?v=12.4.0';
 
 let selectedMaterials = {};
 let viewingCharaId = null;
@@ -66,6 +69,17 @@ let currentMixerRarity = 'N';
 let selectedMixerMaterials = {}; // { [charId]: number }
 
 /**
+ * 持ち物ガチャのUR確定天井カウンター表示を同期
+ */
+export function updateHeldItemPityUI() {
+    const el = document.getElementById('helditem-pity-info');
+    if (!el) return;
+    const pity = Math.max(0, Math.min(HELD_ITEM_PITY_MAX, parseInt(gameState.heldItemPityCount, 10) || 0));
+    const remain = Math.max(1, HELD_ITEM_PITY_MAX - pity);
+    el.textContent = `✨ UR確定天井まで あと ${remain} 回（現在 ${pity} / ${HELD_ITEM_PITY_MAX}）`;
+}
+
+/**
  * 全画面のXP表示を一括同期するヘルパー関数
  */
 export function updateAllXpDisplays() {
@@ -75,6 +89,7 @@ export function updateAllXpDisplays() {
         const el = document.getElementById(id);
         if (el) el.innerText = xpStr;
     });
+    updateHeldItemPityUI();
     updateTitleInfo();
 }
 
@@ -165,25 +180,25 @@ function hasAvailableGachaPool() {
 
 export async function rollGacha(times) {
     const cost = times === 10 ? 30000 : 3000;
-    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
-    if (gameState.xp < cost) return alert("XPが足りません！");
+    if (!hasAvailableGachaPool()) return showAlert("排出可能なキャラデータがありません");
+    if (gameState.xp < cost) return showAlert("XPが足りません！");
     if (!(await showConfirm(`${cost} XPを消費してガチャを${times}回引きますか？`))) return;
-    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
+    if (!hasAvailableGachaPool()) return showAlert("排出可能なキャラデータがありません");
     gameState.xp -= cost;
     executeGacha(times, null);
 }
 
 export async function rollGuaranteedTenGacha(targetRarity, cost) {
-    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
-    if (gameState.xp < cost) return alert("XPが足りません！");
+    if (!hasAvailableGachaPool()) return showAlert("排出可能なキャラデータがありません");
+    if (gameState.xp < cost) return showAlert("XPが足りません！");
     if (!(await showConfirm(`${cost} XPを消費して【${targetRarity} 1体確定10連】を引きますか？`))) return;
-    if (!hasAvailableGachaPool()) return alert("排出可能なキャラデータがありません");
+    if (!hasAvailableGachaPool()) return showAlert("排出可能なキャラデータがありません");
     gameState.xp -= cost;
     executeGacha(10, targetRarity);
 }
 
 export function executeGacha(times, guaranteedRarity) {
-    if (!rawData.characters || rawData.characters.length === 0) return alert("キャラデータがありません");
+    if (!rawData.characters || rawData.characters.length === 0) return showAlert("キャラデータがありません");
     const pool = { 'N': [], 'R': [], 'SR': [], 'SSR': [], 'UR': [] };
     rawData.characters.forEach(c => {
         const rawNoGacha = c.noGacha !== undefined ? c.noGacha : c['ガチャ排出キャンセル'];
@@ -198,7 +213,7 @@ export function executeGacha(times, guaranteedRarity) {
         if (pool[c.rarity]) pool[c.rarity].push(c);
     });
     const availableRarities = Object.keys(pool).filter(k => pool[k].length > 0);
-    if (availableRarities.length === 0) return alert("排出可能なキャラデータがありません");
+    if (availableRarities.length === 0) return showAlert("排出可能なキャラデータがありません");
     
     const getRandChar = (targetRarity) => {
         let rPool = pool[targetRarity];
@@ -283,23 +298,47 @@ export function showGachaResult(charas) {
 }
 
 /**
- * 持ち物ガチャ（1回 2,000 XP / 10連 20,000 XP）
+ * 持ち物ガチャ（1回 2,000 XP / 10連 20,000 XP：10枠目SR以上確定）
  */
 export async function rollHeldItemGacha(times) {
     const cost = times === 10 ? 20000 : 2000;
-    if (!rawData.heldItems || rawData.heldItems.length === 0) return alert("持ち物データがありません");
-    if (gameState.xp < cost) return alert("XPが足りません！");
-    if (!(await showConfirm(`${cost.toLocaleString()} XPを消費して持ち物ガチャを${times}回引きますか？`))) return;
-    if (!rawData.heldItems || rawData.heldItems.length === 0) return alert("持ち物データがありません");
+    if (!rawData.heldItems || rawData.heldItems.length === 0) return showAlert("持ち物データがありません");
+    if (gameState.xp < cost) return showAlert("XPが足りません！");
+    const label = times === 10 ? '持ち物ガチャ10連（10枠目SR以上確定）' : '持ち物ガチャを1回';
+    if (!(await showConfirm(`${cost.toLocaleString()} XPを消費して${label}を引きますか？`))) return;
+    if (!rawData.heldItems || rawData.heldItems.length === 0) return showAlert("持ち物データがありません");
+    if (gameState.xp < cost) return showAlert("XPが足りません！");
     gameState.xp -= cost;
     executeHeldItemGacha(times);
 }
 
 /**
- * 持ち物ガチャの抽選実行ロジック
+ * 持ち物 SSR以上確定 10連ガチャ（60,000 XP：10枠目 SSR 80% / UR 20%）
  */
-export function executeHeldItemGacha(times) {
-    if (!rawData.heldItems || rawData.heldItems.length === 0) return alert("持ち物データがありません");
+export async function rollGuaranteedHeldItemTenGacha(cost = 60000) {
+    const finalCost = Math.max(0, Number(cost) || 60000);
+    if (!rawData.heldItems || rawData.heldItems.length === 0) return showAlert("持ち物データがありません");
+    if (gameState.xp < finalCost) return showAlert("XPが足りません！");
+    if (!(await showConfirm(`${finalCost.toLocaleString()} XPを消費して【持ち物 SSR以上 1個確定10連】を引きますか？`))) return;
+    if (!rawData.heldItems || rawData.heldItems.length === 0) return showAlert("持ち物データがありません");
+    if (gameState.xp < finalCost) return showAlert("XPが足りません！");
+    gameState.xp -= finalCost;
+    executeHeldItemGacha(10, { guaranteedRarity: 'SSR' });
+}
+
+/**
+ * 持ち物ガチャの抽選実行ロジック
+ * - 通常10連: 10枠目が SR以上確定（SR 75% / SSR 20% / UR 5%）
+ * - SSR以上確定10連: 10枠目が SSR以上確定（SSR 80% / UR 20%）
+ * - 50連 UR確定天井（未所持UR優先、UR排出時は天井リセット）
+ * @param {number} times
+ * @param {{ guaranteedRarity?: 'SR'|'SSR'|null }} [options]
+ */
+export function executeHeldItemGacha(times, options = {}) {
+    if (!rawData.heldItems || rawData.heldItems.length === 0) {
+        showAlert("持ち物データがありません");
+        return [];
+    }
     const pool = { 'N': [], 'R': [], 'SR': [], 'SSR': [], 'UR': [] };
     rawData.heldItems.forEach(item => {
         const r = item.rarity || 'N';
@@ -307,17 +346,26 @@ export function executeHeldItemGacha(times) {
         else pool['N'].push(item);
     });
 
-    const getRandItem = (targetRarity) => {
+    const getRandItem = (targetRarity, { preferUnowned = false } = {}) => {
         let rPool = pool[targetRarity];
         if (!rPool || rPool.length === 0) {
-            const available = Object.keys(pool).filter(k => pool[k].length > 0);
+            const available = ['N', 'R', 'SR', 'SSR', 'UR'].filter(k => pool[k].length > 0);
             if (available.length === 0) return rawData.heldItems[0];
             rPool = pool[available[available.length - 1]];
+        }
+        if (preferUnowned) {
+            const unowned = rPool.filter(item => {
+                const inv = gameState.heldItemInventory && gameState.heldItemInventory[String(item.id)];
+                return !inv || (Number(inv.count) || 0) <= 0;
+            });
+            if (unowned.length > 0) {
+                return unowned[Math.floor(Math.random() * unowned.length)];
+            }
         }
         return rPool[Math.floor(Math.random() * rPool.length)];
     };
 
-    const drawSingle = () => {
+    const drawNormalSingle = () => {
         const rand = Math.random();
         // N: 50% / R: 30% / SR: 14% / SSR: 5% / UR: 1%
         if (rand < 0.01) return getRandItem('UR');
@@ -327,12 +375,50 @@ export function executeHeldItemGacha(times) {
         return getRandItem('N');
     };
 
+    const drawSrPlusSingle = () => {
+        const rand = Math.random();
+        // SR: 75% / SSR: 20% / UR: 5%
+        if (rand < 0.05) return getRandItem('UR');
+        if (rand < 0.25) return getRandItem('SSR');
+        return getRandItem('SR');
+    };
+
+    const drawSsrPlusSingle = () => {
+        const rand = Math.random();
+        // SSR: 80% / UR: 20%
+        if (rand < 0.20) return getRandItem('UR');
+        return getRandItem('SSR');
+    };
+
     if (!gameState.heldItemInventory) gameState.heldItemInventory = {};
+    let pityCount = Math.max(0, Math.min(HELD_ITEM_PITY_MAX, parseInt(gameState.heldItemPityCount, 10) || 0));
+    const guaranteedRarity = options && options.guaranteedRarity ? options.guaranteedRarity : null;
 
     const results = [];
     for (let i = 0; i < times; i++) {
-        const item = drawSingle();
-        results.push(item);
+        pityCount += 1;
+        const isPityUr = pityCount >= HELD_ITEM_PITY_MAX;
+        let item;
+
+        if (isPityUr) {
+            item = getRandItem('UR', { preferUnowned: true });
+            pityCount = 0;
+        } else {
+            const isTenthSlot = (times === 10 && i === 9);
+            if (isTenthSlot && guaranteedRarity === 'SSR') {
+                item = drawSsrPlusSingle();
+            } else if (isTenthSlot) {
+                item = drawSrPlusSingle();
+            } else {
+                item = drawNormalSingle();
+            }
+            if ((item.rarity || 'N') === 'UR') {
+                pityCount = 0;
+            }
+        }
+
+        const resultItem = isPityUr ? { ...item, _isPityUr: true } : { ...item };
+        results.push(resultItem);
 
         const itemId = String(item.id);
         if (!gameState.heldItemInventory[itemId]) {
@@ -342,14 +428,18 @@ export function executeHeldItemGacha(times) {
         }
     }
 
+    gameState.heldItemPityCount = pityCount;
+
     playSE('win');
     if (typeof updateMissionProgress === 'function') updateMissionProgress('gacha', 1);
     saveGame();
+    if (cloudSync) cloudSync.requestSync();
     if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
         window.OnboardingEngine.notifyAction('gacha1', { deferModal: true });
     }
     updateAllXpDisplays();
     showHeldItemGachaResult(results);
+    return results;
 }
 
 /**
@@ -368,6 +458,7 @@ export function showHeldItemGachaResult(items) {
         }
         container.innerHTML = `
             <div class="gacha-result-card">
+                ${item._isPityUr ? '<div class="helditem-pity-badge">🌟 天井UR確定！</div>' : ''}
                 <div class="rarity-${item.rarity || 'N'}" style="font-size:1.5em; font-weight:bold;">${item.rarity || 'N'}</div>
                 ${imgTag}
                 <div style="font-size:1.2em; font-weight:bold; color:#2c3e50;">${item.name}</div>
@@ -382,9 +473,12 @@ export function showHeldItemGachaResult(items) {
         items.forEach((item, index) => {
             let imgTag = renderSafeImg(item.imageUrl, '🧰', 'gr-mini-img', '', { variant: 'full', eager: true });
             const isLast = (index === 9);
-            const extraStyle = isLast ? 'border: 2px solid #f1c40f; background: #fffbe6;' : '';
+            const extraStyle = item._isPityUr
+                ? 'border: 2px solid #f59e0b; background: #fffbeb;'
+                : (isLast ? 'border: 2px solid #f1c40f; background: #fffbe6;' : '');
             gridHtml += `
                 <div class="gr-mini-card" style="${extraStyle}">
+                    ${item._isPityUr ? '<div class="helditem-pity-badge">🌟 天井UR確定！</div>' : ''}
                     <div class="rarity-${item.rarity || 'N'}" style="font-size:0.8em; font-weight:bold;">${item.rarity || 'N'}</div>
                     ${imgTag}
                     <div style="font-size:0.75em; font-weight:bold; color:#2c3e50; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%;">${item.name}</div>
@@ -1052,7 +1146,7 @@ export async function useExpItem(itemId, gain) {
     if(!inv) return;
     
     const maxL = RARITY_CAPS[inv.currentRarity || (master ? master.rarity : 'N')] || 10;
-    if (inv.level >= maxL) return alert("Lv.MAXです");
+    if (inv.level >= maxL) return showAlert("Lv.MAXです");
 
     gameState.inventory[itemId]--;
     inv.exp = Math.ceil(Number(inv.exp) || 0) + Math.ceil(Number(gain) || 0);
@@ -1063,7 +1157,7 @@ export async function useExpItem(itemId, gain) {
     
     saveGame(); 
     playSE('start'); 
-    if (lvUp > 0) alert(`レベルアップ！ Lv.${inv.level}`);
+    if (lvUp > 0) showAlert(`レベルアップ！ Lv.${inv.level}`);
     openCharaDetail(viewingCharaId);
     if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
         window.OnboardingEngine.notifyAction('nurture1');
@@ -1080,7 +1174,7 @@ export async function executeEvolution() {
     if (o.level < maxLv || o.count < EVO_STOCK_REQ || currentR === 'UR') return;
     
     const cost = EVO_COST_XP[currentR];
-    if (gameState.xp < cost) return alert(`XPが足りません！\n必要: ${cost} XP`);
+    if (gameState.xp < cost) return showAlert(`XPが足りません！\n必要: ${cost} XP`);
     
     if (!(await showConfirm(`【進化確認】\n${cost} XP と素材${EVO_STOCK_REQ}個を消費して進化させますか？`))) return;
     
@@ -1097,7 +1191,7 @@ export async function executeEvolution() {
     gameState.stats.achieved_evolve = true;
     saveGame(); 
     playSE('win'); 
-    alert("限界突破・進化しました！");
+    showAlert("限界突破・進化しました！");
     openCharaDetail(viewingCharaId); 
     updateTitleInfo();
     checkTitles();
@@ -1112,7 +1206,7 @@ export async function executeReincarnation() {
     const maxLv = RARITY_CAPS[currentR] || 30;
     if (currentR !== 'UR' || o.level < maxLv || o.count < EVO_STOCK_REQ) return;
     
-    if (gameState.xp < REBORN_COST_XP) return alert(`XPが足りません！\n必要: ${REBORN_COST_XP} XP`);
+    if (gameState.xp < REBORN_COST_XP) return showAlert(`XPが足りません！\n必要: ${REBORN_COST_XP} XP`);
     
     if (!(await showConfirm(`【転生確認】\n${REBORN_COST_XP} XP と素材${EVO_STOCK_REQ}個を消費して転生させますか？\n(レベルは1に戻り、新たなスキルを習得します)`))) return;
     
@@ -1143,7 +1237,7 @@ export async function executeReincarnation() {
     gameState.stats.achieved_reborn = true;
     saveGame(); 
     playSE('win'); 
-    alert("転生に成功しました！新たな力を得ました。");
+    showAlert("転生に成功しました！新たな力を得ました。");
     openCharaDetail(viewingCharaId); 
     updateTitleInfo();
     checkTitles();
@@ -1155,7 +1249,7 @@ export function openEnhanceMenu() {
     if (!t || !chara) return;
     const currentR = t.currentRarity || chara.rarity; 
     const maxLv = RARITY_CAPS[currentR] || 10;
-    if (t.level >= maxLv) return alert("すでにLv.MAXです");
+    if (t.level >= maxLv) return showAlert("すでにLv.MAXです");
     selectedMaterials = {}; 
     document.getElementById('material-select-overlay')?.classList.remove('hidden'); 
     document.getElementById('chara-detail-overlay')?.classList.add('hidden'); 
@@ -1260,14 +1354,14 @@ export function updateEnhancePreview(gainExp) {
 
 export async function executeBulkEnhance() {
     const totalSelected = Object.values(selectedMaterials).reduce((a, b) => a + b, 0); 
-    if (totalSelected === 0) return alert("素材を選択してください");
+    if (totalSelected === 0) return showAlert("素材を選択してください");
     
     const t = gameState.charaInventory[viewingCharaId]; 
     const chara = rawData.characters ? rawData.characters.find(x => x.id === viewingCharaId) : null;
     if (!t || !chara) return;
     const currentR = t.currentRarity || (chara ? chara.rarity : 'N'); 
     const maxLv = RARITY_CAPS[currentR] || 10;
-    if (t.level >= maxLv) return alert("すでにLv.MAXです");
+    if (t.level >= maxLv) return showAlert("すでにLv.MAXです");
 
     let totalGain = 0; 
     Object.keys(selectedMaterials).forEach(id => { 
@@ -1325,7 +1419,7 @@ export async function executeBulkEnhance() {
     if (isNowMax) msg += `\n🎉 Lv.MAXに到達しました！`;
     if (usedCount < totalSelected) msg += `\n（Lv.MAXに到達したため、余剰の素材${totalSelected - usedCount}体は消費されずに残りました）`;
     
-    alert(msg);
+    showAlert(msg);
     selectedMaterials = {}; 
     renderEnhanceList(); 
     updateEnhancePreview(0);
@@ -1720,7 +1814,7 @@ export function buyFarmSlotPermit(targetSlot, cost) {
 export function buyItem(id, p) { 
     if (!gameState.itemLevels) gameState.itemLevels = {}; 
     if((gameState.itemLevels[id]||0) >= 10) return; 
-    if(gameState.xp < p) return alert("XP不足"); 
+    if(gameState.xp < p) return showAlert("XP不足"); 
     gameState.xp -= p; 
     gameState.itemLevels[id] = (gameState.itemLevels[id] || 0) + 1; 
     updateMissionProgress('shop', 1); 
@@ -1854,7 +1948,7 @@ export function claimMission(id) {
     renderMissions(); 
     updateTitleInfo(); 
     updateMissionBadge(); 
-    alert(reward + " XP を獲得しました！"); 
+    showAlert(reward + " XP を獲得しました！"); 
 }
 
 export function claimAllClear() { 
@@ -1868,13 +1962,13 @@ export function claimAllClear() {
     renderMissions(); 
     updateTitleInfo(); 
     updateMissionBadge(); 
-    alert(MISSION_ALL_CLEAR + " XP を獲得しました！"); 
+    showAlert(MISSION_ALL_CLEAR + " XP を獲得しました！"); 
 }
 
 export function updateMissionProgress(t, v) { 
     if(t === 'maxCombo') dailyMissions.progress[t] = Math.max(dailyMissions.progress[t] || 0, v); 
     else dailyMissions.progress[t] = (dailyMissions.progress[t] || 0) + v; 
-    saveGame(); 
+    scheduleSaveGame(1500); 
     updateMissionBadge(); 
 }
 
@@ -1960,7 +2054,7 @@ export function claimTitle(id, reward) {
     renderTitles(); 
     updateTitleInfo(); 
     checkTitles();
-    alert(`称号を獲得しました！\n報酬: ${reward} XP`);
+    showAlert(`称号を獲得しました！\n報酬: ${reward} XP`);
 }
 
 export function checkTitles() {
@@ -2226,7 +2320,7 @@ export function equipHeldItem(charaId, itemId) {
     // 在庫チェック
     const avail = getHeldItemAvailableCount(itemId);
     if (avail <= 0) {
-        alert("そのアイテムは他のキャラクターがすべて装備中です。");
+        showAlert("そのアイテムは他のキャラクターがすべて装備中です。");
         return;
     }
 
@@ -2246,6 +2340,130 @@ export function unequipHeldItem(charaId) {
     playSE('select');
     saveGame();
     openCharaDetail(charaId);
+}
+
+/**
+ * 持ち物レアリティごとの売却XP単価を返す
+ */
+export function getHeldItemSellPrice(rarity) {
+    return HELD_ITEM_SELL_PRICES[rarity] || HELD_ITEM_SELL_PRICES.N || 500;
+}
+
+/**
+ * 余剰持ち物（各アイテムにつき最低1個＋装備中個数を保護した残り）の集計
+ */
+export function getExcessHeldItemSummary() {
+    const inv = gameState.heldItemInventory || {};
+    const masterList = rawData.heldItems || [];
+    let totalCount = 0;
+    let totalXp = 0;
+    const items = [];
+
+    Object.keys(inv).forEach(rawId => {
+        const itemId = String(rawId);
+        const count = Math.max(0, Math.floor(Number(inv[itemId]?.count) || 0));
+        if (count <= 1) return;
+        const assigned = getHeldItemAssignedCount(itemId);
+        const keep = Math.max(1, assigned);
+        const excess = Math.max(0, count - keep);
+        if (excess <= 0) return;
+
+        const master = masterList.find(x => String(x.id) === itemId);
+        const rarity = master?.rarity || 'N';
+        const unitPrice = getHeldItemSellPrice(rarity);
+        const xp = excess * unitPrice;
+        totalCount += excess;
+        totalXp += xp;
+        items.push({
+            itemId,
+            name: master?.name || itemId,
+            rarity,
+            excess,
+            xp
+        });
+    });
+
+    return { totalCount, totalXp, items };
+}
+
+/**
+ * 持ち物を1個個別売却してXPに還元（装備中在庫は売却不可、最後の1個は明示警告）
+ */
+export async function sellHeldItem(itemId) {
+    const id = String(itemId);
+    if (!gameState.heldItemInventory || !gameState.heldItemInventory[id]) return false;
+    const count = Math.max(0, Math.floor(Number(gameState.heldItemInventory[id].count) || 0));
+    if (count <= 0) return false;
+
+    const avail = getHeldItemAvailableCount(id);
+    if (avail <= 0) {
+        await showAlert("装備中の持ち物は売却できません。\n先にキャラクターから外してください。");
+        return false;
+    }
+
+    const master = (rawData.heldItems || []).find(x => String(x.id) === id);
+    const rarity = master?.rarity || 'N';
+    const name = master?.name || id;
+    const price = getHeldItemSellPrice(rarity);
+
+    const confirmMsg = count === 1
+        ? `⚠️ これは最後の1個です！売却すると未所持に戻ります。\n\n「${name}（${rarity}）」を1個売却して +${price.toLocaleString()} XP を獲得しますか？`
+        : `「${name}（${rarity}）」を1個売却して +${price.toLocaleString()} XP を獲得しますか？\n（売却後の残り所持数: ${count - 1}個）`;
+
+    if (!(await showConfirm(confirmMsg))) return false;
+
+    // 確認ダイアログ待機中の二重操作を防ぐため最新在庫を再検証
+    const freshCount = Math.max(0, Math.floor(Number(gameState.heldItemInventory[id]?.count) || 0));
+    if (freshCount <= 0 || getHeldItemAvailableCount(id) <= 0) return false;
+
+    const nextCount = freshCount - 1;
+    if (nextCount <= 0) {
+        delete gameState.heldItemInventory[id];
+    } else {
+        gameState.heldItemInventory[id].count = nextCount;
+    }
+    gameState.xp = (Number(gameState.xp) || 0) + price;
+
+    saveGame();
+    if (cloudSync) cloudSync.requestSync();
+    playSE('win');
+    updateAllXpDisplays();
+    renderHeldItemZukan();
+    await showAlert(`「${name}」を1個売却し、+${price.toLocaleString()} XP を獲得しました！`);
+    return true;
+}
+
+/**
+ * 余剰持ち物（各アイテム1個＋装備中分を残した余り）をまとめて安全売却
+ */
+export async function sellExcessHeldItems() {
+    const summary = getExcessHeldItemSummary();
+    if (summary.totalCount <= 0) {
+        await showAlert("売却できる余剰持ち物がありません。\n（各持ち物1個＋装備中の分は自動で保護されます）");
+        return false;
+    }
+
+    const confirmMsg = `余剰持ち物 ${summary.totalCount.toLocaleString()} 個をまとめて売却し、合計 +${summary.totalXp.toLocaleString()} XP を獲得しますか？\n（※各持ち物1個と、キャラ装備中の分は手元に残ります）`;
+    if (!(await showConfirm(confirmMsg))) return false;
+
+    const fresh = getExcessHeldItemSummary();
+    if (fresh.totalCount <= 0) return false;
+
+    fresh.items.forEach(entry => {
+        const invEntry = gameState.heldItemInventory[entry.itemId];
+        if (!invEntry) return;
+        const cur = Math.max(0, Math.floor(Number(invEntry.count) || 0));
+        invEntry.count = Math.max(1, cur - entry.excess);
+    });
+    gameState.xp = (Number(gameState.xp) || 0) + fresh.totalXp;
+
+    saveGame();
+    if (cloudSync) cloudSync.requestSync();
+    playSE('win');
+    updateAllXpDisplays();
+    renderHeldItemZukan();
+    await showAlert(`余剰持ち物 ${fresh.totalCount.toLocaleString()} 個を売却し、合計 +${fresh.totalXp.toLocaleString()} XP を獲得しました！`);
+    return true;
 }
 
 /**
@@ -2301,6 +2519,23 @@ export function renderHeldItemZukan() {
         return;
     }
 
+    // 余剰持ち物まとめて売却ツールバー（各1個＋装備中は自動保護）
+    const excessSummary = getExcessHeldItemSummary();
+    const toolbar = document.createElement('div');
+    toolbar.className = 'helditem-zukan-toolbar';
+    toolbar.innerHTML = `
+        <div style="font-size:0.75em; color:#78350f; font-weight:bold; text-align:left; line-height:1.35;">
+            余剰持ち物: ${excessSummary.totalCount.toLocaleString()}個<br>
+            <span style="font-weight:normal; font-size:0.9em; color:#92400e;">※各1個＋装備中は保護</span>
+        </div>
+        <button type="button" class="helditem-bulk-sell-btn" ${excessSummary.totalCount <= 0 ? 'disabled' : ''}>
+            ${excessSummary.totalCount > 0 ? `💰 余剰まとめて売却 (+${excessSummary.totalXp.toLocaleString()} XP)` : '💰 余剰持ち物なし'}
+        </button>
+    `;
+    const bulkBtn = toolbar.querySelector('.helditem-bulk-sell-btn');
+    if (bulkBtn) bulkBtn.addEventListener('click', () => sellExcessHeldItems());
+    grid.appendChild(toolbar);
+
     // 選択されたソート順で並び替え
     const rOrder = { 'UR': 5, 'SSR': 4, 'SR': 3, 'R': 2, 'N': 1 };
     allHeld.sort((a, b) => {
@@ -2326,6 +2561,8 @@ export function renderHeldItemZukan() {
         const count = gameState.heldItemInventory && gameState.heldItemInventory[item.id] ? (Number(gameState.heldItemInventory[item.id].count) || 0) : 0;
         const isOwned = count > 0;
         const assigned = getHeldItemAssignedCount(item.id);
+        const avail = Math.max(0, count - assigned);
+        const sellPrice = getHeldItemSellPrice(item.rarity);
 
         let iconHtml = item.imageUrl
             ? renderSafeImg(item.imageUrl, '🧰', 'gr-mini-img', isOwned ? '' : 'filter:grayscale(100%) opacity(40%);', { variant: 'thumb' })
@@ -2361,7 +2598,12 @@ export function renderHeldItemZukan() {
             <div style="font-size:0.72em; color:${isOwned ? '#16a34a' : '#94a3b8'}; font-weight:bold; margin-top:4px;">
                 ${isOwned ? `所持: ${count}個 (装備中: ${assigned})` : '未所持'}
             </div>
+            ${isOwned && avail > 0
+                ? `<button type="button" class="helditem-sell-btn">💰 1個売る (+${sellPrice.toLocaleString()} XP)</button>`
+                : (isOwned ? `<div style="font-size:0.68em; color:#64748b; margin-top:4px;">🔒 全数装備中</div>` : '')}
         `;
+        const sellBtn = card.querySelector('.helditem-sell-btn');
+        if (sellBtn) sellBtn.addEventListener('click', () => sellHeldItem(item.id));
         container.appendChild(card);
     });
 

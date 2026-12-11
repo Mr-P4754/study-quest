@@ -4,10 +4,10 @@
 
 import {
     API_URL, rawData, gameState, dailyMissions, runtimeState, saveGame,
-    FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS,
+    FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=12.3.0';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=12.3.0';
+} from './state.js?v=12.4.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=12.4.0';
 
 // ==========================================
 // IndexedDB スマートキャッシュマネージャー
@@ -296,6 +296,7 @@ export function createSavePayload() {
             itemLevels: gameState.itemLevels || {},
             charaInventory: gameState.charaInventory || {},
             heldItemInventory: gameState.heldItemInventory || {},
+            heldItemPityCount: Math.max(0, Math.min(HELD_ITEM_PITY_MAX, parseInt(gameState.heldItemPityCount, 10) || 0)),
             teamParty: Array.isArray(gameState.teamParty) ? gameState.teamParty : [null, null, null],
             missions: dailyMissions || {},
             stats: gameState.stats || {},
@@ -552,15 +553,29 @@ if (typeof window !== 'undefined') {
     window.cloudSync = cloudSync;
 }
 
+function showApiAlert(msg) {
+    if (typeof window !== 'undefined' && typeof window.showAlert === 'function') {
+        return window.showAlert(msg);
+    }
+    return Promise.resolve(true);
+}
+
+function showApiConfirm(msg) {
+    if (typeof window !== 'undefined' && typeof window.showConfirm === 'function') {
+        return window.showConfirm(msg);
+    }
+    return Promise.resolve(false);
+}
+
 export async function uploadData() {
-    if (typeof window.showConfirm === 'function') {
-        if (!(await window.showConfirm("現在のデータをクラウドに保存しますか？\n（同じIDの古いデータは上書きされます）"))) return;
+    if (typeof window !== 'undefined' && typeof window.showConfirm === 'function') {
+        if (!(await showApiConfirm("現在のデータをクラウドに保存しますか？\n（同じIDの古いデータは上書きされます）"))) return;
     }
     saveGame();
     const payload = createSavePayload();
 
     if (!validateSaveData(payload)) {
-        alert("【エラー】セーブデータの安全確認に失敗したため、クラウド保存を中止しました。");
+        await showApiAlert("【エラー】セーブデータの安全確認に失敗したため、クラウド保存を中止しました。");
         return;
     }
 
@@ -577,12 +592,12 @@ export async function uploadData() {
         if (json.status === 'success') {
             cloudSync.lastSyncTime = new Date();
             cloudSync.notifyStatus('synced');
-            alert("クラウドへの保存が完了しました！");
+            await showApiAlert("クラウドへの保存が完了しました！");
         } else {
-            alert("保存失敗: " + json.message);
+            await showApiAlert("保存失敗: " + json.message);
         }
     } catch(e) {
-        alert("通信エラー: " + e);
+        await showApiAlert("通信エラー: " + e);
     } finally {
         if (btn) { btn.innerText = originalText; btn.disabled = false; }
     }
@@ -590,14 +605,9 @@ export async function uploadData() {
 
 export async function downloadData() {
     const inputId = document.getElementById('input-sync-id')?.value.trim();
-    if (!inputId) return alert("IDを入力してください");
+    if (!inputId) return showApiAlert("IDを入力してください");
 
-    let confirmed = false;
-    if (typeof window.showConfirm === 'function') {
-        confirmed = await window.showConfirm(`ID: 【${inputId}】 のデータを読み込みますか？\n現在の端末データは上書きされます。`);
-    } else {
-        confirmed = window.confirm(`ID: 【${inputId}】 のデータを読み込みますか？\n現在の端末データは上書きされます。`);
-    }
+    const confirmed = await showApiConfirm(`ID: 【${inputId}】 のデータを読み込みますか？\n現在の端末データは上書きされます。`);
     if (!confirmed) return;
 
     const btns = document.querySelectorAll('#sync-overlay button');
@@ -618,7 +628,7 @@ export async function downloadData() {
         const json = await res.json();
 
         if (json.questions || json.appVersion) {
-            alert("【エラー】\nサーバー設定が反映されていません。GASのデプロイ状態をご確認ください。");
+            await showApiAlert("【エラー】\nサーバー設定が反映されていません。GASのデプロイ状態をご確認ください。");
             return;
         }
 
@@ -633,7 +643,7 @@ export async function downloadData() {
             }
 
             if (!data || typeof data !== 'object') {
-                alert(`ID: 【${inputId}】 のセーブデータが空でした。`);
+                await showApiAlert(`ID: 【${inputId}】 のセーブデータが空でした。`);
                 return;
             }
 
@@ -663,6 +673,10 @@ export async function downloadData() {
             gameState.itemLevels = forceObj(data.itemLevels);
             gameState.charaInventory = forceObj(data.charaInventory);
             gameState.heldItemInventory = forceObj(data.heldItemInventory);
+            const rawPity = parseInt(data.heldItemPityCount, 10);
+            gameState.heldItemPityCount = Number.isFinite(rawPity)
+                ? Math.max(0, Math.min(HELD_ITEM_PITY_MAX, rawPity))
+                : 0;
 
             // インベントリの最低レベル・個数補正および持ち物初期化
             Object.keys(gameState.charaInventory).forEach(id => {
@@ -774,14 +788,14 @@ export async function downloadData() {
             // セーブ実行（安全ガード通過＆二重バックアップ退避）
             saveGame();
 
-            alert(`🎉 ID: 【${inputId}】 のデータ読み込みに成功しました！\n（XP: ${gameState.xp.toLocaleString()}）\n画面を再読み込みします。`);
+            await showApiAlert(`🎉 ID: 【${inputId}】 のデータ読み込みに成功しました！\n（XP: ${gameState.xp.toLocaleString()}）\n画面を再読み込みします。`);
             location.reload();
         } else {
-            alert(`読み込み失敗: ${json.message || "指定されたIDのデータが見つかりませんでした。"}`);
+            await showApiAlert(`読み込み失敗: ${json.message || "指定されたIDのデータが見つかりませんでした。"}`);
         }
     } catch (e) {
         console.error('[SQ-Sync] ダウンロード通信エラー:', e);
-        alert("通信エラーが発生しました: " + (e.message || e));
+        await showApiAlert("通信エラーが発生しました: " + (e.message || e));
     } finally {
         if (btn) { btn.innerText = originalText; btn.disabled = false; }
     }

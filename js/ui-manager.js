@@ -9,7 +9,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=12.3.0';
+} from './state.js?v=12.4.0';
 
 import {
     getDisplayName,
@@ -19,10 +19,10 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.3.0';
+} from './utils.js?v=12.4.0';
 
-import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.3.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.3.0';
+import { cloudSync, normalizeGiftCode, redeemGiftCodeApi } from './api.js?v=12.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.4.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -273,9 +273,9 @@ export async function syncAllGradesNow() {
             window.filterSubjects();
         }
 
-        alert(`🎉 全学年の一括強制同期が完了しました！\n\n・同期成功: ${syncedCount}/${results.length} 学年\n・通常問題: 合計 ${totalQuestions.toLocaleString()} 問\n・タイピング: 合計 ${totalTyping.toLocaleString()} 問\n\n全学年が最新の状態で即座にプレイ可能です！`);
+        await showAlert(`🎉 全学年の一括強制同期が完了しました！\n\n・同期成功: ${syncedCount}/${results.length} 学年\n・通常問題: 合計 ${totalQuestions.toLocaleString()} 問\n・タイピング: 合計 ${totalTyping.toLocaleString()} 問\n\n全学年が最新の状態で即座にプレイ可能です！`);
     } catch (e) {
-        alert("一括同期エラー: " + (e.message || e));
+        await showAlert("一括同期エラー: " + (e.message || e));
     } finally {
         if (btnAll) {
             btnAll.innerHTML = originalText;
@@ -293,21 +293,17 @@ export async function manualReloadCache(targetGrade) {
     
     // 学年が選択されていない場合は全学年一括同期を案内
     if (!selectedGrade) {
-        if (typeof window.showConfirm === 'function') {
-            const doAll = await window.showConfirm("学年が未選択です。全学年（小1〜高3）を一括で強制同期しますか？\n（「キャンセル」を押すと特定の学年を選択してから同期できます）");
-            if (doAll) {
-                return syncAllGradesNow();
-            }
-            return;
+        const doAll = await showConfirm("学年が未選択です。全学年（小1〜高3）を一括で強制同期しますか？\n（「キャンセル」を押すと特定の学年を選択してから同期できます）");
+        if (doAll) {
+            return syncAllGradesNow();
         }
+        return;
     }
 
     const currentGrade = selectedGrade || '小4';
     
-    if (typeof window.showConfirm === 'function') {
-        const ok = await window.showConfirm(`【${currentGrade}】の最新問題データをサーバーから今すぐ強制取得しますか？\n\n・リモートビルドされた最新のGoogleドライブJSONを直結取得\n・IndexedDBキャッシュを最新に即時上書き\n・画面の教科一覧もその場で最新化されます\n（※キャラクターやセーブデータには一切影響しません）`);
-        if (!ok) return;
-    }
+    const ok = await showConfirm(`【${currentGrade}】の最新問題データをサーバーから今すぐ強制取得しますか？\n\n・リモートビルドされた最新のGoogleドライブJSONを直結取得\n・IndexedDBキャッシュを最新に即時上書き\n・画面の教科一覧もその場で最新化されます\n（※キャラクターやセーブデータには一切影響しません）`);
+    if (!ok) return;
 
     const btn = document.getElementById('btn-manual-sync');
     const originalText = btn ? btn.innerHTML : `🔄 【${currentGrade}】のみ強制同期`;
@@ -317,16 +313,16 @@ export async function manualReloadCache(targetGrade) {
         if (typeof window.forceSyncGradeQuestions === 'function') {
             const res = await window.forceSyncGradeQuestions(currentGrade);
             await renderQuestionCacheStatus();
-            alert(`🎉 【${res.grade}】の最新問題を同期しました！\n\n・通常問題: ${res.questionCount}問\n・タイピング: ${res.typingCount}問\n・更新日時: ${res.updatedAt}\n\nゲームに即座に反映されました！`);
+            await showAlert(`🎉 【${res.grade}】の最新問題を同期しました！\n\n・通常問題: ${res.questionCount}問\n・タイピング: ${res.typingCount}問\n・更新日時: ${res.updatedAt}\n\nゲームに即座に反映されました！`);
         } else {
             if (typeof window.clearQuestionCache === 'function') {
                 await window.clearQuestionCache();
             }
-            alert("問題キャッシュをクリアしました。ページを再読み込みします。");
+            await showAlert("問題キャッシュをクリアしました。ページを再読み込みします。");
             location.href = window.location.pathname + '?refresh=true&t=' + Date.now();
         }
     } catch (e) {
-        alert("同期エラー: " + (e.message || e));
+        await showAlert("同期エラー: " + (e.message || e));
     } finally {
         if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
     }
@@ -336,14 +332,12 @@ export async function manualReloadCache(targetGrade) {
  * キャッシュの完全消去
  */
 export async function clearAllCacheConfirm() {
-    if (typeof window.showConfirm === 'function') {
-        const ok = await window.showConfirm("⚠️ 保存されている問題キャッシュをすべて消去しますか？\n\n次回学年選択時にサーバーから自動再取得されます。\n（※所持キャラやXP、進行度は保持されます）");
-        if (!ok) return;
-    }
+    const ok = await showConfirm("⚠️ 保存されている問題キャッシュをすべて消去しますか？\n\n次回学年選択時にサーバーから自動再取得されます。\n（※所持キャラやXP、進行度は保持されます）");
+    if (!ok) return;
     if (typeof window.clearQuestionCache === 'function') {
         await window.clearQuestionCache();
         await renderQuestionCacheStatus();
-        alert("問題キャッシュを消去しました。");
+        await showAlert("問題キャッシュを消去しました。");
     }
 }
 
@@ -1127,7 +1121,7 @@ export function renderGiftList() {
 export function receiveAllGifts() {
     let gifts = rawData.gifts || [];
     let unclaimed = gifts.filter(g => g.id && !gameState.claimedGifts.includes(g.id));
-    if (unclaimed.length === 0) return alert("受け取れるギフトがありません。");
+    if (unclaimed.length === 0) return showAlert("受け取れるギフトがありません。");
     
     let totalExp = 0;
     unclaimed.forEach(g => {
@@ -1141,7 +1135,7 @@ export function receiveAllGifts() {
     renderGiftList();
     updateTitleInfo();
     checkAdminGifts();
-    alert(`合計 ${totalExp} XP のギフトを受け取りました！`);
+    showAlert(`合計 ${totalExp} XP のギフトを受け取りました！`);
 }
 
 export function checkAdminGifts() {
@@ -1622,41 +1616,93 @@ export function addCalcRecord(entry) {
 }
 
 // ==========================================
-// 汎用アプリモーダルダイアログ
+// 汎用アプリモーダルダイアログ（FIFOキュー＆キーボード対応）
 // ==========================================
+const _appModalQueue = [];
+let _appModalActive = false;
+let _appModalKeyListenerBound = false;
+let _appModalCurrentType = 'alert';
+
+function ensureAppModalKeyListener() {
+    if (_appModalKeyListenerBound || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    _appModalKeyListenerBound = true;
+    document.addEventListener('keydown', (e) => {
+        if (!_appModalActive || e.isComposing) return;
+        const overlay = document.getElementById('app-modal-overlay');
+        if (!overlay || overlay.classList.contains('hidden')) return;
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('app-modal-ok')?.onclick?.();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            if (_appModalCurrentType === 'confirm') {
+                document.getElementById('app-modal-cancel')?.onclick?.();
+            } else {
+                document.getElementById('app-modal-ok')?.onclick?.();
+            }
+        }
+    });
+}
+
+function showNextAppModal() {
+    if (_appModalActive || _appModalQueue.length === 0) return;
+    const item = _appModalQueue.shift();
+    const overlay = document.getElementById('app-modal-overlay');
+    const msgBox = document.getElementById('app-modal-message');
+    const okBtn = document.getElementById('app-modal-ok');
+    const cancelBtn = document.getElementById('app-modal-cancel');
+
+    if (!overlay || !msgBox || !okBtn || !cancelBtn) {
+        if (item.type === 'confirm') item.resolve(typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(item.message) : true);
+        else {
+            if (typeof window !== 'undefined' && typeof window.alert === 'function') window.alert(item.message);
+            item.resolve(true);
+        }
+        showNextAppModal();
+        return;
+    }
+
+    ensureAppModalKeyListener();
+    _appModalActive = true;
+    _appModalCurrentType = item.type;
+    msgBox.innerText = String(item.message ?? '');
+    if (item.type === 'alert') {
+        cancelBtn.style.display = 'none';
+        okBtn.style.width = '100%';
+        okBtn.innerText = 'OK';
+    } else {
+        cancelBtn.style.display = 'block';
+        okBtn.style.width = '';
+        okBtn.innerText = 'はい';
+        cancelBtn.innerText = 'いいえ';
+    }
+
+    runtimeState.appModalResolve = item.resolve;
+    overlay.classList.remove('hidden');
+    if (typeof okBtn.focus === 'function') okBtn.focus();
+
+    const settle = (result) => {
+        if (!_appModalActive) return;
+        _appModalActive = false;
+        const resolver = runtimeState.appModalResolve;
+        runtimeState.appModalResolve = null;
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        if (_appModalQueue.length === 0) {
+            overlay.classList.add('hidden');
+        }
+        if (typeof resolver === 'function') resolver(result);
+        showNextAppModal();
+    };
+
+    okBtn.onclick = () => settle(true);
+    cancelBtn.onclick = () => settle(false);
+}
+
 export function showAppModal(message, type = 'alert') {
     return new Promise((resolve) => {
-        const overlay = document.getElementById('app-modal-overlay');
-        const msgBox = document.getElementById('app-modal-message');
-        const okBtn = document.getElementById('app-modal-ok');
-        const cancelBtn = document.getElementById('app-modal-cancel');
-        if (!overlay || !msgBox || !okBtn || !cancelBtn) {
-            if (type === 'confirm') resolve(window.confirm(message));
-            else { window.alert(message); resolve(true); }
-            return;
-        }
-        msgBox.innerText = message;
-        if (type === 'alert') {
-            cancelBtn.style.display = 'none';
-            okBtn.style.width = '100%';
-            okBtn.innerText = 'OK';
-        } else {
-            cancelBtn.style.display = 'block';
-            okBtn.style.width = '';
-            okBtn.innerText = 'はい';
-            cancelBtn.innerText = 'いいえ';
-        }
-        runtimeState.appModalResolve = resolve;
-        overlay.classList.remove('hidden');
-        
-        okBtn.onclick = () => {
-            overlay.classList.add('hidden');
-            if (runtimeState.appModalResolve) runtimeState.appModalResolve(true);
-        };
-        cancelBtn.onclick = () => {
-            overlay.classList.add('hidden');
-            if (runtimeState.appModalResolve) runtimeState.appModalResolve(false);
-        };
+        _appModalQueue.push({ message, type, resolve });
+        showNextAppModal();
     });
 }
 

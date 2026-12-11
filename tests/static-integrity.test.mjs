@@ -163,4 +163,39 @@ describe('静的品質・整合性チェック (REQ-CI01)', () => {
             }
         }
     });
+
+    it('全JSファイルでネイティブ alert()/confirm() が残存していないこと・#app-modal-overlay が最前面(z950)であること (REQ-DLG01..03)', () => {
+        const indexHtml = fs.readFileSync(INDEX_PATH, 'utf-8');
+        assert.ok(
+            /id="app-modal-overlay"[^>]*overlay-z950/.test(indexHtml),
+            'index.html の #app-modal-overlay に overlay-z950 が設定されていません'
+        );
+
+        const violations = [];
+        for (const file of JS_FILES) {
+            if (path.basename(file) === 'jsQR.min.js') continue;
+            const rel = path.relative(ROOT, file);
+            const raw = fs.readFileSync(file, 'utf-8');
+            const lines = raw.split('\n');
+            let inShowNextAppModal = false;
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (rel === 'js/ui-manager.js') {
+                    if (/^function\s+showNextAppModal\s*\(/.test(line)) inShowNextAppModal = true;
+                    else if (inShowNextAppModal && /^export\s+function\s+showAppModal/.test(line)) inShowNextAppModal = false;
+                }
+                // 単一行コメントを除去してネイティブ呼び出しを検査
+                const codePart = line.replace(/\/\/.*$/, '');
+                if (/(?:^|[^\w.$])(?:window\.)?(?:alert|confirm)\s*\(/.test(codePart)) {
+                    if (rel === 'js/ui-manager.js' && inShowNextAppModal) continue;
+                    violations.push(`${rel}:${i + 1}: ${line.trim()}`);
+                }
+            }
+        }
+        assert.deepEqual(
+            violations,
+            [],
+            `ネイティブ alert()/confirm() の残存を検出しました:\n${violations.join('\n')}`
+        );
+    });
 });

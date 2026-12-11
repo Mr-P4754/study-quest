@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.3.0';
+} from './state.js?v=12.4.0';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=12.3.0';
+} from './utils.js?v=12.4.0';
 
 import {
     showCutIn,
@@ -29,26 +29,27 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=12.3.0';
+} from './battle-core.js?v=12.4.0';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=12.3.0';
+} from './gacha-shop.js?v=12.4.0';
 
 import {
+    showAlert,
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=12.3.0';
+} from './ui-manager.js?v=12.4.0';
 
-import { addFarmExp } from './farm-engine.js?v=12.3.0';
-import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=12.3.0';
+import { addFarmExp } from './farm-engine.js?v=12.4.0';
+import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=12.4.0';
 import {
     hasQuestionImage,
     showQuizImage,
     hideQuizImage,
     preloadQuizImages
-} from './quiz-image-overlay.js?v=12.3.0';
+} from './quiz-image-overlay.js?v=12.4.0';
 
 let _questionRenderToken = 0;
 
@@ -60,9 +61,9 @@ export function startNormalGameCheck() {
     const s = document.getElementById('subject-select')?.value; 
     const u = document.getElementById('unit-select')?.value; 
     const hp = document.getElementById('boss-hp-select')?.value; 
-    if(!g || !s || !u) return alert("全て選択してください"); 
+    if(!g || !s || !u) return showAlert("全て選択してください"); 
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.subject == s && q.unit == u && q.choices && q.choices.length >= 2); 
-    if(qList.length === 0) return alert("問題がありません"); 
+    if(qList.length === 0) return showAlert("問題がありません"); 
     playData.selectedBossHp = hp ? Number(hp) : null; 
     runtimeState.tempOaths = [];
     runtimeState.tempReliefs = [];
@@ -75,9 +76,9 @@ export function goToOathMenuCheck() {
     const s = document.getElementById('subject-select')?.value;
     const u = document.getElementById('unit-select')?.value;
     const hp = document.getElementById('boss-hp-select')?.value;
-    if(!g || !s || !u) return alert("全て選択してください");
+    if(!g || !s || !u) return showAlert("全て選択してください");
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.subject == s && q.unit == u && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題がありません");
+    if(qList.length === 0) return showAlert("問題がありません");
     
     playData.questions = qList;
     playData.isRevenge = false;
@@ -98,9 +99,9 @@ export function goToReliefMenuCheck() {
     const s = document.getElementById('subject-select')?.value;
     const u = document.getElementById('unit-select')?.value;
     const hp = document.getElementById('boss-hp-select')?.value;
-    if(!g || !s || !u) return alert("全て選択してください");
+    if(!g || !s || !u) return showAlert("全て選択してください");
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.subject == s && q.unit == u && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題がありません");
+    if(qList.length === 0) return showAlert("問題がありません");
     
     playData.questions = qList;
     playData.isRevenge = false;
@@ -123,9 +124,9 @@ export function startGame() {
     if(!gSelect || !sSelect || !uSelect) return;
     
     const g = gSelect.value, s = sSelect.value, u = uSelect.value;
-    if(!g || !s || !u) return alert("全て選択してください");
+    if(!g || !s || !u) return showAlert("全て選択してください");
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.subject == s && q.unit == u && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題がありません");
+    if(qList.length === 0) return showAlert("問題がありません");
     
     const foundBoss = (rawData.bosses && rawData.bosses.length > 0) ? rawData.bosses.find(b => b.unit == u && isGradeMatch(b.grade, g)) : null;
     let boss = foundBoss ? { ...foundBoss } : { name: "テストの魔人", hp: 3000, icon: "😈" };
@@ -419,10 +420,10 @@ export function judge(isCorrect, btn) {
 // ==========================================
 export async function goToOathMenuSurvivalCheck() {
     const g = document.getElementById('survival-grade-select')?.value;
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題がありません");
+    if(qList.length === 0) return showAlert("問題がありません");
     
     playData.questions = qList;
     playData.isRevenge = false;
@@ -439,10 +440,10 @@ export async function goToOathMenuSurvivalCheck() {
 
 export async function goToReliefMenuSurvivalCheck() {
     const g = document.getElementById('survival-grade-select')?.value;
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題がありません");
+    if(qList.length === 0) return showAlert("問題がありません");
     
     playData.questions = qList;
     playData.isRevenge = false;
@@ -459,11 +460,11 @@ export async function goToReliefMenuSurvivalCheck() {
 
 export async function startSurvivalGame() {
     const g = document.getElementById('survival-grade-select')?.value;
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題がありません");
+    if(qList.length === 0) return showAlert("問題がありません");
     
     let boss = { name: "エンドレス特訓", hp: 999999, icon: "🔥" };
     
@@ -544,10 +545,10 @@ export async function startSurvivalGame() {
 export async function startRandomGameCheck() {
     const g = document.getElementById('random-grade-select')?.value;
     const hp = document.getElementById('random-boss-hp-select')?.value;
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題が見つかりません");
+    if(qList.length === 0) return showAlert("問題が見つかりません");
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
     runtimeState.tempOaths = [];
     runtimeState.tempReliefs = [];
@@ -558,10 +559,10 @@ export async function startRandomGameCheck() {
 export async function goToOathMenuRandomCheck() {
     const g = document.getElementById('random-grade-select')?.value;
     const hp = document.getElementById('random-boss-hp-select')?.value;
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題が見つかりません");
+    if(qList.length === 0) return showAlert("問題が見つかりません");
     playData.questions = qList;
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
     document.getElementById('random-overlay')?.classList.add('hidden');
@@ -572,10 +573,10 @@ export async function goToOathMenuRandomCheck() {
 export async function goToReliefMenuRandomCheck() {
     const g = document.getElementById('random-grade-select')?.value;
     const hp = document.getElementById('random-boss-hp-select')?.value;
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2);
-    if(qList.length === 0) return alert("問題が見つかりません");
+    if(qList.length === 0) return showAlert("問題が見つかりません");
     playData.questions = qList;
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
     document.getElementById('random-overlay')?.classList.add('hidden');
@@ -585,10 +586,10 @@ export async function goToReliefMenuRandomCheck() {
 
 export async function startRandomGame() {
     const g = document.getElementById('random-grade-select')?.value; 
-    if(!g) return alert("学年を選択してください");
+    if(!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     const qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2); 
-    if(qList.length === 0) return alert("問題が見つかりません");
+    if(qList.length === 0) return showAlert("問題が見つかりません");
     
     let possibleBosses = []; 
     if (rawData.randomBosses) { 
@@ -694,10 +695,10 @@ export async function startRandomGame() {
 export function startTypingGameCheck() {
     const g = document.getElementById('typing-grade-select')?.value;
     const hp = document.getElementById('typing-boss-hp-select')?.value;
-    if(!g) return alert("学年を選択してください");
-    if(!rawData.typing) return alert("タイピングデータが読み込めていません。リロードしてください。");
+    if(!g) return showAlert("学年を選択してください");
+    if(!rawData.typing) return showAlert("タイピングデータが読み込めていません。リロードしてください。");
     const qList = rawData.typing.filter(t => isGradeMatch(t.grade, g));
-    if(qList.length === 0) return alert("選択した学年の問題がありません");
+    if(qList.length === 0) return showAlert("選択した学年の問題がありません");
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
     runtimeState.tempOaths = [];
     runtimeState.tempReliefs = [];
@@ -708,10 +709,10 @@ export function startTypingGameCheck() {
 export function goToOathMenuTypingCheck() {
     const g = document.getElementById('typing-grade-select')?.value;
     const hp = document.getElementById('typing-boss-hp-select')?.value;
-    if(!g) return alert("学年を選択してください");
-    if(!rawData.typing) return alert("タイピングデータが読み込めていません");
+    if(!g) return showAlert("学年を選択してください");
+    if(!rawData.typing) return showAlert("タイピングデータが読み込めていません");
     const qList = rawData.typing.filter(t => isGradeMatch(t.grade, g));
-    if(qList.length === 0) return alert("選択した学年の問題がありません");
+    if(qList.length === 0) return showAlert("選択した学年の問題がありません");
     playData.questions = qList;
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
     document.getElementById('typing-menu-overlay')?.classList.add('hidden');
@@ -722,10 +723,10 @@ export function goToOathMenuTypingCheck() {
 export function goToReliefMenuTypingCheck() {
     const g = document.getElementById('typing-grade-select')?.value;
     const hp = document.getElementById('typing-boss-hp-select')?.value;
-    if(!g) return alert("学年を選択してください");
-    if(!rawData.typing) return alert("タイピングデータが読み込めていません");
+    if(!g) return showAlert("学年を選択してください");
+    if(!rawData.typing) return showAlert("タイピングデータが読み込めていません");
     const qList = rawData.typing.filter(t => isGradeMatch(t.grade, g));
-    if(qList.length === 0) return alert("選択した学年の問題がありません");
+    if(qList.length === 0) return showAlert("選択した学年の問題がありません");
     playData.questions = qList;
     playData.selectedBossHp = hp ? parseInt(hp, 10) : null;
     document.getElementById('typing-menu-overlay')?.classList.add('hidden');
@@ -735,10 +736,10 @@ export function goToReliefMenuTypingCheck() {
 
 export function startTypingGame() {
     const g = document.getElementById('typing-grade-select')?.value; 
-    if(!g) return alert("学年を選択してください");
-    if (!rawData.typing) return alert("タイピングデータが読み込めていません。リロードしてください。");
+    if(!g) return showAlert("学年を選択してください");
+    if (!rawData.typing) return showAlert("タイピングデータが読み込めていません。リロードしてください。");
     const qList = rawData.typing.filter(t => isGradeMatch(t.grade, g)); 
-    if(qList.length === 0) return alert("選択した学年の問題がありません");
+    if(qList.length === 0) return showAlert("選択した学年の問題がありません");
     
     let boss = { name: "キーボードの魔人", hp: qList.length * 50, icon: "⌨️" };
     try { 
@@ -1049,7 +1050,7 @@ export function handleTypingInput(e) {
 export function startCalcGame() {
     const calcType = document.getElementById('calc-type-select')?.value;
     const calcMode = document.getElementById('calc-mode-select')?.value;
-    if (!calcType || !calcMode) return alert("問題形式とタイムアタックモードを選択してください");
+    if (!calcType || !calcMode) return showAlert("問題形式とタイムアタックモードを選択してください");
 
     const hand = document.querySelector('input[name="calc-hand"]:checked')?.value || 'right';
     playData.handPreference = hand;
@@ -1243,7 +1244,7 @@ export function startCalcTimer() {
 // ==========================================
 export async function startRevengeMode() {
     const list = gameState.revengeList || [];
-    if (list.length === 0) return alert("リベンジ対象の問題はありません！");
+    if (list.length === 0) return showAlert("リベンジ対象の問題はありません！");
     const idSet = new Set(list.map(String));
     const matchRevengeQuestions = () => (rawData.questions || []).filter(q => idSet.has(String(q.id)) && q.choices && q.choices.length >= 2);
 
@@ -1268,9 +1269,9 @@ export async function startRevengeMode() {
             gameState.revengeList = [];
             saveGame();
             if (typeof updateTitleInfo === 'function') updateTitleInfo();
-            return alert("対象の問題が見つかりませんでした。リストをクリアしました。");
+            return showAlert("対象の問題が見つかりませんでした。リストをクリアしました。");
         }
-        return alert("リベンジ対象の問題データを読み込み中です。\n少し待つか、オンライン環境でもう一度お試しください。");
+        return showAlert("リベンジ対象の問題データを読み込み中です。\n少し待つか、オンライン環境でもう一度お試しください。");
     }
     
     qList.sort(() => Math.random() - 0.5);
@@ -1366,7 +1367,7 @@ export function toggleRelief(type) {
 }
 
 export function startOathGame() {
-    if (runtimeState.tempOaths.length === 0) return alert("誓約を1つ以上選択してください。");
+    if (runtimeState.tempOaths.length === 0) return showAlert("誓約を1つ以上選択してください。");
     runtimeState.tempReliefs = [];
     playData.activeOaths = [...runtimeState.tempOaths];
     playData.activeReliefs = [];
@@ -1383,7 +1384,7 @@ export function startOathGame() {
 }
 
 export function startReliefGame() {
-    if (runtimeState.tempReliefs.length === 0) return alert("救済を1つ以上選択してください。");
+    if (runtimeState.tempReliefs.length === 0) return showAlert("救済を1つ以上選択してください。");
     runtimeState.tempOaths = [];
     playData.activeReliefs = [...runtimeState.tempReliefs];
     playData.activeOaths = [];

@@ -87,11 +87,31 @@ export function installDomMock() {
         clear: () => storageMap.clear()
     };
 
+    const docListeners = new Map();
+    const winListeners = new Map();
+    const makeEmitter = (map) => ({
+        addEventListener(ev, fn) {
+            if (!map.has(ev)) map.set(ev, []);
+            map.get(ev).push(fn);
+        },
+        removeEventListener(ev, fn) {
+            if (!map.has(ev)) return;
+            map.set(ev, map.get(ev).filter(f => f !== fn));
+        },
+        dispatchEvent(evObj) {
+            const list = map.get(evObj?.type) || [];
+            list.forEach(fn => fn(evObj));
+        }
+    });
+    const docEmitter = makeEmitter(docListeners);
+    const winEmitter = makeEmitter(winListeners);
+
     const bodyEl = makeEl('__body__', 'body');
     globalThis.document = {
         body: bodyEl,
         documentElement: makeEl('__html__', 'html'),
         hidden: false,
+        visibilityState: 'visible',
         getElementById: (id) => domElements.get(id) || null,
         createElement: (tag) => makeEl('', tag),
         querySelector: (sel) => {
@@ -99,7 +119,9 @@ export function installDomMock() {
             return null;
         },
         querySelectorAll: () => [],
-        addEventListener: () => {}
+        addEventListener: docEmitter.addEventListener,
+        removeEventListener: docEmitter.removeEventListener,
+        dispatchEvent: docEmitter.dispatchEvent
     };
 
     globalThis.window = globalThis;
@@ -110,7 +132,9 @@ export function installDomMock() {
         origin: 'https://mr-p4754.github.io'
     };
     globalThis.window.history = { replaceState: () => {} };
-    globalThis.window.addEventListener = () => {};
+    globalThis.window.addEventListener = winEmitter.addEventListener;
+    globalThis.window.removeEventListener = winEmitter.removeEventListener;
+    globalThis.window.dispatchEvent = winEmitter.dispatchEvent;
     globalThis.alert = () => {};
     globalThis.confirm = () => true;
     globalThis.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 16);

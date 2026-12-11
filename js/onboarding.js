@@ -16,9 +16,10 @@ import {
     saveGame,
     getDefaultOnboardingState,
     normalizeOnboardingState
-} from './state.js?v=12.3.0';
+} from './state.js?v=12.4.0';
 
-import { playSE, isGradeMatch } from './utils.js?v=12.3.0';
+import { playSE, isGradeMatch } from './utils.js?v=12.4.0';
+import { showAlert } from './ui-manager.js?v=12.4.0';
 
 const ELEMENTARY_GRADES = ['小1', '小2', '小3', '小4', '小5', '小6'];
 const UPPER_GRADES = ['中1', '中2', '中3', '高1', '高2', '高3'];
@@ -856,11 +857,7 @@ export async function quickStartRecommendedNormal() {
 
     let grade = gSelect?.value || getMyGrade();
     if (!grade) {
-        if (typeof window.showAlert === 'function') {
-            await window.showAlert('まず学年を選んでね！\n（初回設定で「マイ学年」を登録すると次から自動入力されるよ）');
-        } else {
-            alert('まず学年を選んでください');
-        }
+        await showAlert('まず学年を選んでね！\n（初回設定で「マイ学年」を登録すると次から自動入力されるよ）');
         return;
     }
 
@@ -878,11 +875,7 @@ export async function quickStartRecommendedNormal() {
         Array.isArray(q.choices) && q.choices.length >= 2
     );
     if (candidates.length === 0) {
-        if (typeof window.showAlert === 'function') {
-            await window.showAlert(`「${grade}」の問題データを準備中です。別の学年を選んでください。`);
-        } else {
-            alert('問題がありません');
-        }
+        await showAlert(`「${grade}」の問題データを準備中です。別の学年を選んでください。`);
         return;
     }
 

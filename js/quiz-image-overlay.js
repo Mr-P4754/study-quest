@@ -8,7 +8,7 @@ import {
     convertDriveUrl,
     getOptimizedImgUrl,
     hasQuestionImage
-} from './utils.js?v=12.3.0';
+} from './utils.js?v=12.4.0';
 
 export { hasQuestionImage };
 

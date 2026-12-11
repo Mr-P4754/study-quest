@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=12.3.0">
-    <link rel="stylesheet" href="css/layout.css?v=12.3.0">
-    <link rel="stylesheet" href="css/components.css?v=12.3.0">
-    <link rel="stylesheet" href="css/quests.css?v=12.3.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=12.3.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=12.3.0">
-    <link rel="stylesheet" href="css/studyel.css?v=12.3.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=12.3.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.3.0">
-    <link rel="stylesheet" href="css/paint.css?v=12.3.0">
-    <link rel="stylesheet" href="css/defense.css?v=12.3.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=12.3.0">
-    <link rel="stylesheet" href="css/pocket.css?v=12.3.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=12.3.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=12.3.0">
+    <link rel="stylesheet" href="css/base.css?v=12.4.0">
+    <link rel="stylesheet" href="css/layout.css?v=12.4.0">
+    <link rel="stylesheet" href="css/components.css?v=12.4.0">
+    <link rel="stylesheet" href="css/quests.css?v=12.4.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=12.4.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=12.4.0">
+    <link rel="stylesheet" href="css/studyel.css?v=12.4.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=12.4.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=12.4.0">
+    <link rel="stylesheet" href="css/paint.css?v=12.4.0">
+    <link rel="stylesheet" href="css/defense.css?v=12.4.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=12.4.0">
+    <link rel="stylesheet" href="css/pocket.css?v=12.4.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=12.4.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=12.4.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -43,7 +43,7 @@
             }
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=12.3.0"></script>
+    <script src="js/lib/jsQR.min.js?v=12.4.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 12.3.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 12.4.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -795,9 +795,11 @@
                 <span class="font-bold text-dark">🧰 持ち物ガチャ</span>
                 <span class="text-xs text-gray">装備アイテムでステータス強化！</span>
             </div>
+            <div id="helditem-pity-info" class="helditem-pity-bar">✨ UR確定天井まで あと 50 回（現在 0 / 50）</div>
             <div class="modal-btn-grid-sm">
                 <button onclick="rollHeldItemGacha(1)" class="gacha-btn-base gacha-btn-helditem">🧰 2,000 XP<br><span class="gacha-btn-sub">持ち物 1回</span></button>
-                <button onclick="rollHeldItemGacha(10)" class="gacha-btn-base gacha-btn-helditem">🧰 20,000 XP<br><span class="gacha-btn-sub">持ち物 10連</span></button>
+                <button onclick="rollHeldItemGacha(10)" class="gacha-btn-base gacha-btn-helditem">🧰 20,000 XP<br><span class="gacha-btn-sub">持ち物 10連 (SR以上確定)</span></button>
+                <button onclick="rollGuaranteedHeldItemTenGacha(60000)" class="gacha-btn-base gacha-btn-helditem-ssr">👑 60,000 XP<br><span class="gacha-btn-sub">持ち物 SSR以上確定 10連</span></button>
             </div>
         </div>
 
@@ -1432,7 +1434,14 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 12.3.0（最新：学校・教育現場対応＆品質基盤強化）</h4>
+            <h4>Ver 12.4.0（最新：体感UXポリッシュ・持ち物ガチャ救済＆ダイアログ完全統一）</h4>
+            <ul>
+                <li>⚡ <b>連続クイズ解答時の保存デバウンス化＆裏画面負荷削減</b>: クイズ1問正解ごとの同時多発セーブ（タイクーン・ファーム・スタディエル・ミッション進捗）を 1.5 秒デバウンス保存＋画面離脱時の自動フラッシュへ最適化し、連続解答時のプチ引っかかりを解消しました（バトル終了・消費・進化・転生時は従来どおり即時保存）。</li>
+                <li>💬 <b>全画面カスタムモーダル完全統一＆FIFOキュー対応</b>: ブラウザ標準ダイアログをアプリ内カスタムモーダルへ完全統一し、最前面表示（<code>z-index: 950</code>）・連続通知の順番待ち（FIFOキュー）・キーボード（Enter / Esc）操作に対応しました。</li>
+                <li>🧰 <b>持ち物ガチャ救済＆余剰売却機能</b>: 持ち物10連（20,000 XP）に「10枠目 SR以上確定」を追加し、新設「👑 60,000 XP：持ち物 SSR以上確定 10連」と「50連 UR確定天井（未所持UR優先・カウンター常時表示）」を実装。持ち物図鑑から余剰アイテムを個別／まとめて安全売却（各1個＋装備中は自動保護）してXP還元できるようになりました。</li>
+                <li>🔧 <b>CI/CD ランタイム最新化＆品質ガード拡充</b>: GitHub Actions を Node 24 ネイティブ対応の公式最新アクションへ更新し、カスタムモーダル統一・デバウンス保存・持ち物ガチャ救済の自動回帰テストをCIへ追加しました。</li>
+            </ul>
+            <h4>Ver 12.3.0（学校・教育現場対応＆品質基盤強化）</h4>
             <ul>
                 <li>📷 <b>QRコードの完全ローカル生成＆読取同梱</b>: 外部QR生成APIおよび外部CDNを廃止し、QRコードの生成・カメラ読取の両方をアプリ内で100%自己完結化しました。学校のコンテンツフィルタ環境やオフラインPWAでもフレンド共有・チーム対戦QRが確実に動作します。</li>
                 <li>📝 <b>タブレット・スマホ向けデイリーミッション緩和</b>: デイリーコンプリート報酬（+60,000 XP）の達成条件を「全9種中 <b>7種達成</b>」へ緩和し、タイピング（PC向け）をスキップしてもコンプリート可能にしました。進捗サマリーバーの常時表示とコンプ報酬未受取時の通知バッジ連動も追加しています。</li>
@@ -1721,7 +1730,7 @@
     </div>
 </div>
 
-<div id="app-modal-overlay" class="overlay overlay-z800 hidden">
+<div id="app-modal-overlay" class="overlay overlay-z950 hidden">
     <div class="modal modal-padded modal-w420">
         <div id="app-modal-message" class="app-modal-text"></div>
         <div id="app-modal-buttons" class="app-modal-btn-row">
@@ -1836,7 +1845,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=12.3.0"></script>
+<script type="module" src="js/main.js?v=12.4.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

@@ -32,6 +32,7 @@ const battleMod = await import(modUrl('js/battle-core.js'));
 const specialMod = await import(modUrl('js/special-quest-engine.js'));
 const qrMod = await import(modUrl('js/qr-share-core.js'));
 const tycoonMod = await import(modUrl('js/tycoon-engine.js'));
+const farmMod = await import(modUrl('js/farm-engine.js'));
 const qrEncoderMod = await import(modUrl('js/lib/qr-encoder.js'));
 
 // 同梱 jsQR.min.js を実ロードしてQRエンコード⇔デコード往復検証に利用
@@ -481,5 +482,197 @@ describe('Ver 12.2.1 監査バグ修正コア回帰テスト', () => {
         assert.doesNotThrow(() => utilsMod.playSE('select'));
         assert.doesNotThrow(() => utilsMod.playSE('cancel'));
         assert.doesNotThrow(() => utilsMod.playSE('special'));
+    });
+});
+
+// ============================================================================
+// Ver 12.4.0 新機能テスト（デバウンス保存・FIFOモーダルキュー・持ち物ガチャ救済＆余剰売却）
+// ============================================================================
+
+describe('Ver 12.4.0: 体感UXポリッシュ・持ち物ガチャ救済＆カスタムモーダル統一', () => {
+    it('[REQ-PERF01..03] scheduleSaveGame が連続保存を1回に統合し、flushScheduledSave で即時フラッシュ＆二重保存防止すること', async () => {
+        stateMod.gameState.charaInventory = { '1': { level: 1, count: 1, exp: 0 } };
+        stateMod.gameState.xp = 12345;
+        stateMod.saveGame(); // 初期状態クリーン化
+
+        let xpWriteCount = 0;
+        const origSetItem = globalThis.localStorage.setItem;
+        globalThis.localStorage.setItem = (k, v) => {
+            if (k === 'sq_xp') xpWriteCount++;
+            return origSetItem(k, v);
+        };
+        try {
+            // 5回連続呼び出し -> 即時書き込み0回、30ms後に1回だけ統合書き込み
+            for (let i = 0; i < 5; i++) {
+                stateMod.gameState.xp = 20000 + i;
+                stateMod.scheduleSaveGame(30);
+            }
+            assert.equal(xpWriteCount, 0, 'デバウンス待機中は同期書込しないこと');
+            await new Promise(r => setTimeout(r, 70));
+            assert.equal(xpWriteCount, 1, '連続呼び出しが1回の書き込みに集約されること');
+            assert.equal(localStorage.getItem('sq_xp'), '20004');
+
+            // flushScheduledSave で即時書き込み＆タイマーキャンセル（二重保存なし）
+            stateMod.gameState.xp = 30000;
+            stateMod.scheduleSaveGame(50);
+            stateMod.flushScheduledSave();
+            assert.equal(xpWriteCount, 2, 'flushScheduledSave が即時1回書き込むこと');
+            assert.equal(localStorage.getItem('sq_xp'), '30000');
+            await new Promise(r => setTimeout(r, 80));
+            assert.equal(xpWriteCount, 2, 'フラッシュ後にタイマー二重保存が起きないこと');
+
+            // 全4ホットパス（ミッション・タイクーン・ファーム・スタディエル）が同期書込をブロックしないこと
+            stateMod.playData.isSurvival = false;
+            stateMod.playData.isCalculation = false;
+            stateMod.rogueData.active = false;
+            stateMod.gameState.farm = { unlockedSlots: 3, slots: ['1', null, null], totalCareCount: 0 };
+            stateMod.gameState.studyel = studyelMod.getDefaultStudyelState(1, []);
+            const beforeHotPath = xpWriteCount;
+            gachaMod.updateMissionProgress('correct', 1);
+            tycoonMod.addTycoonQuizBc({ grade: '小4' });
+            farmMod.addFarmExp({ grade: '小4' });
+            studyelMod.onAnswer(true, { subject: '算数', grade: '小4' });
+            assert.equal(xpWriteCount, beforeHotPath, 'クイズ解答ホットパス4箇所が同期書込をブロックしないこと');
+            assert.equal(stateMod.gameState.studyel.totalCorrect, 1, 'スタディエル正解カウントがメモリ上に反映されていること');
+
+            // visibilitychange(hidden) 離脱フックで自動フラッシュされること
+            document.visibilityState = 'hidden';
+            document.dispatchEvent({ type: 'visibilitychange' });
+            document.visibilityState = 'visible';
+            assert.equal(xpWriteCount, beforeHotPath + 1, 'タブ離脱フックで待機中の保存が即座に1回フラッシュされること');
+        } finally {
+            globalThis.localStorage.setItem = origSetItem;
+        }
+    });
+
+    it('[REQ-DLG01] showAlert / showConfirm がFIFOキューで順次表示され、Enter/Escapeキー操作に応答すること', async () => {
+        const overlay = makeEl('app-modal-overlay');
+        overlay.classList.add('hidden');
+        const msgBox = makeEl('app-modal-message');
+        const okBtn = makeEl('app-modal-ok', 'button');
+        const cancelBtn = makeEl('app-modal-cancel', 'button');
+
+        const order = [];
+        const p1 = uiMod.showAlert('メッセージA').then(v => { order.push(['A', v]); return v; });
+        const p2 = uiMod.showConfirm('確認B').then(v => { order.push(['B', v]); return v; });
+        const p3 = uiMod.showAlert('メッセージC').then(v => { order.push(['C', v]); return v; });
+
+        // 最初はAが表示されている
+        assert.equal(overlay.classList.contains('hidden'), false);
+        assert.equal(msgBox.innerText, 'メッセージA');
+
+        // EnterキーでAを確定 -> Bへ遷移
+        document.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
+        assert.equal(await p1, true);
+        assert.equal(msgBox.innerText, '確認B');
+        assert.equal(overlay.classList.contains('hidden'), false);
+
+        // EscapeキーでB(confirm)をキャンセル(false) -> Cへ遷移
+        document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {} });
+        assert.equal(await p2, false);
+        assert.equal(msgBox.innerText, 'メッセージC');
+
+        // OKボタンクリックでCを完了 -> オーバーレイ非表示
+        okBtn.onclick();
+        assert.equal(await p3, true);
+        assert.equal(overlay.classList.contains('hidden'), true);
+        assert.deepEqual(order, [['A', true], ['B', false], ['C', true]]);
+    });
+
+    it('[REQ-HI01/02/04] 持ち物ガチャ: 通常10連10枠目SR+確定・SSR+確定10連・50連UR天井(未所持優先)＆永続化', () => {
+        stateMod.gameState.charaInventory = { '1': { level: 1, count: 1, exp: 0 } };
+        stateMod.gameState.heldItemInventory = {};
+        stateMod.gameState.heldItemPityCount = 0;
+        stateMod.rawData.heldItems = [
+            { id: 'hi_n1', name: 'ふつう鉛筆', rarity: 'N', type: 'ATK', value: 1.05 },
+            { id: 'hi_r1', name: '銀定規', rarity: 'R', type: 'ATK', value: 1.1 },
+            { id: 'hi_sr1', name: '金コンパス', rarity: 'SR', type: 'TIME', value: 1.15 },
+            { id: 'hi_ssr1', name: '虹万年筆', rarity: 'SSR', type: 'EXP', value: 1.25 },
+            { id: 'hi_ur1', name: '伝説の消しゴム', rarity: 'UR', type: 'ATK', value: 1.4 },
+            { id: 'hi_ur2', name: '星屑のしおり', rarity: 'UR', type: 'TIME', value: 1.4 }
+        ];
+
+        // 1. 通常10連: 10枠目(index 9)は常に SR / SSR / UR
+        for (let trial = 0; trial < 30; trial++) {
+            stateMod.gameState.heldItemPityCount = 0;
+            const res = gachaMod.executeHeldItemGacha(10);
+            assert.equal(res.length, 10);
+            assert.ok(['SR', 'SSR', 'UR'].includes(res[9].rarity), `通常10連10枠目がSR未満: ${res[9].rarity}`);
+        }
+
+        // 2. SSR以上確定10連 (REQ-HI04): 10枠目は常に SSR / UR
+        for (let trial = 0; trial < 30; trial++) {
+            stateMod.gameState.heldItemPityCount = 0;
+            const res = gachaMod.executeHeldItemGacha(10, { guaranteedRarity: 'SSR' });
+            assert.equal(res.length, 10);
+            assert.ok(['SSR', 'UR'].includes(res[9].rarity), `SSR確定10連10枠目がSSR未満: ${res[9].rarity}`);
+        }
+
+        // 3. 50連 UR確定天井 (REQ-HI02): hi_ur1 所持済・hi_ur2 未所持 -> 50回目で未所持 hi_ur2 を確定排出し天井0リセット
+        stateMod.gameState.heldItemInventory = { 'hi_ur1': { count: 1 } };
+        stateMod.gameState.heldItemPityCount = stateMod.HELD_ITEM_PITY_MAX - 1;
+        const pityBar = makeEl('helditem-pity-info');
+        gachaMod.updateHeldItemPityUI();
+        assert.ok(pityBar.textContent.includes('あと 1 回'));
+
+        const pityRes = gachaMod.executeHeldItemGacha(1);
+        assert.equal(pityRes.length, 1);
+        assert.equal(pityRes[0].id, 'hi_ur2', '天井URでは未所持URが優先排出されること');
+        assert.equal(pityRes[0].rarity, 'UR');
+        assert.equal(pityRes[0]._isPityUr, true);
+        assert.equal(stateMod.gameState.heldItemPityCount, 0, '天井到達後にカウンターが0リセットされること');
+
+        // 4. セーブ・ロード＆クラウドペイロード永続化
+        stateMod.gameState.heldItemPityCount = 27;
+        stateMod.saveGame();
+        const payload = apiMod.createSavePayload();
+        assert.equal(payload.data.heldItemPityCount, 27);
+        stateMod.gameState.heldItemPityCount = 0;
+        stateMod.loadSaveData();
+        assert.equal(stateMod.gameState.heldItemPityCount, 27);
+    });
+
+    it('[REQ-HI03] 持ち物売却: 装備中売却ブロック・個別売却・余剰一括売却(各1個＋装備中保護)＆XP還元', async () => {
+        stateMod.rawData.heldItems = [
+            { id: 'hi_n1', name: 'ふつう鉛筆', rarity: 'N', type: 'ATK', value: 1.05 },
+            { id: 'hi_sr1', name: '金コンパス', rarity: 'SR', type: 'TIME', value: 1.15 },
+            { id: 'hi_ur1', name: '伝説の消しゴム', rarity: 'UR', type: 'ATK', value: 1.4 }
+        ];
+        stateMod.gameState.xp = 1000;
+        stateMod.gameState.charaInventory = {
+            '1': { level: 1, count: 1, exp: 0, heldItem: 'hi_ur1' },
+            '2': { level: 1, count: 1, exp: 0, heldItem: 'hi_sr1' },
+            '3': { level: 1, count: 1, exp: 0, heldItem: 'hi_sr1' }
+        };
+        stateMod.gameState.heldItemInventory = {
+            'hi_n1': { count: 4 },  // 装備0 -> 余剰3 (3 * 500 = 1500 XP)
+            'hi_sr1': { count: 4 }, // 装備2 -> 余剰2 (2 * 2500 = 5000 XP)
+            'hi_ur1': { count: 1 }  // 装備1 -> 未装備0（売却不可）
+        };
+
+        // 装備中(avail=0)の個別売却はブロックされること
+        const blocked = await gachaMod.sellHeldItem('hi_ur1');
+        assert.equal(blocked, false);
+        assert.equal(stateMod.gameState.heldItemInventory['hi_ur1'].count, 1);
+        assert.equal(stateMod.gameState.xp, 1000);
+
+        // 余剰サマリー検証
+        const summary = gachaMod.getExcessHeldItemSummary();
+        assert.equal(summary.totalCount, 5);
+        assert.equal(summary.totalXp, 6500);
+
+        // 余剰まとめて売却実行（dom-mock の confirm=true フォールバックを使用）
+        const bulkOk = await gachaMod.sellExcessHeldItems();
+        assert.equal(bulkOk, true);
+        assert.equal(stateMod.gameState.heldItemInventory['hi_n1'].count, 1, '未装備アイテムは最低1個残ること');
+        assert.equal(stateMod.gameState.heldItemInventory['hi_sr1'].count, 2, '装備中2個は全数保護されること');
+        assert.equal(stateMod.gameState.heldItemInventory['hi_ur1'].count, 1, '装備中1個は保護されること');
+        assert.equal(stateMod.gameState.xp, 7500);
+
+        // 最後の1個(hi_n1, 未装備)の個別売却 -> 売却成功・キー削除・+500 XP
+        const singleOk = await gachaMod.sellHeldItem('hi_n1');
+        assert.equal(singleOk, true);
+        assert.equal(stateMod.gameState.heldItemInventory['hi_n1'], undefined);
+        assert.equal(stateMod.gameState.xp, 8000);
     });
 });

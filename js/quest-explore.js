@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=12.3.0';
+} from './state.js?v=12.4.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
-} from './utils.js?v=12.3.0';
+} from './utils.js?v=12.4.0';
 
 import {
     updateUI,
@@ -28,17 +28,18 @@ import {
     backToTitle,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=12.3.0';
+} from './battle-core.js?v=12.4.0';
 
 import {
     showAppModal,
+    showAlert,
     showConfirm,
     updateTitleInfo
-} from './ui-manager.js?v=12.3.0';
+} from './ui-manager.js?v=12.4.0';
 
-import { cloudSync } from './api.js?v=12.3.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=12.3.0';
-import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.3.0';
+import { cloudSync } from './api.js?v=12.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=12.4.0';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=12.4.0';
 
 // --- フィールド幾何・ゲームバランス定数 ---
 const MAP_SIZE = 1200;
@@ -198,10 +199,10 @@ export function renderRogueLogs() {
 
 export async function startRogueMode() {
     const g = document.getElementById('rogue-grade-select')?.value;
-    if (!g) return alert("学年を選択してください");
+    if (!g) return showAlert("学年を選択してください");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
     let qList = (rawData.questions || []).filter(q => isGradeMatch(q.grade, g) && q.choices && q.choices.length >= 2 && q.subject !== 'タイピング' && q.unit !== 'タイピング');
-    if (qList.length === 0) return alert("問題がありません");
+    if (qList.length === 0) return showAlert("問題がありません");
 
     playData.rogueQuestions = qList;
     playData.isTyping = false;

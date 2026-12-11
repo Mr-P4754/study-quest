@@ -3,10 +3,10 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, playData, rogueData } from './state.js?v=12.3.0';
-import { playSE } from './utils.js?v=12.3.0';
-import { showCutIn } from './battle-core.js?v=12.3.0';
-import { GuideModule } from './ui-manager.js?v=12.3.0';
+import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData } from './state.js?v=12.4.0';
+import { playSE } from './utils.js?v=12.4.0';
+import { showCutIn } from './battle-core.js?v=12.4.0';
+import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=12.4.0';
 
 // ------------------------------------------------------------
 // 定数・設定定義
@@ -695,8 +695,8 @@ export function onAnswer(isCorrect, q) {
         // 節目ボーナス & 進化判定
         checkMilestonesAndEvolution();
 
-        // 変更を永続化
-        saveGame();
+        // 変更を永続化（クイズ解答ホットパスのためデバウンス保存）
+        scheduleSaveGame(1500);
         updateMiniView();
     }
 }
@@ -732,18 +732,20 @@ function checkMilestonesAndEvolution() {
     if (st.stage === 1 && total >= 300) {
         st.stage = 2;
         gameState.xp = (gameState.xp || 0) + 50000;
+        saveGame();
         playSE('win');
         showCutIn("🥚 孵化！幼体スタディエル解放！");
-        alert("【祝・孵化！】\nタマゴが割れて「幼体スタディエル」が誕生しました！\n連れてるだけで発動する「おとも効果」が発動します！(+50,000 XP)");
+        showAlert("【祝・孵化！】\nタマゴが割れて「幼体スタディエル」が誕生しました！\n連れてるだけで発動する「おとも効果」が発動します！(+50,000 XP)");
     }
     // 1,000問達成: 【若体進化】
     else if (st.stage === 2 && total >= 1000) {
         st.stage = 3;
         gameState.xp = (gameState.xp || 0) + 100000;
         gameState.inventory.xpBookMedium = (gameState.inventory.xpBookMedium || 0) + 5;
+        saveGame();
         playSE('win');
         showCutIn("✨ 若体進化！属性オーラ覚醒！");
-        alert("【祝・若体進化！】\nスタディエルが成長し、得意な教科のオーラを纏いました！\nおとも効果がさらにパワーアップしました！(+100,000 XP & 中の書×5)");
+        showAlert("【祝・若体進化！】\nスタディエルが成長し、得意な教科のオーラを纏いました！\nおとも効果がさらにパワーアップしました！(+100,000 XP & 中の書×5)");
     }
     // 2,000問達成: 【成体覚醒】
     else if (st.stage === 3 && total >= 2000) {
@@ -755,9 +757,10 @@ function checkMilestonesAndEvolution() {
         st.stage = 5;
         gameState.xp = (gameState.xp || 0) + 300000;
         gameState.inventory.xpBookLarge = (gameState.inventory.xpBookLarge || 0) + 10;
+        saveGame();
         playSE('win');
         showCutIn("🌟 超越到達！極限熟成突入！");
-        alert("【祝・超越到達！】\nスタディエルが極限の高みへ到達しました！\n通常キャラの上限（3.00倍）を目指してさらに鍛えられます！(+300,000 XP & 大の書×10)");
+        showAlert("【祝・超越到達！】\nスタディエルが極限の高みへ到達しました！\n通常キャラの上限（3.00倍）を目指してさらに鍛えられます！(+300,000 XP & 大の書×10)");
     }
 }
 
@@ -847,7 +850,7 @@ function awakenAdultStudyel() {
 
     playSE('win');
     showCutIn(`🎉 覚醒！${formInfo.name}`);
-    alert(`【祝・成体覚醒！！】\n累計2,000問の学習を経て、スタディエルが『${formInfo.name}』へと覚醒しました！\n\n・二つ名: ${formInfo.title}\n・属性の効果: ×${baseVal}（最大×3.00）\n・初期Lv: ${initLv}\n・タイマー延長: +${bonusT}秒\n・5COMBOごとに攻撃力: +${Math.round(bonusD * 100)}% アップ\n・獲得EXP: +200,000 XP\n\n👑 出撃メンバーに選べるようになりました！（UR・コスト6）`);
+    showAlert(`【祝・成体覚醒！！】\n累計2,000問の学習を経て、スタディエルが『${formInfo.name}』へと覚醒しました！\n\n・二つ名: ${formInfo.title}\n・属性の効果: ×${baseVal}（最大×3.00）\n・初期Lv: ${initLv}\n・タイマー延長: +${bonusT}秒\n・5COMBOごとに攻撃力: +${Math.round(bonusD * 100)}% アップ\n・獲得EXP: +200,000 XP\n\n👑 出撃メンバーに選べるようになりました！（UR・コスト6）`);
 }
 
 // ------------------------------------------------------------
@@ -857,7 +860,7 @@ export async function retireStudyel() {
     const st = gameState.studyel;
     if (!st || st.stage < 4) return;
 
-    const ok = window.confirm(`【スタディエルの巣立ち】\n育て上げた成体『${st.finalStats.name}』はずっと仲間として残り、いつでもバトルに出撃できます。\n\n現在のスタディエルを巣立たせ、第${st.generation + 1}世代の「なぞのタマゴ」から新たな育成を開始しますか？`);
+    const ok = await showConfirm(`【スタディエルの巣立ち】\n育て上げた成体『${st.finalStats.name}』はずっと仲間として残り、いつでもバトルに出撃できます。\n\n現在のスタディエルを巣立たせ、第${st.generation + 1}世代の「なぞのタマゴ」から新たな育成を開始しますか？`);
     if (!ok) return;
 
     // 歴代リストに現在のformIdを追加
@@ -877,7 +880,7 @@ export async function retireStudyel() {
     renderStudyelRoom();
 
     playSE('win');
-    alert(`スタディエルは元気に巣立っていきました！\n第${nextGen}世代の「なぞのタマゴ」から新たな育成が始まります！`);
+    await showAlert(`スタディエルは元気に巣立っていきました！\n第${nextGen}世代の「なぞのタマゴ」から新たな育成が始まります！`);
 }
 
 // ------------------------------------------------------------
@@ -1128,7 +1131,7 @@ export function equipStudyel() {
     gameState.equipped = String(st.finalStats.formId);
     saveGame();
     playSE('win');
-    alert(`『${st.finalStats.name}』をメイン出撃メンバーに選びました！`);
+    showAlert(`『${st.finalStats.name}』をメイン出撃メンバーに選びました！`);
     closeStudyelRoom();
     if (typeof window.updateTitleInfo === 'function') window.updateTitleInfo();
 }

@@ -5,13 +5,13 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.3.0';
-import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.3.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.3.0';
-import { cloudSync } from './api.js?v=12.3.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.3.0';
-import { addFarmExp } from './farm-engine.js?v=12.3.0';
-import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=12.3.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=12.4.0';
+import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=12.4.0';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=12.4.0';
+import { cloudSync } from './api.js?v=12.4.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=12.4.0';
+import { addFarmExp } from './farm-engine.js?v=12.4.0';
+import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=12.4.0';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -913,7 +913,7 @@ export async function startTeamBattle() {
     const s = document.getElementById('tb-subject-select')?.value;
     const u = document.getElementById('tb-unit-select')?.value;
 
-    if (!g) return alert("学年を選択してください。");
+    if (!g) return showAlert("学年を選択してください。");
     if (typeof window.ensureGradeLoaded === 'function') await window.ensureGradeLoaded(g);
 
     runtimeState.currentCategory = null; // バトル終了後にカテゴリーモーダルが開かないよう初期化
@@ -935,7 +935,7 @@ export async function startTeamBattle() {
             !hasQuestionImage(q)
         );
     }
-    if (qList.length === 0) return alert("該当する問題がありません。");
+    if (qList.length === 0) return showAlert("該当する問題がありません。");
 
     // パーティーのチェック（3体揃っているか ＆ 合計コスト10以下か）
     const partyIds = gameState.teamParty || [];
@@ -957,7 +957,7 @@ export async function startTeamBattle() {
         const charId = String(partyIds[i]);
         const cMaster = rawData.characters ? rawData.characters.find(c => String(c.id) === charId) : null;
         const inv = gameState.charaInventory[charId];
-        if (!cMaster || !inv) return alert("パーティーキャラクターのデータが見つかりません。");
+        if (!cMaster || !inv) return showAlert("パーティーキャラクターのデータが見つかりません。");
 
         const lv = (typeof inv.level === 'number' && inv.level >= 1) ? inv.level : 1;
         const currentRarity = inv.currentRarity || cMaster.rarity || 'N';
@@ -991,7 +991,7 @@ export async function startTeamBattle() {
     if (passwordInput) {
         tbState.enemyTeam = generateTbEnemyTeamFromPassword(passwordInput, tbState.party);
         if (!tbState.enemyTeam) {
-            return alert("パスワードが間違っているか、無効なデータです。");
+            return showAlert("パスワードが間違っているか、無効なデータです。");
         }
     } else {
         tbState.enemyTeam = generateTbEnemyTeam(tbState.party);
@@ -1661,13 +1661,21 @@ function showEnemyDamageFlash() {
  * @param {number} slotIndex (0: 前衛, 1: 後衛1, 2: 後衛2)
  * @param {boolean} [isForce=false] 自動交替等の強制切り替えフラグ（ポーズ中も実行可能）
  */
+function showTbBattleNotice(msg) {
+    const wasPaused = tbState.isPaused;
+    tbState.isPaused = true;
+    return showAlert(msg).finally(() => {
+        if (tbState.isActive && !wasPaused) tbState.isPaused = false;
+    });
+}
+
 export function switchTbActiveChar(slotIndex, isForce = false) {
     if (!tbState.isActive) return;
     if (!isForce && tbState.isPaused) return;
     if (slotIndex < 0 || slotIndex >= tbState.party.length) return;
     const targetChar = tbState.party[slotIndex];
     if (!targetChar || (!isForce && !targetChar.isAlive)) {
-        return alert("そのキャラクターは戦闘不能です！");
+        return showTbBattleNotice("そのキャラクターは戦闘不能です！");
     }
 
     // 1. 交替前の残りタイム割合（％）を計算・退避
@@ -1864,7 +1872,7 @@ export function updateTbReserveUI() {
             `;
             slotEl.style.opacity = '0.5';
             slotEl.style.cursor = 'not-allowed';
-            slotEl.onclick = () => alert('そのキャラクターは戦闘不能です！');
+            slotEl.onclick = () => showTbBattleNotice('そのキャラクターは戦闘不能です！');
         }
     });
 }
@@ -2005,7 +2013,7 @@ export function finishTeamBattle(isWin, isEscape = false) {
 export function generatePartyPassword() {
     const partyIds = gameState.teamParty || [];
     if (partyIds.filter(id => id).length < 3) {
-        return alert("パーティーが3体編成されていません");
+        return showAlert("パーティーが3体編成されていません");
     }
 
     // 最小限のデータを抽出 [キャラID, レアリティ, 属性スキル, 補正値]

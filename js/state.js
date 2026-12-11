@@ -16,6 +16,8 @@ export const LV_BONUS_RATE = 0.01;
 export const EXP_REQ = 100;
 export const MAT_EXP = { 'N': 25, 'R': 50, 'SR': 100, 'SSR': 200, 'UR': 500 };
 export const SELL_PRICES = { 'N': 250, 'R': 500, 'SR': 1000, 'SSR': 2000, 'UR': 5000 };
+export const HELD_ITEM_PITY_MAX = 50;
+export const HELD_ITEM_SELL_PRICES = { 'N': 500, 'R': 1000, 'SR': 2500, 'SSR': 6000, 'UR': 15000 };
 export const LOGIN_BONUS_EXP = 30000;
 export const MAX_ITEM_LEVEL = 10;
 export const MASTER_COUNT = 10;
@@ -707,6 +709,7 @@ export const gameState = {
     itemLevels: {},
     charaInventory: {},
     heldItemInventory: {},
+    heldItemPityCount: 0,
     teamParty: [null, null, null],
     farm: {
         unlockedSlots: 3,
@@ -1055,6 +1058,10 @@ export function loadSaveData() {
     // 持ち物（HeldItems）データのロード
     const loadedHeldItems = safeParse('sq_held_items', {});
     gameState.heldItemInventory = (loadedHeldItems && typeof loadedHeldItems === 'object') ? loadedHeldItems : {};
+    const rawHeldItemPity = parseInt(safeStorageGet('sq_held_item_pity'), 10);
+    gameState.heldItemPityCount = Number.isFinite(rawHeldItemPity)
+        ? Math.max(0, Math.min(HELD_ITEM_PITY_MAX, rawHeldItemPity))
+        : 0;
     
     // 【多段自動復旧ネット】
     // もし charaInventory が空、または破損している場合、直近のバックアップまたは旧キーから復元を試行
@@ -1080,12 +1087,16 @@ export function loadSaveData() {
                     if (backup.inventory && (!gameState.inventory || gameState.inventory.redPages === 0)) gameState.inventory = backup.inventory;
                     if (backup.farm && typeof backup.farm === 'object') gameState.farm = backup.farm;
                     if (backup.heldItemInventory && typeof backup.heldItemInventory === 'object') gameState.heldItemInventory = backup.heldItemInventory;
+                    if (typeof backup.heldItemPityCount === 'number' && Number.isFinite(backup.heldItemPityCount)) {
+                        gameState.heldItemPityCount = Math.max(0, Math.min(HELD_ITEM_PITY_MAX, Math.floor(backup.heldItemPityCount)));
+                    }
                     if (Array.isArray(backup.claimedGiftCodes) && !safeStorageGet('sq_claimed_gift_codes')) {
                         safeStorageSet('sq_claimed_gift_codes', JSON.stringify(backup.claimedGiftCodes));
                     }
                     // 復元した正常データをメインストレージへ再保存
                     safeStorageSet('sq_inventory', JSON.stringify(gameState.charaInventory));
                     safeStorageSet('sq_held_items', JSON.stringify(gameState.heldItemInventory || {}));
+                    safeStorageSet('sq_held_item_pity', String(gameState.heldItemPityCount || 0));
                     safeStorageSet('sq_xp', gameState.xp);
                     safeStorageSet('sq_items_v2', JSON.stringify(gameState.itemLevels));
                 }
@@ -1446,7 +1457,58 @@ export function normalizeSurvivalCraftState(raw) {
     };
 }
 
+let _saveDebounceTimer = null;
+let _saveFlushHooksBound = false;
+
+function ensureSaveFlushHooks() {
+    if (_saveFlushHooksBound) return;
+    _saveFlushHooksBound = true;
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pagehide', () => flushScheduledSave());
+        window.addEventListener('beforeunload', () => flushScheduledSave());
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flushScheduledSave();
+        });
+    }
+}
+
+/**
+ * 連続クイズ解答時の同期 localStorage 書込スパイクを抑えるデバウンス保存
+ * （タブ離脱・アプリ切替・明示 saveGame() 時に自動フラッシュしてデータ損失をゼロに保つ）
+ * @param {number} [delayMs=1500]
+ */
+export function scheduleSaveGame(delayMs = 1500) {
+    ensureSaveFlushHooks();
+    if (_saveDebounceTimer !== null) {
+        clearTimeout(_saveDebounceTimer);
+        _saveDebounceTimer = null;
+    }
+    const wait = Math.max(0, Number(delayMs) || 0);
+    _saveDebounceTimer = setTimeout(() => {
+        _saveDebounceTimer = null;
+        saveGame();
+    }, wait);
+}
+
+/**
+ * 待機中のデバウンス保存があれば即座に同期実行する
+ */
+export function flushScheduledSave() {
+    if (_saveDebounceTimer !== null) {
+        clearTimeout(_saveDebounceTimer);
+        _saveDebounceTimer = null;
+        saveGame();
+    }
+}
+
 export function saveGame() {
+    if (_saveDebounceTimer !== null) {
+        clearTimeout(_saveDebounceTimer);
+        _saveDebounceTimer = null;
+    }
+
     // 【最優先・絶対厳守安全ガード】
     // charaInventory が未定義、オブジェクトでない、または空の場合はセーブデータ破壊を防ぐため即座に保存を中断
     if (!gameState.charaInventory || typeof gameState.charaInventory !== 'object' || Object.keys(gameState.charaInventory).length === 0) {
@@ -1462,6 +1524,7 @@ export function saveGame() {
     safeStorageSet('sq_items_v2', JSON.stringify(gameState.itemLevels));
     safeStorageSet('sq_inventory', JSON.stringify(gameState.charaInventory));
     safeStorageSet('sq_held_items', JSON.stringify(gameState.heldItemInventory || {}));
+    safeStorageSet('sq_held_item_pity', String(Math.max(0, Math.min(HELD_ITEM_PITY_MAX, parseInt(gameState.heldItemPityCount, 10) || 0))));
     safeStorageSet('sq_team_party', JSON.stringify(gameState.teamParty));
     safeStorageSet('sq_farm', JSON.stringify(gameState.farm));
     safeStorageSet('sq_missions', JSON.stringify(dailyMissions));
@@ -1497,6 +1560,7 @@ export function saveGame() {
             itemLevels: gameState.itemLevels,
             charaInventory: gameState.charaInventory,
             heldItemInventory: gameState.heldItemInventory || {},
+            heldItemPityCount: Math.max(0, Math.min(HELD_ITEM_PITY_MAX, parseInt(gameState.heldItemPityCount, 10) || 0)),
             teamParty: gameState.teamParty,
             farm: gameState.farm,
             stats: gameState.stats,

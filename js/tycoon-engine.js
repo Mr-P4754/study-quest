@@ -7,16 +7,17 @@
 import {
     gameState,
     saveGame,
+    scheduleSaveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=12.3.0';
+} from './state.js?v=12.4.0';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=12.3.0';
+} from './utils.js?v=12.4.0';
 
 import {
     showAlert,
@@ -25,19 +26,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=12.3.0';
+} from './ui-manager.js?v=12.4.0';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=12.3.0';
+} from './studyel-engine.js?v=12.4.0';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=12.3.0';
+} from './avatar-engine.js?v=12.4.0';
 
 import {
     loadQuestionPool,
@@ -54,21 +55,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=12.3.0';
+} from './quiz-adapter.js?v=12.4.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=12.3.0';
+} from './qr-share-core.js?v=12.4.0';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=12.3.0';
+} from './adventure-tutorial.js?v=12.4.0';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）
@@ -604,12 +605,17 @@ export function addTycoonQuizBc(question, speedObj = null) {
             ty.pendingRaid = true;
         }
 
-        saveGame();
+        scheduleSaveGame(1500);
 
-        if (typeof window !== 'undefined') {
-            try { updateCategoryBadges(); } catch (e) {}
-            const screen = document.getElementById('ty-screen');
-            if (screen && !screen.classList.contains('hidden')) {
+        if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+            const titleScreen = document.getElementById('title-screen');
+            const tyScreen = document.getElementById('ty-screen');
+            const isTitleVisible = !!(titleScreen && !titleScreen.classList.contains('hidden'));
+            const isTyVisible = !!(tyScreen && !tyScreen.classList.contains('hidden'));
+            if (isTitleVisible || isTyVisible) {
+                try { updateCategoryBadges(); } catch (e) {}
+            }
+            if (isTyVisible) {
                 renderTycoonScreen();
             }
         }
