@@ -286,5 +286,14 @@ describe('静的品質・整合性チェック (REQ-CI01)', () => {
             `index.html の onclick に js/main.js 未公開のシンボルがあります:\n${[...missingHandlers].join('\n')}`
         );
     });
+
+    it('Ver 13.2.0: あいことばPIN UI・PINテーブル残骸が完全に撤去されていること (REQ-SID01/06)', () => {
+        const indexHtml = fs.readFileSync(INDEX_PATH, 'utf-8');
+        assert.equal(/input-set-pin|input-sync-pin|registerTransferPin|sync-pin-box/.test(indexHtml), false, 'index.html に廃止済みPIN UIが残存しています');
+
+        const schemaSql = fs.readFileSync(path.join(ROOT, 'workers/save-api/schema.sql'), 'utf-8');
+        assert.equal(/pin_rate_limits|pin_hash|pin_salt|auth_hashes/.test(schemaSql), false, 'schema.sql に廃止済みPIN/auth列が残存しています');
+    });
 });
+
 

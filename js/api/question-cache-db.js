@@ -4,7 +4,7 @@
 // （マスター更新日時 updatedAt に完全連動・半角正規化キー統一）
 // ============================================================================
 
-import { toHalfWidth, toFullWidth } from '../core/dom-utils.js?v=13.1.0';
+import { toHalfWidth, toFullWidth } from '../core/dom-utils.js?v=13.2.0';
 
 const DB_NAME = 'SQ_QuestionDatabase';
 const DB_VERSION = 1;

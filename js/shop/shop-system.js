@@ -12,9 +12,9 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from '../state.js?v=13.1.0';
+} from '../state.js?v=13.2.0';
 
-import { playSE } from '../utils.js?v=13.1.0';
+import { playSE } from '../utils.js?v=13.2.0';
 
 import {
     showAlert,
@@ -22,20 +22,20 @@ import {
     updateTitleInfo,
     returnToCurrentCategory,
     closeAllCategoryModals
-} from '../ui-manager.js?v=13.1.0';
+} from '../ui-manager.js?v=13.2.0';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
     AVATAR_PARTS_DEF
-} from '../avatar-engine.js?v=13.1.0';
+} from '../avatar-engine.js?v=13.2.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './missions-titles.js?v=13.1.0';
+} from './missions-titles.js?v=13.2.0';
 
-import { updateAllXpDisplays } from './held-items.js?v=13.1.0';
+import { updateAllXpDisplays } from './held-items.js?v=13.2.0';
 
 // 正規価格マスター定義 (REQ-ECO01)
 export const SLOT_PERMIT_COSTS = Object.freeze({

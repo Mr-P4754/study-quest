@@ -1,6 +1,6 @@
 // ============================================================================
 // js/api/cloud-sync-queue.js
-// Ver 13.1.0: 強制クラウドセーブ＆認証v2楽観ロック同期キュー (CloudSyncQueue)
+// Ver 13.2.0: 強制クラウドセーブ＆楽観ロック競合・上書き確認キュー (CloudSyncQueue)
 // ============================================================================
 
 import {
@@ -8,29 +8,27 @@ import {
     gameState,
     dailyMissions,
     runtimeState,
-    getAuthSecret,
     getSaveRevision,
     setSaveRevision,
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     HELD_ITEM_PITY_MAX
-} from '../state.js?v=13.1.0';
+} from '../state.js?v=13.2.0';
 
 /**
  * クラウドセーブ用送信ペイロードの生成ヘルパー
- * （認証v2: protocolVersion=2, authSecret, baseRevision）
+ * （ユーザーID単体認証 + 楽観ロック baseRevision + 任意 forceOverwrite）
  */
-export function createSavePayload() {
+export function createSavePayload(options = {}) {
     let storedUserId = '';
     try {
         if (typeof localStorage !== 'undefined') storedUserId = localStorage.getItem('sq_user_id') || '';
     } catch (e) {}
     const rawUserId = runtimeState?.currentUserId || storedUserId || '';
-    return {
+    const payload = {
         action: 'save',
         protocolVersion: 2,
         userId: String(rawUserId).trim(),
-        authSecret: getAuthSecret(),
         baseRevision: getSaveRevision(),
         data: {
             xp: Number(gameState.xp) || 0,
@@ -66,6 +64,10 @@ export function createSavePayload() {
             onboarding: gameState.onboarding || {}
         }
     };
+    if (options && options.forceOverwrite === true) {
+        payload.forceOverwrite = true;
+    }
+    return payload;
 }
 
 /**
@@ -90,7 +92,7 @@ export function validateSaveData(payload) {
  * ・楽観的UI（即時画面ロック解除、スピナーなし）
  * ・重複要求の最新統合（Coalesce）＆ 最小クールダウン(45秒)＋ジッター(0〜8秒)平準化
  * ・指数バックオフ + フルジッター（最大5回リトライ）
- * ・v2 楽観ロック(revision)競合・認証エラー検知
+ * ・楽観ロック(revision)競合検知 ＆ ユーザー承認による強制上書き（forceOverwriteSync）
  * ・画面離脱時の fetch(..., { keepalive: true }) 保証
  */
 export class CloudSyncQueue {
@@ -111,6 +113,10 @@ export class CloudSyncQueue {
         this.status = 'idle';
         this.lastSyncTime = null;
         this.listeners = [];
+
+        this.pendingConflict = null;
+        this.promptedConflictRevision = null;
+        this.isResolvingConflict = false;
 
         this.initExitListeners();
     }
@@ -196,6 +202,11 @@ export class CloudSyncQueue {
         this.processNext();
     }
 
+    clearConflictState() {
+        this.pendingConflict = null;
+        this.promptedConflictRevision = null;
+    }
+
     async processNext() {
         if (this.isSending) return;
         if (!this.hasPendingRequest) return;
@@ -219,6 +230,7 @@ export class CloudSyncQueue {
             this.retryCount = 0;
             this.lastSentAt = Date.now();
             this.lastSyncTime = new Date();
+            this.clearConflictState();
             if (typeof result.revision === 'number' && Number.isFinite(result.revision)) {
                 setSaveRevision(result.revision);
             }
@@ -230,13 +242,14 @@ export class CloudSyncQueue {
         } else if (result.status === 'conflict') {
             this.retryCount = 0;
             this.hasPendingRequest = false;
+            this.pendingConflict = {
+                serverRevision: Number(result.serverRevision) || 0,
+                serverUpdatedAt: result.serverUpdatedAt || '',
+                serverXp: (typeof result.serverXp === 'number' && Number.isFinite(result.serverXp)) ? result.serverXp : null,
+                message: result.message || '他端末での保存データがあります。'
+            };
             console.warn('[SQ-CloudSync] リビジョン競合を検知しました（serverRevision=' + result.serverRevision + '）');
             this.notifyStatus('conflict');
-        } else if (result.status === 'auth_failed') {
-            this.retryCount = 0;
-            this.hasPendingRequest = false;
-            console.warn('[SQ-CloudSync] 端末認証エラー:', result.message);
-            this.notifyStatus('error');
         } else {
             this.hasPendingRequest = true;
             if (this.retryCount < this.maxRetries) {
@@ -256,6 +269,47 @@ export class CloudSyncQueue {
                 this.notifyStatus('error');
             }
         }
+    }
+
+    /**
+     * ユーザー確認モーダルで「はい」が選ばれた際の強制上書き同期
+     */
+    async forceOverwriteSync() {
+        const payload = createSavePayload({ forceOverwrite: true });
+        if (!validateSaveData(payload)) {
+            return { ok: false, message: 'セーブデータの安全確認に失敗しました。' };
+        }
+
+        if (this.retryTimer) {
+            clearTimeout(this.retryTimer);
+            this.retryTimer = null;
+        }
+        if (this.cooldownTimer) {
+            clearTimeout(this.cooldownTimer);
+            this.cooldownTimer = null;
+        }
+
+        this.isSending = true;
+        this.hasPendingRequest = false;
+        this.notifyStatus('saving');
+
+        const result = await this.sendPayload(payload);
+        this.isSending = false;
+
+        if (result.ok) {
+            this.retryCount = 0;
+            this.lastSentAt = Date.now();
+            this.lastSyncTime = new Date();
+            this.clearConflictState();
+            if (typeof result.revision === 'number' && Number.isFinite(result.revision)) {
+                setSaveRevision(result.revision);
+            }
+            this.notifyStatus('synced');
+            return { ok: true, revision: result.revision };
+        }
+
+        this.notifyStatus(this.pendingConflict ? 'conflict' : 'error');
+        return { ok: false, message: result.message || '上書き保存に失敗しました。' };
     }
 
     async sendPayload(payload) {
@@ -282,14 +336,9 @@ export class CloudSyncQueue {
                     ok: false,
                     status: 'conflict',
                     serverRevision: json?.serverRevision,
-                    message: json?.message || '別端末で新しいデータが保存されています。'
-                };
-            }
-            if (res.status === 403 || (json && json.errorCode === 'AUTH_FAILED')) {
-                return {
-                    ok: false,
-                    status: 'auth_failed',
-                    message: json?.message || '端末認証に失敗しました。'
+                    serverUpdatedAt: json?.serverUpdatedAt || '',
+                    serverXp: (typeof json?.serverXp === 'number' && Number.isFinite(json.serverXp)) ? json.serverXp : null,
+                    message: json?.message || '他端末での保存データがあります。'
                 };
             }
             if (!res.ok) {

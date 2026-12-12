@@ -3,10 +3,10 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState } from './state.js?v=13.1.0';
-import { playSE } from './utils.js?v=13.1.0';
-import { showCutIn } from './battle-core.js?v=13.1.0';
-import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.1.0';
+import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState } from './state.js?v=13.2.0';
+import { playSE } from './utils.js?v=13.2.0';
+import { showCutIn } from './battle-core.js?v=13.2.0';
+import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.2.0';
 export { getDefaultStudyelState };
 
 // ------------------------------------------------------------

@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.1.0">
-    <link rel="stylesheet" href="css/layout.css?v=13.1.0">
-    <link rel="stylesheet" href="css/components.css?v=13.1.0">
-    <link rel="stylesheet" href="css/quests.css?v=13.1.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.1.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.1.0">
-    <link rel="stylesheet" href="css/studyel.css?v=13.1.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.1.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.1.0">
-    <link rel="stylesheet" href="css/paint.css?v=13.1.0">
-    <link rel="stylesheet" href="css/defense.css?v=13.1.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.1.0">
-    <link rel="stylesheet" href="css/pocket.css?v=13.1.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.1.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.1.0">
+    <link rel="stylesheet" href="css/base.css?v=13.2.0">
+    <link rel="stylesheet" href="css/layout.css?v=13.2.0">
+    <link rel="stylesheet" href="css/components.css?v=13.2.0">
+    <link rel="stylesheet" href="css/quests.css?v=13.2.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.2.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.2.0">
+    <link rel="stylesheet" href="css/studyel.css?v=13.2.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.2.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.2.0">
+    <link rel="stylesheet" href="css/paint.css?v=13.2.0">
+    <link rel="stylesheet" href="css/defense.css?v=13.2.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.2.0">
+    <link rel="stylesheet" href="css/pocket.css?v=13.2.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.2.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.2.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -43,7 +43,7 @@
             }
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.1.0"></script>
+    <script src="js/lib/jsQR.min.js?v=13.2.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.1.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.2.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -660,29 +660,20 @@
             <h2 class="text-blue m-0">☁️ データ管理</h2>
             <button class="help-btn" onclick="GuideModule.open('system')">❓</button>
         </div>
-        <p class="text-left text-sm">ゲームプレイの節目に最新データが自動でクラウドへ保存されます。<br>端末の故障や初期化に備えて、IDカード画像を保存しておくことを推奨します。</p>
+        <p class="text-left text-sm">ゲームプレイの節目に最新データが自動でクラウドへ保存されます。<br>端末の故障や機種変更に備えて、IDカード画像を保存しておくことをおすすめします。</p>
         <div class="sync-id-box">
             <div class="font-bold text-dark">あなたの固有引き継ぎID</div>
             <div id="my-user-id" class="sync-id-display">--------</div>
-            <div id="sync-modal-status" class="sync-modal-status sync-badge-idle">☁️ 自動保存: 有効</div>
+            <div id="sync-modal-status" class="sync-modal-status sync-badge-idle" onclick="resolveSyncConflictNow()">☁️ 自動保存: 有効</div>
             <div class="sync-id-actions">
                 <button class="menu-btn btn-dark-blue mt-5 btn-save-action" onclick="uploadData()">☁️ 今すぐクラウドに手動保存</button>
-                <button class="menu-btn btn-green mt-5 btn-idcard-action" onclick="generateAndDownloadIdCard()">📷 引き継ぎQR付きIDカードを保存</button>
-            </div>
-            <div class="sync-pin-box">
-                <div class="text-xs font-bold text-dark">🔐 あいことばPIN設定（カメラ無しPC引継ぎ用・任意）</div>
-                <div class="sync-pin-row">
-                    <input type="password" inputmode="numeric" maxlength="6" id="input-set-pin" placeholder="数字4〜6桁" class="sync-pin-input">
-                    <button type="button" class="sync-pin-btn" onclick="registerTransferPin()">PIN設定</button>
-                </div>
-                <div id="sync-pin-status" class="sync-pin-status">未設定（IDカードのQRでも引継ぎ可能）</div>
+                <button class="menu-btn btn-green mt-5 btn-idcard-action" onclick="generateAndDownloadIdCard()">📷 QR付きIDカードを保存</button>
             </div>
         </div>
         <hr class="sync-divider">
         <div class="text-left text-sm font-bold text-orange">データを読み込む (上書き注意)</div>
-        <button type="button" class="menu-btn btn-green mt-5" onclick="openTransferQrScanner()">📷 引き継ぎQRを読み取る（おすすめ）</button>
+        <button type="button" class="menu-btn btn-green mt-5" onclick="openTransferQrScanner()">📷 IDカードのQRを読み取る（かんたん入力）</button>
         <input type="text" id="input-sync-id" placeholder="IDを入力 (例: a1b2c3d4)" class="sync-id-input mt-10">
-        <input type="password" inputmode="numeric" maxlength="6" id="input-sync-pin" placeholder="あいことばPIN (設定している場合・4〜6桁)" class="sync-id-input mt-5">
         <button class="menu-btn btn-orange mt-10" onclick="downloadData()">📥 データをダウンロード</button>
         <button class="menu-btn mt-20 btn-gray" onclick="closeSyncMenu()">閉じる</button>
     </div>
@@ -1444,7 +1435,12 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.1.0（最新：保守性モジュール分割・ショップ改ざん防止＆目標進捗バー）</h4>
+            <h4>Ver 13.2.0（最新：ユーザーIDのみの簡単クラウド引き継ぎ＆他端末競合時の上書き確認モーダル）</h4>
+            <ul>
+                <li>☁️ <b>あいことばPINの廃止＆ユーザーIDのみの簡単引き継ぎへ統一</b>: 低学年の児童でも迷わず操作できるよう「あいことばPIN」を廃止し、従来のユーザーIDのみでクラウド保存・読み込みができるシンプルな方式へ改善しました。IDカードのQRコードも、かざすだけでIDが自動入力される「かんたんID入力QR」へ刷新しています（旧IDカードQRもそのまま読み取り可能）。</li>
+                <li>⚠️ <b>他端末との競合データ検知時の「はい／いいえ」確認モーダル対応</b>: 2台の端末で同じIDを開いた際に他端末の新しい保存データがある場合は、「他端末での保存データがあります。上書きして保存しますか？（はい／いいえ）」モーダルを表示し、プレイヤーの判断で安全に上書き保存または中止を選べるようにしました（上書き時も直前データはサーバー側へ1世代自動バックアップされます）。</li>
+            </ul>
+            <h4>Ver 13.1.0（保守性モジュール分割・ショップ改ざん防止＆目標進捗バー）</h4>
             <ul>
                 <li>🧩 <b>共通基盤統合＆大規模モジュールの非破壊分割</b>: 6ファイルに重複していたHTMLエスケープ等の汎用処理を <code>js/core/dom-utils.js</code> へ一本化し、<code>gacha-shop.js</code>・<code>api.js</code>・ディフェンス/クラフトエンジンの定数・設計図・キャッシュ・同期キューを責務別サブモジュールへ分割しました（既存API・セーブ完全互換）。</li>
                 <li>🛡️ <b>ショップ購入＆称号受取の正規価格再検証（改ざん耐性強化）</b>: 許可証・アイテム強化・アバター・書物交換・称号報酬のすべてをマスター定義からの再計算方式へ統一し、不正引数による価格改ざんを完全遮断しました。</li>
@@ -1867,7 +1863,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.1.0"></script>
+<script type="module" src="js/main.js?v=13.2.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

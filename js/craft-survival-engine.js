@@ -10,14 +10,14 @@ import {
     runtimeState,
     saveGame,
     getDefaultSurvivalCraftState
-} from './state.js?v=13.1.0';
+} from './state.js?v=13.2.0';
 
 import {
     playSE,
     playBGM,
     stopBGM,
     getGradeMultiplier
-} from './utils.js?v=13.1.0';
+} from './utils.js?v=13.2.0';
 
 import {
     closeAllCategoryModals,
@@ -26,7 +26,7 @@ import {
     showConfirm,
     GuideModule,
     updateCategoryBadges
-} from './ui-manager.js?v=13.1.0';
+} from './ui-manager.js?v=13.2.0';
 
 import {
     loadQuestionPool,
@@ -48,25 +48,25 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=13.1.0';
+} from './quiz-adapter.js?v=13.2.0';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=13.1.0';
+} from './qr-share-core.js?v=13.2.0';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.1.0';
-import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=13.1.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.2.0';
+import { generateStudyelSvg, extractStudyelFormKey } from './studyel-engine.js?v=13.2.0';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.1.0';
+} from './adventure-tutorial.js?v=13.2.0';
 
-import { escapeHtml as escHtml } from './core/dom-utils.js?v=13.1.0';
+import { escapeHtml as escHtml } from './core/dom-utils.js?v=13.2.0';
 import {
     GRID_SIZE,
     TOTAL_TILES,
@@ -83,13 +83,13 @@ import {
     GUARD_PASSIVE_DESC,
     PERIMETER_INDICES,
     getBuildingMaxHp
-} from './adventure/craft-defs.js?v=13.1.0';
+} from './adventure/craft-defs.js?v=13.2.0';
 import {
     encodeTilesToB62,
     hydrateCraftRunFromSave,
     serializeCraftRunForSave,
     decodeCraftBlueprintPayload
-} from './adventure/craft-blueprint.js?v=13.1.0';
+} from './adventure/craft-blueprint.js?v=13.2.0';
 
 // ==========================================
 // ランタイム内部状態

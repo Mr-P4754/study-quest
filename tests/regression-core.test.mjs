@@ -859,43 +859,57 @@ describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v
         assert.equal(offlineMiss.status, 503, '未キャッシュのオフライン要求は503を返すこと');
     });
 
-    it('[REQ-AUTH01..05] 認証v2・引き継ぎQRパース・旧GAS後方互換PIN・CloudSyncQueueクールダウン＆競合検知', async () => {
-        // 1. initUserId が 32文字以上の authSecret を自動発行し、createSavePayload に v2 項目が含まれること
+    it('[REQ-SID01..08] ユーザーID単体認証・かんたんID QR・CloudSyncQueue競合確認モーダル＆強制上書き', async () => {
+        // 1. initUserId と createSavePayload がユーザーID単体・baseRevision・任意forceOverwriteに対応し authSecret を含まないこと
         stateMod.initUserId();
-        const secret = stateMod.getAuthSecret();
-        assert.ok(typeof secret === 'string' && secret.length >= 32, 'authSecret が自動生成されること');
         stateMod.setSaveRevision(7);
         stateMod.gameState.charaInventory = { '1': { level: 1, count: 1, exp: 0 } };
         const payload = apiMod.createSavePayload();
         assert.equal(payload.protocolVersion, 2);
-        assert.equal(payload.authSecret, secret);
+        assert.equal(payload.userId, stateMod.runtimeState.currentUserId);
         assert.equal(payload.baseRevision, 7);
+        assert.equal('authSecret' in payload, false, 'authSecret は送信ペイロードから廃止されていること');
+        assert.equal(payload.forceOverwrite, undefined);
 
-        // 2. 引き継ぎQRフォーマット (sq_xfer:1:<userId>:<authSecret>) 検証
-        const parsed = apiMod.parseTransferQrPayload(`sq_xfer:1:u123456:${secret}`);
-        assert.deepEqual(parsed, { userId: 'u123456', authSecret: secret });
+        const forcePayload = apiMod.createSavePayload({ forceOverwrite: true });
+        assert.equal(forcePayload.forceOverwrite, true, 'forceOverwrite オプションがペイロードへ反映されること');
+
+        // 2. かんたんID入力QR (sq_id:<userId>) ＆ 旧形式後方互換 (sq_xfer:1:<userId>:<secret>) パース検証
+        assert.deepEqual(apiMod.parseTransferQrPayload('sq_id:u123456'), { userId: 'u123456' });
+        assert.deepEqual(
+            apiMod.parseTransferQrPayload('sq_xfer:1:u123456:legacy_secret_0123456789abcdef'),
+            { userId: 'u123456' },
+            '既存の旧IDカードQRからも後方互換で userId を抽出できること'
+        );
         assert.equal(apiMod.parseTransferQrPayload('https://example.com/?tb_pass=abc'), null);
-        assert.equal(apiMod.parseTransferQrPayload('sq_xfer:1:u123:short'), null);
+        assert.equal(apiMod.parseTransferQrPayload('sq_id:ab'), null);
         assert.equal(apiMod.parseTransferQrPayload(''), null);
 
-        // 3. 引き継ぎQRをローカルQR生成 -> jsQR復号の往復検証
-        const xferStr = `sq_xfer:1:${stateMod.runtimeState.currentUserId}:${secret}`;
-        const qrMatrix = qrEncoderMod.encodeQrMatrix(xferStr, { ecc: 'M' });
+        // 3. かんたんID入力QRをローカルQR生成 -> jsQR復号の往復検証
+        const idQrStr = `sq_id:${stateMod.runtimeState.currentUserId}`;
+        const qrMatrix = qrEncoderMod.encodeQrMatrix(idQrStr, { ecc: 'M' });
         const decoded = decodeMatrixWithJsQR(qrMatrix);
-        assert.ok(decoded && decoded.data === xferStr, 'IDカード用引き継ぎQRが同梱jsQRで完全復号できること');
+        assert.ok(decoded && decoded.data === idQrStr, 'IDカード用かんたんQRが同梱jsQRで完全復号できること');
 
-        // 4. 旧GAS環境で setTransferPinApi を呼んだ際、エラークラッシュせず UNSUPPORTED_BACKEND を返すこと
+        // 4. 競合確認モーダル文面検証
+        const msg = apiMod.buildConflictConfirmMessage({
+            serverRevision: 12,
+            serverXp: 54321,
+            serverUpdatedAt: '2026/12/12 09:00:00'
+        });
+        assert.ok(msg.includes('他端末での保存データがあります。'), '必須メッセージが含まれること');
+        assert.ok(msg.includes('上書きして保存しますか？'), '確認質問が含まれること');
+        assert.ok(msg.includes('54,321 XP'), '他端末XPが併記されること');
+        assert.ok(msg.includes('2026/12/12 09:00:00'), '他端末更新日時が併記されること');
+
+        // 5. CloudSyncQueue クールダウン抑制・409競合検知・プレイ中割り込み抑止・確認モーダル「はい／いいえ」＆強制上書き検証
         const origFetch = globalThis.fetch;
+        const origShowConfirm = globalThis.window.showConfirm;
+        const origShowAlert = globalThis.window.showAlert;
+        const origIsGameActive = stateMod.runtimeState.isGameActive;
+        const origPending = apiMod.cloudSync.pendingConflict;
+        const origPrompted = apiMod.cloudSync.promptedConflictRevision;
         try {
-            globalThis.fetch = async () => new Response(JSON.stringify({ status: 'error', message: '無効なアクション' }), { status: 200 });
-            const legacyPinRes = await apiMod.setTransferPinApi('１２３４');
-            assert.equal(legacyPinRes.status, 'error');
-            assert.equal(legacyPinRes.errorCode, 'UNSUPPORTED_BACKEND');
-
-            const badFmt = await apiMod.setTransferPinApi('12');
-            assert.equal(badFmt.errorCode, 'INVALID_PIN_FORMAT');
-
-            // 5. CloudSyncQueue クールダウン抑制 ＆ 409 REVISION_CONFLICT 検知（リトライ停止）
             const queue = new apiMod.CloudSyncQueue();
             queue.minSyncIntervalMs = 60000;
             queue.maxJitterMs = 0;
@@ -919,26 +933,108 @@ describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v
             clearTimeout(queue.cooldownTimer);
             queue.cooldownTimer = null;
 
-            // 409 REVISION_CONFLICT 時は status='conflict' に遷移しリトライを予約しないこと
+            // 409 REVISION_CONFLICT 時は pendingConflict に詳細を保存しリトライを予約しないこと
             globalThis.fetch = async () => new Response(JSON.stringify({
                 status: 'conflict',
                 errorCode: 'REVISION_CONFLICT',
                 serverRevision: 12,
-                message: 'conflict'
+                serverXp: 88888,
+                serverUpdatedAt: '2026/12/12 10:00:00',
+                message: '他端末での保存データがあります。上書きして保存しますか？'
             }), { status: 409 });
             queue.requestSync({ immediate: true });
             await new Promise(r => setTimeout(r, 20));
             assert.equal(queue.status, 'conflict');
             assert.equal(queue.retryTimer, null);
+            assert.equal(queue.pendingConflict?.serverRevision, 12);
+            assert.equal(queue.pendingConflict?.serverXp, 88888);
+
+            // 6. promptPendingSyncConflictIfReady: プレイ中は割り込まず、待機時に「いいえ」→再表示抑止、明示タップ「はい」で強制上書き
+            const confirmLogs = [];
+            const alertLogs = [];
+            let nextConfirmAnswer = false;
+            globalThis.window.showConfirm = async (m) => { confirmLogs.push(m); return nextConfirmAnswer; };
+            globalThis.window.showAlert = async (m) => { alertLogs.push(m); return true; };
+
+            apiMod.cloudSync.pendingConflict = {
+                serverRevision: 12,
+                serverXp: 88888,
+                serverUpdatedAt: '2026/12/12 10:00:00',
+                message: '他端末での保存データがあります。'
+            };
+            apiMod.cloudSync.promptedConflictRevision = null;
+
+            // プレイ中 (isGameActive=true) は確認モーダルを出さないこと
+            stateMod.runtimeState.isGameActive = true;
+            const duringGame = await apiMod.promptPendingSyncConflictIfReady();
+            assert.equal(duringGame, false);
+            assert.equal(confirmLogs.length, 0, 'プレイ中は確認モーダルで邪魔しないこと');
+
+            // 待機中 (isGameActive=false) に「いいえ」を選択 -> 1回だけ表示され、2回目は同一revisionのため抑止
+            stateMod.runtimeState.isGameActive = false;
+            nextConfirmAnswer = false;
+            const declined = await apiMod.promptPendingSyncConflictIfReady();
+            assert.equal(declined, false);
+            assert.equal(confirmLogs.length, 1);
+            assert.ok(confirmLogs[0].includes('他端末での保存データがあります。'));
+
+            const secondPrompt = await apiMod.promptPendingSyncConflictIfReady();
+            assert.equal(secondPrompt, false);
+            assert.equal(confirmLogs.length, 1, '同一serverRevisionに対して繰り返し表示しないこと');
+
+            // タップ明示操作 (resolveSyncConflictNow) で「はい」選択 -> forceOverwrite: true が送信され同期復帰
+            let sentForceBody = null;
+            globalThis.fetch = async (_url, opts) => {
+                sentForceBody = JSON.parse(opts.body);
+                return new Response(JSON.stringify({ status: 'success', revision: 13, overwritten: true }), { status: 200 });
+            };
+            nextConfirmAnswer = true;
+            const overwritten = await apiMod.resolveSyncConflictNow();
+            assert.equal(overwritten, true);
+            assert.equal(sentForceBody?.forceOverwrite, true, '「はい」選択時に forceOverwrite: true が送信されること');
+            assert.equal(stateMod.getSaveRevision(), 13);
+            assert.equal(apiMod.cloudSync.pendingConflict, null);
+            assert.equal(apiMod.cloudSync.status, 'synced');
+
+            // 7. 手動保存 uploadData() で 409 REVISION_CONFLICT -> 確認モーダル「はい」で forceOverwrite: true 再送信成功
+            const uploadBodies = [];
+            let uploadCall = 0;
+            globalThis.fetch = async (_url, opts) => {
+                const body = JSON.parse(opts.body);
+                uploadBodies.push(body);
+                uploadCall++;
+                if (uploadCall === 1) {
+                    return new Response(JSON.stringify({
+                        status: 'conflict',
+                        errorCode: 'REVISION_CONFLICT',
+                        serverRevision: 20,
+                        serverXp: 99999,
+                        serverUpdatedAt: '2026/12/12 11:00:00'
+                    }), { status: 409 });
+                }
+                return new Response(JSON.stringify({ status: 'success', revision: 21, overwritten: true }), { status: 200 });
+            };
+            const uploadConfirms = [];
+            globalThis.window.showConfirm = async (m) => { uploadConfirms.push(m); return true; };
+            await apiMod.uploadData();
+            assert.equal(uploadBodies.length, 2, '競合後の確認承認で再送信されること');
+            assert.equal(uploadBodies[0].forceOverwrite, undefined);
+            assert.equal(uploadBodies[1].forceOverwrite, true);
+            assert.ok(uploadConfirms.some(m => m.includes('他端末での保存データがあります。') && m.includes('上書きして保存しますか？')));
+            assert.equal(stateMod.getSaveRevision(), 21);
         } finally {
             globalThis.fetch = origFetch;
+            globalThis.window.showConfirm = origShowConfirm;
+            globalThis.window.showAlert = origShowAlert;
+            stateMod.runtimeState.isGameActive = origIsGameActive;
+            apiMod.cloudSync.pendingConflict = origPending;
+            apiMod.cloudSync.promptedConflictRevision = origPrompted;
         }
     });
 
-    it('[REQ-BE03] Cloudflare Workers + D1 API (認証・楽観ロック・PIN総当たりロック・3端末LRU・移行SQL)', async () => {
-        // インメモリ D1 モック（workers/save-api/src/index.js の全SQL文をサポート）
+    it('[REQ-BE03 / REQ-SID05..08] Cloudflare Workers + D1 API (ユーザーID単体認証・楽観ロック競合・forceOverwrite上書き・異常値拒否・移行SQL)', async () => {
+        // インメモリ D1 モック（Ver 13.2.0 schema.sql 準拠の全SQL文をサポート）
         const usersTable = new Map();
-        const rateLimitsTable = new Map();
         const mockDb = {
             prepare(sql) {
                 const q = sql.replace(/\s+/g, ' ').trim();
@@ -949,19 +1045,13 @@ describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v
                                 if (q.startsWith('SELECT') && q.includes('FROM users WHERE user_id = ?')) {
                                     return usersTable.get(args[0]) || null;
                                 }
-                                if (q.startsWith('SELECT fail_count, locked_until FROM pin_rate_limits WHERE user_id = ?')) {
-                                    return rateLimitsTable.get(args[0]) || null;
-                                }
                                 return null;
                             },
                             async run() {
                                 if (q.startsWith('INSERT INTO users')) {
-                                    const [user_id, auth_hashes, data_json, created_at, updated_at] = args;
+                                    const [user_id, data_json, created_at, updated_at] = args;
                                     usersTable.set(user_id, {
                                         user_id,
-                                        auth_hashes,
-                                        pin_salt: null,
-                                        pin_hash: null,
                                         revision: 1,
                                         data_json,
                                         prev_data_json: null,
@@ -970,42 +1060,24 @@ describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v
                                     });
                                     return { meta: { changes: 1 } };
                                 }
-                                if (q.includes('SET auth_hashes = ?, revision = ?, prev_data_json = data_json, data_json = ?, updated_at = ? WHERE user_id = ? AND revision = ?')) {
-                                    const [auth_hashes, revision, data_json, updated_at, user_id, expectedRev] = args;
+                                if (q.includes('SET revision = ?, prev_data_json = data_json, data_json = ?, updated_at = ? WHERE user_id = ? AND revision = ?')) {
+                                    const [revision, data_json, updated_at, user_id, expectedRev] = args;
                                     const row = usersTable.get(user_id);
                                     if (!row || row.revision !== expectedRev) return { meta: { changes: 0 } };
                                     row.prev_data_json = row.data_json;
-                                    row.auth_hashes = auth_hashes;
                                     row.revision = revision;
                                     row.data_json = data_json;
                                     row.updated_at = updated_at;
                                     return { meta: { changes: 1 } };
                                 }
-                                if (q.includes('SET auth_hashes = ?, pin_salt = ?, pin_hash = ?, updated_at = ? WHERE user_id = ?')) {
-                                    const [auth_hashes, pin_salt, pin_hash, updated_at, user_id] = args;
+                                if (q.includes('SET revision = ?, prev_data_json = data_json, data_json = ?, updated_at = ? WHERE user_id = ?')) {
+                                    const [revision, data_json, updated_at, user_id] = args;
                                     const row = usersTable.get(user_id);
                                     if (!row) return { meta: { changes: 0 } };
-                                    row.auth_hashes = auth_hashes;
-                                    row.pin_salt = pin_salt;
-                                    row.pin_hash = pin_hash;
+                                    row.prev_data_json = row.data_json;
+                                    row.revision = revision;
+                                    row.data_json = data_json;
                                     row.updated_at = updated_at;
-                                    return { meta: { changes: 1 } };
-                                }
-                                if (q.includes('SET auth_hashes = ?, updated_at = ? WHERE user_id = ?')) {
-                                    const [auth_hashes, updated_at, user_id] = args;
-                                    const row = usersTable.get(user_id);
-                                    if (!row) return { meta: { changes: 0 } };
-                                    row.auth_hashes = auth_hashes;
-                                    row.updated_at = updated_at;
-                                    return { meta: { changes: 1 } };
-                                }
-                                if (q.startsWith('INSERT INTO pin_rate_limits')) {
-                                    const [user_id, fail_count, locked_until, updated_at] = args;
-                                    rateLimitsTable.set(user_id, { user_id, fail_count, locked_until, updated_at });
-                                    return { meta: { changes: 1 } };
-                                }
-                                if (q.startsWith('DELETE FROM pin_rate_limits')) {
-                                    rateLimitsTable.delete(args[0]);
                                     return { meta: { changes: 1 } };
                                 }
                                 return { meta: { changes: 0 } };
@@ -1025,103 +1097,71 @@ describe('Ver 13.0.0: 規模B「￥0限界突破」静的JSONミラー・認証v
             return { status: res.status, json: await res.json() };
         };
 
-        // 1. ヘルスチェック
+        // 1. ヘルスチェック（authMode: user-id-only）
         const healthRes = await workerSaveApi.fetch(new Request('https://sq-save.workers.dev/health'), env);
         assert.equal(healthRes.status, 200);
         const healthJson = await healthRes.json();
         assert.equal(healthJson.backend, 'cloudflare-d1');
+        assert.equal(healthJson.authMode, 'user-id-only');
 
-        const dev1Secret = 'device1_secret_token_0123456789abcdef';
-        const dev2Secret = 'device2_secret_token_fedcba9876543210';
-        const attackerSecret = 'attacker_secret_token_9999999999999999';
         const makeSaveData = (xp) => ({
             xp,
             charaInventory: { '1': { level: 3, count: 2, exp: 100 } },
             heldItemPityCount: 5
         });
 
-        // 2. 新規保存 -> revision 1
-        const r1 = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 0, data: makeSaveData(1000) });
+        // 2. ユーザーID単体での新規保存 -> revision 1
+        const r1 = await post({ action: 'save', userId: 'u_test01', baseRevision: 0, data: makeSaveData(1000) });
         assert.equal(r1.status, 200);
         assert.equal(r1.json.revision, 1);
 
-        // 3. 別人トークンによる上書き -> 403 AUTH_FAILED
-        const rAtk = await post({ action: 'save', userId: 'u_test01', authSecret: attackerSecret, baseRevision: 1, data: makeSaveData(2000) });
-        assert.equal(rAtk.status, 403);
-        assert.equal(rAtk.json.errorCode, 'AUTH_FAILED');
+        // 3. 廃止された setPin アクションは 400 INVALID_ACTION
+        const rPin = await post({ action: 'setPin', userId: 'u_test01', pin: '1234' });
+        assert.equal(rPin.status, 400);
+        assert.equal(rPin.json.errorCode, 'INVALID_ACTION');
 
-        // 4. 異常XP増加 (+50,000,000) -> 400 SANITY_REJECTED
-        const rCheat = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 1, data: makeSaveData(50001000) });
+        // 4. 異常XP増加 (+50,000,000) -> 通常保存でも forceOverwrite でも 400 SANITY_REJECTED
+        const rCheat = await post({ action: 'save', userId: 'u_test01', baseRevision: 1, data: makeSaveData(50001000) });
         assert.equal(rCheat.status, 400);
         assert.equal(rCheat.json.errorCode, 'SANITY_REJECTED');
 
+        const rCheatForce = await post({ action: 'save', userId: 'u_test01', baseRevision: 1, forceOverwrite: true, data: makeSaveData(50001000) });
+        assert.equal(rCheatForce.status, 400);
+        assert.equal(rCheatForce.json.errorCode, 'SANITY_REJECTED');
+
         // 5. 正常更新 -> revision 2 & prev_data_json に前世代保全
-        const r2 = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 1, data: makeSaveData(3500) });
+        const r2 = await post({ action: 'save', userId: 'u_test01', baseRevision: 1, data: makeSaveData(3500) });
         assert.equal(r2.status, 200);
         assert.equal(r2.json.revision, 2);
         assert.equal(JSON.parse(usersTable.get('u_test01').prev_data_json).xp, 1000);
 
-        // 6. 古い baseRevision=1 での上書き -> 409 REVISION_CONFLICT
-        const rConflict = await post({ action: 'save', userId: 'u_test01', authSecret: dev1Secret, baseRevision: 1, data: makeSaveData(1200) });
+        // 6. 別端末からユーザーIDのみでロード可能（PIN・authSecret不要）
+        const rLoad = await post({ action: 'load', userId: 'u_test01' });
+        assert.equal(rLoad.status, 200);
+        assert.equal(rLoad.json.data.xp, 3500);
+        assert.equal(rLoad.json.revision, 2);
+
+        // 7. 古い baseRevision=1 での通常保存 -> 409 REVISION_CONFLICT（他端末XP・更新日時付き）
+        const rConflict = await post({ action: 'save', userId: 'u_test01', baseRevision: 1, data: makeSaveData(1200) });
         assert.equal(rConflict.status, 409);
         assert.equal(rConflict.json.errorCode, 'REVISION_CONFLICT');
         assert.equal(rConflict.json.serverRevision, 2);
+        assert.equal(rConflict.json.serverXp, 3500);
+        assert.ok(Boolean(rConflict.json.serverUpdatedAt));
 
-        // 7. あいことばPIN設定 -> PIN未指定ロード拒否 -> 5回誤入力で429ロック -> ロック解除後PIN成功で端末2紐づけ
-        const rPinSet = await post({ action: 'setPin', userId: 'u_test01', authSecret: dev1Secret, pin: '4829' });
-        assert.equal(rPinSet.status, 200);
-        assert.equal(rPinSet.json.hasPin, true);
+        // 8. 確認モーダル「はい」による forceOverwrite: true -> 200 成功、revision=3、直前の3500XPはprev_data_jsonへ退避
+        const rForce = await post({ action: 'save', userId: 'u_test01', baseRevision: 1, forceOverwrite: true, data: makeSaveData(1200) });
+        assert.equal(rForce.status, 200);
+        assert.equal(rForce.json.revision, 3);
+        assert.equal(rForce.json.overwritten, true);
+        assert.equal(JSON.parse(usersTable.get('u_test01').data_json).xp, 1200);
+        assert.equal(JSON.parse(usersTable.get('u_test01').prev_data_json).xp, 3500, '強制上書き前のデータがprev_data_jsonへ自動退避されること');
 
-        const rNoPin = await post({ action: 'load', userId: 'u_test01' });
-        assert.equal(rNoPin.status, 403);
-        assert.equal(rNoPin.json.errorCode, 'PIN_REQUIRED');
-
-        for (let i = 1; i <= 4; i++) {
-            const bad = await post({ action: 'load', userId: 'u_test01', pin: '0000' });
-            assert.equal(bad.status, 403);
-            assert.equal(bad.json.errorCode, 'INVALID_PIN');
-        }
-        const fifth = await post({ action: 'load', userId: 'u_test01', pin: '0000' });
-        assert.equal(fifth.status, 429);
-        assert.equal(fifth.json.errorCode, 'RATE_LIMITED');
-
-        // ロック中(locked_until > now)は正しいPINでも429拒否されること
-        const lockedRightPin = await post({ action: 'load', userId: 'u_test01', pin: '4829', clientAuthSecret: dev2Secret });
-        assert.equal(lockedRightPin.status, 429);
-
-        // ロック解除後、正しいPINで端末2が紐づき、端末2からも保存可能になること
-        rateLimitsTable.delete('u_test01');
-        const rPinOk = await post({ action: 'load', userId: 'u_test01', pin: '4829', clientAuthSecret: dev2Secret });
-        assert.equal(rPinOk.status, 200);
-        assert.equal(rPinOk.json.boundNewDevice, true);
-        assert.equal(rPinOk.json.data.xp, 3500);
-
-        const rDev2Save = await post({ action: 'save', userId: 'u_test01', authSecret: dev2Secret, baseRevision: 2, data: makeSaveData(4000) });
-        assert.equal(rDev2Save.status, 200);
-        assert.equal(rDev2Save.json.revision, 3);
-
-        // 8. 旧GAS移行ユーザー（auth_hashes=null）の初回グレースフル・バインド検証
-        usersTable.set('u_legacy01', {
-            user_id: 'u_legacy01',
-            auth_hashes: null,
-            pin_salt: null,
-            pin_hash: null,
-            revision: 1,
-            data_json: JSON.stringify(makeSaveData(500)),
-            prev_data_json: null,
-            created_at: '2026-01-01T00:00:00Z',
-            updated_at: '2026-01-01T00:00:00Z'
-        });
-        const rLegacySave = await post({ action: 'save', userId: 'u_legacy01', authSecret: dev1Secret, baseRevision: 0, data: makeSaveData(900) });
-        assert.equal(rLegacySave.status, 200);
-        assert.equal(rLegacySave.json.migrated, true);
-        assert.equal(rLegacySave.json.revision, 2);
-
-        // 9. D1移行SQL生成スクリプトのべき等性＆シングルクォートエスケープ検証
+        // 9. D1移行SQL生成スクリプトの新スキーマ対応＆シングルクォートエスケープ検証
         const sql = buildD1MigrationSql([
             { userId: 'u_mig1', data: { xp: 100, note: "O'Brien" }, revision: 3 }
         ]);
-        assert.ok(sql.includes('INSERT INTO users'));
+        assert.ok(sql.includes('INSERT INTO users (user_id, revision, data_json, prev_data_json, created_at, updated_at)'));
         assert.ok(sql.includes('ON CONFLICT(user_id) DO NOTHING;'));
         assert.ok(sql.includes("O''Brien"));
     });

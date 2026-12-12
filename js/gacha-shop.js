@@ -15,7 +15,7 @@ import {
     MAT_EXP,
     SELL_PRICES,
     saveGame
-} from './state.js?v=13.1.0';
+} from './state.js?v=13.2.0';
 
 import {
     getDisplayName,
@@ -26,7 +26,7 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=13.1.0';
+} from './utils.js?v=13.2.0';
 
 import {
     showAlert,
@@ -34,7 +34,7 @@ import {
     updateTitleInfo,
     returnToCurrentCategory,
     closeAllCategoryModals
-} from './ui-manager.js?v=13.1.0';
+} from './ui-manager.js?v=13.2.0';
 
 import {
     openMissions,
@@ -53,7 +53,7 @@ import {
     checkLoginBonus,
     closeLoginBonus,
     checkMissionDate
-} from './shop/missions-titles.js?v=13.1.0';
+} from './shop/missions-titles.js?v=13.2.0';
 
 import {
     registerCharaDetailRefresher,
@@ -77,7 +77,7 @@ import {
     sellHeldItem,
     sellExcessHeldItems,
     renderHeldItemZukan
-} from './shop/held-items.js?v=13.1.0';
+} from './shop/held-items.js?v=13.2.0';
 
 import {
     SLOT_PERMIT_COSTS,
@@ -95,7 +95,7 @@ import {
     buyFarmSlotPermit,
     buyItem,
     exchangeBook
-} from './shop/shop-system.js?v=13.1.0';
+} from './shop/shop-system.js?v=13.2.0';
 
 // Facade 後方互換 re-export (REQ-MOD01)
 export {

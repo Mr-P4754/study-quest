@@ -5,26 +5,25 @@
 import {
     API_URL, SAVE_API_URL, STATIC_DATA_BASE_URL, GRADE_STATIC_FILE_MAP,
     rawData, gameState, dailyMissions, runtimeState, saveGame,
-    getAuthSecret, setAuthSecret, generateAuthSecret,
-    getSaveRevision, setSaveRevision, setHasTransferPin,
+    getSaveRevision, setSaveRevision,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=13.1.0';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.1.0';
-import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.1.0';
+} from './state.js?v=13.2.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.2.0';
+import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.2.0';
 import {
     parseDateTime,
     getCachedGradeData,
     saveCachedGradeData,
     clearQuestionCache,
     getQuestionCacheStatus
-} from './api/question-cache-db.js?v=13.1.0';
+} from './api/question-cache-db.js?v=13.2.0';
 import {
     createSavePayload,
     validateSaveData,
     CloudSyncQueue,
     cloudSync
-} from './api/cloud-sync-queue.js?v=13.1.0';
+} from './api/cloud-sync-queue.js?v=13.2.0';
 
 // Facade 後方互換 re-export (REQ-MOD02)
 export {
@@ -141,65 +140,101 @@ function showApiConfirm(msg) {
 }
 
 /**
- * 引き継ぎQRコード文字列のパース（sq_xfer:1:<userId>:<authSecret>）
+ * 引き継ぎQRコード文字列のパース
+ * - 新形式: sq_id:<userId>（秘密鍵なし・かんたんID入力QR）
+ * - 旧形式後方互換: sq_xfer:1:<userId>:<authSecret>（既存IDカードからuserIdを抽出）
  */
 export function parseTransferQrPayload(rawStr) {
     const str = String(rawStr || '').trim();
     if (!str) return null;
-    const match = /^sq_xfer:1:([A-Za-z0-9_-]{4,48}):([A-Za-z0-9_-]{16,128})$/.exec(str);
-    if (!match) return null;
-    return {
-        userId: match[1],
-        authSecret: match[2]
-    };
+    const idMatch = /^sq_id:([A-Za-z0-9_-]{4,48})$/.exec(str);
+    if (idMatch) {
+        return { userId: idMatch[1] };
+    }
+    const legacyMatch = /^sq_xfer:1:([A-Za-z0-9_-]{4,48}):([A-Za-z0-9_-]{16,128})$/.exec(str);
+    if (legacyMatch) {
+        return { userId: legacyMatch[1] };
+    }
+    return null;
 }
 
 /**
- * 引き継ぎ用あいことばPIN（4〜6桁数字）をサーバーへ登録
+ * 他端末とのリビジョン競合時に表示する「はい／いいえ」確認モーダル文面を生成
  */
-export async function setTransferPinApi(rawPin) {
-    const pin = toHalfWidth(String(rawPin || '')).trim();
-    if (!/^\d{4,6}$/.test(pin)) {
-        return {
-            status: 'error',
-            errorCode: 'INVALID_PIN_FORMAT',
-            message: 'あいことばPINは半角数字4〜6桁で入力してください。'
-        };
+export function buildConflictConfirmMessage(conflictInfo = {}) {
+    const details = [];
+    if (typeof conflictInfo.serverXp === 'number' && Number.isFinite(conflictInfo.serverXp)) {
+        details.push(`他端末のデータXP: ${Math.floor(conflictInfo.serverXp).toLocaleString()} XP`);
     }
-    const rawUserId = runtimeState?.currentUserId || (typeof localStorage !== 'undefined' ? localStorage.getItem('sq_user_id') : '') || '';
-    const userId = String(rawUserId).trim();
-    if (!userId) {
-        return { status: 'error', errorCode: 'INVALID_USER_ID', message: 'ユーザーIDが見つかりません。' };
+    if (conflictInfo.serverUpdatedAt) {
+        details.push(`更新日時: ${conflictInfo.serverUpdatedAt}`);
+    }
+    const detailLine = details.length > 0 ? `\n（${details.join(' / ')}）` : '';
+    return (
+        `⚠️ 他端末での保存データがあります。\n上書きして保存しますか？${detailLine}\n\n` +
+        `・「はい」：この端末のデータでクラウドを上書き保存します\n` +
+        `・「いいえ」：上書きせず中止します（他端末の最新データを使いたい場合は「データ管理 → データをダウンロード」を実行してください）`
+    );
+}
+
+function isSafeToPromptConflictModal() {
+    if (runtimeState?.isGameActive) return false;
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return true;
+    const titleEl = document.getElementById('title-screen');
+    const syncEl = document.getElementById('sync-overlay');
+    if (!titleEl && !syncEl) return true;
+    const titleVisible = Boolean(titleEl && !titleEl.classList.contains('hidden'));
+    const syncVisible = Boolean(syncEl && !syncEl.classList.contains('hidden'));
+    return titleVisible || syncVisible;
+}
+
+/**
+ * 自動保存で検知された他端末競合について、プレイ中の邪魔にならない待機タイミングで
+ * 「他端末での保存データがあります。上書きして保存しますか？（はい／いいえ）」モーダルを表示
+ * @param {{ force?: boolean }} [options]
+ */
+export async function promptPendingSyncConflictIfReady(options = {}) {
+    const force = Boolean(options && options.force);
+    const conflict = cloudSync?.pendingConflict;
+    if (!conflict) return false;
+    if (cloudSync.isResolvingConflict) return false;
+
+    if (!force) {
+        if (cloudSync.promptedConflictRevision !== null && cloudSync.promptedConflictRevision === conflict.serverRevision) {
+            return false;
+        }
+        if (!isSafeToPromptConflictModal()) {
+            return false;
+        }
     }
 
+    cloudSync.isResolvingConflict = true;
+    cloudSync.promptedConflictRevision = conflict.serverRevision;
     try {
-        const res = await fetch(SAVE_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({
-                action: 'setPin',
-                protocolVersion: 2,
-                userId,
-                authSecret: getAuthSecret(),
-                pin
-            })
-        });
-        const json = await res.json();
-        if (json && json.status === 'success') {
-            setHasTransferPin(true);
-            return json;
+        const confirmed = await showApiConfirm(buildConflictConfirmMessage(conflict));
+        if (!confirmed) {
+            return false;
         }
-        if (json && String(json.message || '').includes('無効なアクション')) {
-            return {
-                status: 'error',
-                errorCode: 'UNSUPPORTED_BACKEND',
-                message: 'サーバー側（GAS）がまだPIN機能（Ver 4.0）へ未更新のため、設定はサーバー更新後に有効になります。（IDカード内の引き継ぎQRは現在も保存できます）'
-            };
+        const res = await cloudSync.forceOverwriteSync();
+        if (res && res.ok) {
+            await showApiAlert("クラウドへの上書き保存が完了しました！");
+            return true;
         }
-        return json || { status: 'error', message: 'PIN設定に失敗しました。' };
-    } catch (e) {
-        return { status: 'error', errorCode: 'NETWORK_ERROR', message: '通信エラーが発生しました: ' + (e.message || e) };
+        await showApiAlert("上書き保存に失敗しました: " + (res?.message || "通信エラー"));
+        return false;
+    } finally {
+        cloudSync.isResolvingConflict = false;
     }
+}
+
+/**
+ * 同期ステータスバッジ（「⚠️ 別端末で更新あり」）タップ時の競合解決ハンドラ
+ */
+export async function resolveSyncConflictNow() {
+    if (cloudSync?.pendingConflict) {
+        return await promptPendingSyncConflictIfReady({ force: true });
+    }
+    return false;
 }
 
 export async function uploadData() {
@@ -230,11 +265,46 @@ export async function uploadData() {
             }
             cloudSync.lastSentAt = Date.now();
             cloudSync.lastSyncTime = new Date();
+            cloudSync.clearConflictState();
             cloudSync.notifyStatus('synced');
             await showApiAlert("クラウドへの保存が完了しました！");
-        } else if (json.status === 'conflict' || json.errorCode === 'REVISION_CONFLICT') {
+        } else if (res.status === 409 || json.status === 'conflict' || json.errorCode === 'REVISION_CONFLICT') {
+            const conflictInfo = {
+                serverRevision: Number(json.serverRevision) || 0,
+                serverUpdatedAt: json.serverUpdatedAt || '',
+                serverXp: (typeof json.serverXp === 'number' && Number.isFinite(json.serverXp)) ? json.serverXp : null,
+                message: json.message || '他端末での保存データがあります。'
+            };
+            cloudSync.pendingConflict = conflictInfo;
+            cloudSync.promptedConflictRevision = conflictInfo.serverRevision;
             cloudSync.notifyStatus('conflict');
-            await showApiAlert("⚠️ 別の端末でより新しいデータが保存されています。\n先祖返りを防ぐため保存を中止しました。必要であれば「データをダウンロード」で最新データを取り込んでください。");
+
+            const overwriteConfirmed = await showApiConfirm(buildConflictConfirmMessage(conflictInfo));
+            if (!overwriteConfirmed) {
+                await showApiAlert("上書き保存を中止しました。");
+                return;
+            }
+
+            if (btn) { btn.innerText = "上書き中..."; btn.disabled = true; }
+            const forcePayload = createSavePayload({ forceOverwrite: true });
+            const res2 = await fetch(SAVE_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(forcePayload)
+            });
+            const json2 = await res2.json();
+            if (json2 && json2.status === 'success') {
+                if (typeof json2.revision === 'number' && Number.isFinite(json2.revision)) {
+                    setSaveRevision(json2.revision);
+                }
+                cloudSync.lastSentAt = Date.now();
+                cloudSync.lastSyncTime = new Date();
+                cloudSync.clearConflictState();
+                cloudSync.notifyStatus('synced');
+                await showApiAlert("クラウドへの上書き保存が完了しました！");
+            } else {
+                await showApiAlert("上書き保存に失敗しました: " + (json2?.message || '不明なエラー'));
+            }
         } else {
             await showApiAlert("保存失敗: " + (json.message || '不明なエラー'));
         }
@@ -247,16 +317,10 @@ export async function uploadData() {
 
 export async function downloadData(overrideParams = null) {
     const inputId = String(overrideParams?.userId || document.getElementById('input-sync-id')?.value || '').trim();
-    const transferSecret = String(overrideParams?.authSecret || '').trim();
-    const rawPin = overrideParams?.pin !== undefined
-        ? String(overrideParams.pin)
-        : String(document.getElementById('input-sync-pin')?.value || '');
-    const inputPin = toHalfWidth(rawPin).trim();
 
     if (!inputId) return showApiAlert("IDを入力してください");
 
-    const modeHint = transferSecret ? '（引き継ぎQR認証）' : (inputPin ? '（あいことばPIN認証）' : '');
-    const confirmed = await showApiConfirm(`ID: 【${inputId}】${modeHint} のデータを読み込みますか？\n現在の端末データは上書きされます。`);
+    const confirmed = await showApiConfirm(`ID: 【${inputId}】 のデータを読み込みますか？\n現在の端末データは上書きされます。`);
     if (!confirmed) return;
 
     const btns = document.querySelectorAll('#sync-overlay button');
@@ -268,10 +332,6 @@ export async function downloadData(overrideParams = null) {
     const originalText = btn ? btn.innerText : "ダウンロード";
     if (btn) { btn.innerText = "受信中..."; btn.disabled = true; }
 
-    // PIN復元または旧データ移行時に新端末を許可登録するための新規トークン候補
-    const pendingClientSecret = transferSecret ? '' : generateAuthSecret();
-    const sameDeviceSecret = (!transferSecret && inputId === runtimeState.currentUserId) ? getAuthSecret() : '';
-
     try {
         const res = await fetch(SAVE_API_URL, {
             method: 'POST',
@@ -279,10 +339,7 @@ export async function downloadData(overrideParams = null) {
             body: JSON.stringify({
                 action: 'load',
                 protocolVersion: 2,
-                userId: inputId,
-                authSecret: transferSecret || sameDeviceSecret,
-                clientAuthSecret: pendingClientSecret,
-                pin: inputPin
+                userId: inputId
             })
         });
         const json = await res.json();
@@ -441,18 +498,11 @@ export async function downloadData(overrideParams = null) {
                 });
             }
 
-            // ユーザーID・認証トークン・リビジョンの確実な保存
+            // ユーザーID・リビジョンの確実な保存
             runtimeState.currentUserId = inputId;
             localStorage.setItem('sq_user_id', inputId);
-            if (transferSecret) {
-                setAuthSecret(transferSecret);
-            } else if (json.boundNewDevice && pendingClientSecret) {
-                setAuthSecret(pendingClientSecret);
-            } else {
-                getAuthSecret();
-            }
             setSaveRevision(typeof json.revision === 'number' ? json.revision : 0);
-            setHasTransferPin(Boolean(json.hasPin));
+            cloudSync.clearConflictState();
 
             // セーブ実行（安全ガード通過＆二重バックアップ退避）
             saveGame();
@@ -1286,7 +1336,6 @@ export async function redeemGiftCodeApi(rawCode) {
                 action: 'redeemGiftCode',
                 protocolVersion: 2,
                 userId: String(rawUserId).trim(),
-                authSecret: getAuthSecret(),
                 code: code
             }),
             signal: controller.signal

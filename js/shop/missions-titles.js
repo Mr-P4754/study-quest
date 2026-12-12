@@ -17,9 +17,9 @@ import {
     MISSION_COMPLETE_REQUIRED,
     saveGame,
     scheduleSaveGame
-} from '../state.js?v=13.1.0';
+} from '../state.js?v=13.2.0';
 
-import { cloudSync } from '../api.js?v=13.1.0';
+import { cloudSync } from '../api.js?v=13.2.0';
 
 import {
     showAlert,
@@ -27,7 +27,7 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from '../ui-manager.js?v=13.1.0';
+} from '../ui-manager.js?v=13.2.0';
 
 /**
  * 称号達成条件の共通評価コンテキストを構築
