@@ -3,8 +3,8 @@
 // ==========================================
 
 export const API_URL = 'https://script.google.com/macros/s/AKfycbz555Zht6Z6ULzHLqtYugytj0zIzfZgPCAB0C0UG-HENlhJw4EEQmsjELTby9yiDw0XtQ/exec';
-// セーブ・認証APIエンドポイント（通常は現行GASと同一。規模BでCloudflare Workers+D1へ切り替える際はこの1行のみ変更）
-export const SAVE_API_URL = API_URL;
+// セーブAPIエンドポイント（規模B対応: Cloudflare Workers + D1 本番稼働エンドポイント）
+export const SAVE_API_URL = 'https://study-quest-save-api.shouichiigi.workers.dev';
 // GitHub Pages 静的JSONミラー配信ベースパス（GAS読み込み負荷を95%削減・未生成時は自動でAPI_URLへフォールバック）
 export const STATIC_DATA_BASE_URL = './data';
 export const GRADE_STATIC_FILE_MAP = Object.freeze({
