@@ -31,6 +31,14 @@ export const RARITY_ORDER = ['N', 'R', 'SR', 'SSR', 'UR'];
 export const SKILL_TYPES = ['ATK', 'TIME', 'EXP'];
 
 export const LV_BONUS_RATE = 0.01;
+export const CHARA_BASE_VALUE_CAP = 3.0;
+export const EVO_VALUE_BONUS_PER_STEP = 0.25;
+export const REINC_BONUS_TIERS = Object.freeze([
+    { maxCount: 3, step: 0.15 },
+    { maxCount: 8, step: 0.05 },
+    { maxCount: Infinity, step: 0.02 }
+]);
+export const STUDYEL_COMBO_DAMAGE_CAP = 0.40;
 export const EXP_REQ = 100;
 export const MAT_EXP = { 'N': 25, 'R': 50, 'SR': 100, 'SSR': 200, 'UR': 500 };
 export const SELL_PRICES = { 'N': 250, 'R': 500, 'SR': 1000, 'SSR': 2000, 'UR': 5000 };

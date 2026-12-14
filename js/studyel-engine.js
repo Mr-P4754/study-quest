@@ -3,10 +3,10 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState } from './state.js?v=13.2.0';
-import { playSE } from './utils.js?v=13.2.0';
-import { showCutIn } from './battle-core.js?v=13.2.0';
-import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.2.0';
+import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState, STUDYEL_COMBO_DAMAGE_CAP } from './state.js?v=13.2.1';
+import { playSE } from './utils.js?v=13.2.1';
+import { showCutIn } from './battle-core.js?v=13.2.1';
+import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.2.1';
 export { getDefaultStudyelState };
 
 // ------------------------------------------------------------
@@ -581,7 +581,7 @@ export function getComboDamageBonus(combo) {
     if (st.finalStats && String(mainCharId) === String(st.finalStats.formId)) {
         bonus += (st.finalStats.bonusDamage || 0.0);
     }
-    return bonus;
+    return Math.min(STUDYEL_COMBO_DAMAGE_CAP, Math.round(bonus * 10000) / 10000);
 }
 
 /**

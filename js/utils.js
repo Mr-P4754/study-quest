@@ -2,7 +2,16 @@
 // js/utils.js (計算ロジック・チャート描画・音響制御)
 // ==========================================
 
-import { RARITY_ORDER, runtimeState, rogueData, rawData, playData } from './state.js?v=13.2.0';
+import {
+    RARITY_ORDER,
+    CHARA_BASE_VALUE_CAP,
+    EVO_VALUE_BONUS_PER_STEP,
+    REINC_BONUS_TIERS,
+    runtimeState,
+    rogueData,
+    rawData,
+    playData
+} from './state.js?v=13.2.1';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 
@@ -28,21 +37,61 @@ export function getDisplayName(char, inv, isHtml = true) {
 }
 
 /**
- * キャラクターの基礎補正値を取得する（進化済み・転生済みの customValue を統一参照）
+ * 転生回数に応じた逓減ボーナス量を算出する
+ * （1〜3回目: +0.15/回、4〜8回目: +0.05/回、9回目〜: +0.02/回）
+ * @param {number} reincCount 転生回数
+ * @returns {number}
+ */
+export function calcReincarnationBonus(reincCount) {
+    const count = Math.max(0, Math.floor(Number(reincCount) || 0));
+    let bonus = 0;
+    for (let i = 1; i <= count; i++) {
+        const tier = REINC_BONUS_TIERS.find(t => i <= t.maxCount);
+        bonus += tier ? tier.step : 0.02;
+    }
+    return Math.round(bonus * 10000) / 10000;
+}
+
+/**
+ * キャラクターの基礎補正値を取得する
+ * Ver 13.2.1: 進化(+0.25/段階)・転生(逓減カーブ)を既存セーブデータ非破壊で算出し、上限 CHARA_BASE_VALUE_CAP (x3.00) を適用
  * @param {Object|null} charMaster キャラクターマスターデータ
  * @param {Object|null} inv ユーザーのキャラクター所持データ
  * @param {number} [fallback=1.0] マスター未設定時のデフォルト値
  * @returns {number}
  */
 export function getCharaBaseValue(charMaster, inv, fallback = 1.0) {
-    const hasCustom = Boolean(
-        inv &&
-        (inv.isEvolved || (Number(inv.reincarnationCount) || 0) > 0) &&
-        Number(inv.customValue) > 0
+    const rawMasterVal = Number(charMaster?.value);
+    const masterVal = Number.isFinite(rawMasterVal) && rawMasterVal > 0 ? rawMasterVal : fallback;
+
+    if (!inv) {
+        return Math.min(CHARA_BASE_VALUE_CAP, Math.round(masterVal * 10000) / 10000);
+    }
+
+    // スタディエル等の特殊育成キャラは専用の customValue を上限付きで採用
+    const isStudyel = Boolean(
+        charMaster?.isStudyel ||
+        inv.isStudyel ||
+        String(charMaster?.id || '').startsWith('studyel_')
     );
-    if (hasCustom) return Number(inv.customValue);
-    const masterVal = Number(charMaster?.value);
-    return Number.isFinite(masterVal) && masterVal > 0 ? masterVal : fallback;
+    if (isStudyel) {
+        const stVal = Number(inv.customValue);
+        const eff = Number.isFinite(stVal) && stVal > 0 ? stVal : masterVal;
+        return Math.min(CHARA_BASE_VALUE_CAP, Math.round(eff * 10000) / 10000);
+    }
+
+    const baseRarityIdx = Math.max(0, getRarityIndex(charMaster?.rarity || 'N'));
+    const curRarityIdx = Math.max(baseRarityIdx, getRarityIndex(inv.currentRarity || charMaster?.rarity || 'N'));
+    const rawEvoSteps = Math.max(0, curRarityIdx - baseRarityIdx);
+    const evoSteps = (rawEvoSteps === 0 && inv.isEvolved) ? 1 : rawEvoSteps;
+    const reincCount = Math.max(0, Math.floor(Number(inv.reincarnationCount) || 0));
+
+    if (evoSteps === 0 && reincCount === 0) {
+        return Math.min(CHARA_BASE_VALUE_CAP, Math.round(masterVal * 10000) / 10000);
+    }
+
+    const rawVal = masterVal + (evoSteps * EVO_VALUE_BONUS_PER_STEP) + calcReincarnationBonus(reincCount);
+    return Math.min(CHARA_BASE_VALUE_CAP, Math.round(rawVal * 10000) / 10000);
 }
 
 /**

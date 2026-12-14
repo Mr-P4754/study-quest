@@ -9,7 +9,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=13.2.0';
+} from './state.js?v=13.2.1';
 
 import {
     getDisplayName,
@@ -19,7 +19,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.2.0';
+} from './utils.js?v=13.2.1';
 
 import {
     cloudSync,
@@ -28,10 +28,10 @@ import {
     parseTransferQrPayload,
     downloadData,
     promptPendingSyncConflictIfReady
-} from './api.js?v=13.2.0';
-import { generateAvatarSvg } from './avatar-engine.js?v=13.2.0';
-import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.2.0';
-import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.2.0';
+} from './api.js?v=13.2.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.2.1';
+import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.2.1';
+import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.2.1';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',

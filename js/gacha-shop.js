@@ -11,11 +11,12 @@ import {
     REBORN_COST_XP,
     RARITY_ORDER,
     LV_BONUS_RATE,
+    CHARA_BASE_VALUE_CAP,
     EXP_REQ,
     MAT_EXP,
     SELL_PRICES,
     saveGame
-} from './state.js?v=13.2.0';
+} from './state.js?v=13.2.1';
 
 import {
     getDisplayName,
@@ -26,7 +27,7 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=13.2.0';
+} from './utils.js?v=13.2.1';
 
 import {
     showAlert,
@@ -34,7 +35,7 @@ import {
     updateTitleInfo,
     returnToCurrentCategory,
     closeAllCategoryModals
-} from './ui-manager.js?v=13.2.0';
+} from './ui-manager.js?v=13.2.1';
 
 import {
     openMissions,
@@ -53,7 +54,7 @@ import {
     checkLoginBonus,
     closeLoginBonus,
     checkMissionDate
-} from './shop/missions-titles.js?v=13.2.0';
+} from './shop/missions-titles.js?v=13.2.1';
 
 import {
     registerCharaDetailRefresher,
@@ -77,7 +78,7 @@ import {
     sellHeldItem,
     sellExcessHeldItems,
     renderHeldItemZukan
-} from './shop/held-items.js?v=13.2.0';
+} from './shop/held-items.js?v=13.2.1';
 
 import {
     SLOT_PERMIT_COSTS,
@@ -95,7 +96,7 @@ import {
     buyFarmSlotPermit,
     buyItem,
     exchangeBook
-} from './shop/shop-system.js?v=13.2.0';
+} from './shop/shop-system.js?v=13.2.1';
 
 // Facade 後方互換 re-export (REQ-MOD01)
 export {
@@ -760,7 +761,7 @@ export function openCharaDetail(id) {
     
     let val = baseVal + (o.level * LV_BONUS_RATE); 
     const cdVal = document.getElementById('cd-val'); 
-    if(cdVal) cdVal.innerText = 'x' + val.toFixed(2); 
+    if(cdVal) cdVal.innerText = 'x' + val.toFixed(2) + (baseVal >= CHARA_BASE_VALUE_CAP ? ' (基礎MAX)' : ''); 
     const cdStock = document.getElementById('cd-stock'); 
     if(cdStock) cdStock.innerText = o.count + "個"; 
     const cdDesc = document.getElementById('cd-desc'); 
@@ -1045,18 +1046,25 @@ export async function executeEvolution() {
     
     const cost = EVO_COST_XP[currentR];
     if (gameState.xp < cost) return showAlert(`XPが足りません！\n必要: ${cost} XP`);
+
+    const nextIdx = RARITY_ORDER.indexOf(currentR) + 1;
+    const nextRarity = RARITY_ORDER[nextIdx];
+    const beforeBase = getCharaBaseValue(c, o, 1.0);
+    const afterBase = getCharaBaseValue(c, { ...o, currentRarity: nextRarity, isEvolved: true }, 1.0);
+    const valNote = afterBase > beforeBase
+        ? `\n基礎倍率: x${beforeBase.toFixed(2)} → x${afterBase.toFixed(2)}`
+        : `\n基礎倍率: x${beforeBase.toFixed(2)}（上限到達済み）`;
     
-    if (!(await showConfirm(`【進化確認】\n${cost} XP と素材${EVO_STOCK_REQ}個を消費して進化させますか？`))) return;
+    if (!(await showConfirm(`【進化確認】\n${cost} XP と素材${EVO_STOCK_REQ}個を消費して進化させますか？${valNote}`))) return;
     
     gameState.xp -= cost;
     o.count -= EVO_STOCK_REQ;
     
-    const nextIdx = RARITY_ORDER.indexOf(currentR) + 1;
-    o.currentRarity = RARITY_ORDER[nextIdx];
+    o.currentRarity = nextRarity;
     o.level = 1;
     o.exp = 0;
     o.isEvolved = true;
-    o.customValue = (o.customValue || Number(c.value)) + 0.5;
+    o.customValue = getCharaBaseValue(c, o, 1.0);
     
     gameState.stats.achieved_evolve = true;
     saveGame(); 
@@ -1077,15 +1085,22 @@ export async function executeReincarnation() {
     if (currentR !== 'UR' || o.level < maxLv || o.count < EVO_STOCK_REQ) return;
     
     if (gameState.xp < REBORN_COST_XP) return showAlert(`XPが足りません！\n必要: ${REBORN_COST_XP} XP`);
+
+    const nextReinc = (o.reincarnationCount || 0) + 1;
+    const beforeBase = getCharaBaseValue(c, o, 1.0);
+    const afterBase = getCharaBaseValue(c, { ...o, reincarnationCount: nextReinc }, 1.0);
+    const valNote = afterBase > beforeBase
+        ? `\n基礎倍率: x${beforeBase.toFixed(2)} → x${afterBase.toFixed(2)}（上限 x${CHARA_BASE_VALUE_CAP.toFixed(2)}）`
+        : `\n※基礎倍率は上限(x${CHARA_BASE_VALUE_CAP.toFixed(2)})に達していますが、スキル習得や転生記録の更新は行えます`;
     
-    if (!(await showConfirm(`【転生確認】\n${REBORN_COST_XP} XP と素材${EVO_STOCK_REQ}個を消費して転生させますか？\n(レベルは1に戻り、新たなスキルを習得します)`))) return;
+    if (!(await showConfirm(`【転生確認】\n${REBORN_COST_XP} XP と素材${EVO_STOCK_REQ}個を消費して転生させますか？\n(レベルは1に戻り、新たなスキルを習得します)${valNote}`))) return;
     
     gameState.xp -= REBORN_COST_XP;
     o.count -= EVO_STOCK_REQ;
     o.level = 1;
     o.exp = 0;
-    o.reincarnationCount = (o.reincarnationCount || 0) + 1;
-    o.customValue = (o.customValue || Number(c.value)) + 1.0;
+    o.reincarnationCount = nextReinc;
+    o.customValue = getCharaBaseValue(c, o, 1.0);
     
     // 現在の所持属性を個別配列に分解（"TIME,ATK" などの複合表記も正確に分解）
     const existingSkills = parseSkillTypes(
@@ -1299,7 +1314,7 @@ export async function executeBulkEnhance() {
         const cdExpText = document.getElementById('cd-exp-text'); if(cdExpText) cdExpText.innerText = isNowMax ? 'MAX' : (t.exp + ' / ' + EXP_REQ); 
         const cdExpBar = document.getElementById('cd-exp-bar'); if(cdExpBar) cdExpBar.style.width = isNowMax ? '100%' : (Math.min(100, (t.exp / EXP_REQ * 100)) + '%');
         const baseVal = getCharaBaseValue(chara, t, 1.0); 
-        const cdVal = document.getElementById('cd-val'); if(cdVal) cdVal.innerText='x'+(baseVal+(t.level*LV_BONUS_RATE)).toFixed(2);
+        const cdVal = document.getElementById('cd-val'); if(cdVal) cdVal.innerText='x'+(baseVal+(t.level*LV_BONUS_RATE)).toFixed(2) + (baseVal >= CHARA_BASE_VALUE_CAP ? ' (基礎MAX)' : '');
         const btnEnhance = document.getElementById('btn-enhance');
         if (btnEnhance) {
             btnEnhance.disabled = isNowMax;

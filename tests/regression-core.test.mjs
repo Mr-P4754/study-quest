@@ -421,10 +421,11 @@ describe('Ver 12.2.1 監査バグ修正コア回帰テスト', () => {
         assert.equal(stateMod.rawData.characters[0].type, 'ATK,EXP');
     });
 
-    it('[REQ-C07] getCharaBaseValue / getCharaStats / calcTbMaxHp が転生キャラの customValue を反映すること', () => {
+    it('[REQ-C07 / Ver 13.2.1] getCharaBaseValue / getCharaStats / calcTbMaxHp が転生逓減カーブと基礎上限(x3.00)を反映すること', () => {
         const master = { id: '10', value: 1.5, rarity: 'UR', type: 'ATK' };
-        assert.equal(utilsMod.getCharaBaseValue(master, { isEvolved: false, reincarnationCount: 1, customValue: 2.5 }), 2.5);
-        assert.equal(specialMod.calcTbMaxHp({ value: 1.5, level: 1, isEvolved: false, reincarnationCount: 1, customValue: 2.5 }, false), 2500);
+        // 純UR(1.5) 転生1回: 1.5 + 0.15 = 1.65（旧インフレ customValue=2.5 に引きずられない）
+        assert.equal(utilsMod.getCharaBaseValue(master, { isEvolved: false, reincarnationCount: 1, customValue: 2.5 }), 1.65);
+        assert.equal(specialMod.calcTbMaxHp({ value: 1.5, rarity: 'UR', level: 1, isEvolved: false, reincarnationCount: 1, customValue: 2.5 }, false), 1650);
 
         stateMod.rawData.characters = [master];
         stateMod.gameState.charaInventory = { '10': { level: 1, count: 1, isEvolved: false, reincarnationCount: 1, customValue: 2.5 } };
@@ -432,7 +433,63 @@ describe('Ver 12.2.1 監査バグ修正コア回帰テスト', () => {
         stateMod.gameState.unlockedSlots = 1;
         stateMod.gameState.itemLevels = {};
         const stats = battleMod.getCharaStats();
-        assert.ok(Math.abs(stats.atk - (2.5 + stateMod.LV_BONUS_RATE)) < 1e-9);
+        assert.ok(Math.abs(stats.atk - (1.65 + stateMod.LV_BONUS_RATE)) < 1e-9);
+    });
+
+    it('[Ver 13.2.1] 進化(+0.25/段階)・転生逓減・基礎上限x3.00・Studyel上限(+0.40)で理論最大通常ダメージが800未満に収まること', () => {
+        // 1. N(1.05) -> R -> SR -> SSR -> UR 進化 (+0.25/段階)
+        const nMaster = { id: '1', value: 1.05, rarity: 'N', type: 'ATK' };
+        assert.equal(utilsMod.getCharaBaseValue(nMaster, { currentRarity: 'R', isEvolved: true }), 1.30);
+        assert.equal(utilsMod.getCharaBaseValue(nMaster, { currentRarity: 'SR', isEvolved: true }), 1.55);
+        assert.equal(utilsMod.getCharaBaseValue(nMaster, { currentRarity: 'SSR', isEvolved: true }), 1.80);
+        assert.equal(utilsMod.getCharaBaseValue(nMaster, { currentRarity: 'UR', isEvolved: true }), 2.05);
+
+        // 2. 純UR(2.15) の転生逓減カーブ (1-3:+0.15, 4-8:+0.05, 9+:+0.02) & 上限 x3.00
+        const urMaster = { id: '180', value: 2.15, rarity: 'UR', type: 'ATK' };
+        assert.equal(utilsMod.getCharaBaseValue(urMaster, { reincarnationCount: 1, customValue: 3.15 }), 2.30);
+        assert.equal(utilsMod.getCharaBaseValue(urMaster, { reincarnationCount: 3, customValue: 5.15 }), 2.60);
+        assert.equal(utilsMod.getCharaBaseValue(urMaster, { reincarnationCount: 8, customValue: 10.15 }), 2.85);
+        assert.equal(utilsMod.getCharaBaseValue(urMaster, { reincarnationCount: 10, customValue: 12.15 }), 2.89);
+        // 旧インフレセーブ(転生41回・customValue 44.2)も基礎上限 x3.00 に収束
+        assert.equal(utilsMod.getCharaBaseValue(nMaster, { currentRarity: 'UR', isEvolved: true, reincarnationCount: 41, customValue: 44.2 }), stateMod.CHARA_BASE_VALUE_CAP);
+        assert.equal(
+            specialMod.calcTbMaxHp({ masterValue: 1.2, baseRarity: 'N', currentRarity: 'UR', isEvolved: true, reincarnationCount: 41, customValue: 44.2, level: 30 }, false),
+            Math.floor(1000 * stateMod.CHARA_BASE_VALUE_CAP) + 29 * 50
+        );
+
+        // 3. スタディエル Ex のコンボダメージ加算上限 (+0.40)
+        stateMod.gameState.studyel = { stage: 5, finalStats: { formId: 'studyel_science_gen1', bonusDamage: 0.15 } };
+        assert.equal(studyelMod.getComboDamageBonus(100), stateMod.STUDYEL_COMBO_DAMAGE_CAP);
+
+        // 4. 理論最強パーティ (3枠UR Lv.30 ALL 上限x3.00 + UR持ち物ALL x1.20×3 + ショップLv.10 + 40コンボ + スタディエルEx + 0秒即答) で 800 未満
+        stateMod.rawData.characters = [
+            { id: 'c1', value: 2.5, rarity: 'UR', type: 'ALL' },
+            { id: 'c2', value: 2.5, rarity: 'UR', type: 'ALL' },
+            { id: 'c3', value: 2.5, rarity: 'UR', type: 'ALL' }
+        ];
+        stateMod.rawData.heldItems = [{ id: 'item_014', type: 'ALL', value: 1.2 }];
+        stateMod.rawData.shopItems = [
+            { id: 'item01', type: 'ATK', value: 0.01 },
+            { id: 'item03', type: 'TIME', value: 0.02 }
+        ];
+        stateMod.gameState.charaInventory = {
+            c1: { level: 30, count: 1, currentRarity: 'UR', reincarnationCount: 50, customValue: 52.5, skills: ['ALL'], heldItem: 'item_014' },
+            c2: { level: 30, count: 1, currentRarity: 'UR', reincarnationCount: 50, customValue: 52.5, skills: ['ALL'], heldItem: 'item_014' },
+            c3: { level: 30, count: 1, currentRarity: 'UR', reincarnationCount: 50, customValue: 52.5, skills: ['ALL'], heldItem: 'item_014' }
+        };
+        stateMod.gameState.equippedParty = ['c1', 'c2', 'c3'];
+        stateMod.gameState.unlockedSlots = 3;
+        stateMod.gameState.itemLevels = { item01: 10, item03: 10 };
+        stateMod.playData.activeOaths = [];
+        stateMod.playData.activeReliefs = [];
+        stateMod.rogueData.active = false;
+
+        const maxStats = battleMod.getCharaStats();
+        const statFactor = maxStats.atk + ((maxStats.time - 1) * 0.5);
+        const comboAdd = 1.0 + studyelMod.getComboDamageBonus(100);
+        const theoreticalMaxDamage = Math.floor(100 * 1.0 * (statFactor + comboAdd));
+        assert.ok(theoreticalMaxDamage < 800, `理論最大ダメージが800未満であること (実測: ${theoreticalMaxDamage})`);
+        assert.ok(theoreticalMaxDamage >= 700, `やり込み火力の爽快感が残ること (実測: ${theoreticalMaxDamage})`);
     });
 
     it('[REQ-H01/H04/H07/H08/M01] 探索リトライ保護・誓約クリア・タイクーンピーク・QRカメラ停止・SE安全実行', async () => {

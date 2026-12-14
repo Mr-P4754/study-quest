@@ -5,13 +5,13 @@
  * ==========================================
  */
 
-import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE } from './state.js?v=13.2.0';
-import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=13.2.0';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=13.2.0';
-import { cloudSync } from './api.js?v=13.2.0';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=13.2.0';
-import { addFarmExp } from './farm-engine.js?v=13.2.0';
-import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=13.2.0';
+import { gameState, rawData, saveGame, runtimeState, LV_BONUS_RATE, CHARA_BASE_VALUE_CAP } from './state.js?v=13.2.1';
+import { getDisplayName, getCharaBaseValue, parseSkillTypes, resolveCharaSkills, formatCharaSkillsLabel, playSE, playBGM, stopBGM, updateMuteButtonsUI, ALL_GRADES, isGradeMatch, isValidImgUrl, renderSafeImg, applySafeImgSrc, hasQuestionImage } from './utils.js?v=13.2.1';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, showConfirm } from './ui-manager.js?v=13.2.1';
+import { cloudSync } from './api.js?v=13.2.1';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES, generateAvatarSvg } from './avatar-engine.js?v=13.2.1';
+import { addFarmExp } from './farm-engine.js?v=13.2.1';
+import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=13.2.1';
 
 // ----------------------------------------------------
 // 内部状態管理 & コスト定義
@@ -728,8 +728,14 @@ export function getTbCharaStats(partyMember) {
 export function calcTbMaxHp(target, isEnemy = false) {
     if (!target) return 1000;
     let val = Number(target.value) || 1.0;
-    if (!isEnemy && (target.isEvolved || (Number(target.reincarnationCount) || 0) > 0) && Number(target.customValue) > 0) {
-        val = Number(target.customValue) || val;
+    if (!isEnemy) {
+        const masterLike = {
+            id: target.id || target.charId || '',
+            value: target.masterValue ?? target.value ?? 1.0,
+            rarity: target.baseRarity || target.rarity || 'N',
+            isStudyel: Boolean(target.isStudyel)
+        };
+        val = getCharaBaseValue(masterLike, target, val);
     }
     const lv = Number(target.level) || 1;
     return Math.floor(1000 * val) + (lv - 1) * 50;
@@ -965,7 +971,18 @@ export async function startTeamBattle() {
         const typeStr = skills.join('・');
         const value = getCharaBaseValue(cMaster, inv, 1.0);
         const name = getDisplayName(cMaster, inv, false);
-        const maxHp = calcTbMaxHp({ value, level: lv, isEvolved: inv.isEvolved, reincarnationCount: inv.reincarnationCount, customValue: inv.customValue }, false);
+        const maxHp = calcTbMaxHp({
+            id: cMaster.id,
+            value,
+            masterValue: cMaster.value,
+            baseRarity: cMaster.rarity,
+            currentRarity: inv.currentRarity,
+            level: lv,
+            isEvolved: inv.isEvolved,
+            reincarnationCount: inv.reincarnationCount,
+            customValue: inv.customValue,
+            isStudyel: Boolean(cMaster.isStudyel || inv.isStudyel)
+        }, false);
 
         tbState.party.push({
             slotIndex: i,
@@ -2091,7 +2108,8 @@ export function generateTbEnemyTeamFromPassword(password, playerParty) {
             const stageNum = index + 1;
             const enemyLevel = calcTbEnemyDynamicLevel(stageNum, rarity, playerParty);
             
-            const enemyValue = Number(baseValue) * (0.8 + stageNum * 0.25);
+            const clampedBaseValue = Math.min(CHARA_BASE_VALUE_CAP, Math.max(1.0, Number(baseValue) || 1.0));
+            const enemyValue = clampedBaseValue * (0.8 + stageNum * 0.25);
             const enemyMaxHp = calcTbMaxHp({ value: enemyValue, level: enemyLevel }, true);
             
             const name = cMaster ? `【友】${cMaster.name}` : `【友】謎の刺客`;
