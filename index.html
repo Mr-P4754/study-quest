@@ -17,21 +17,21 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.2.1">
-    <link rel="stylesheet" href="css/layout.css?v=13.2.1">
-    <link rel="stylesheet" href="css/components.css?v=13.2.1">
-    <link rel="stylesheet" href="css/quests.css?v=13.2.1">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.2.1">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.2.1">
-    <link rel="stylesheet" href="css/studyel.css?v=13.2.1">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.2.1">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.2.1">
-    <link rel="stylesheet" href="css/paint.css?v=13.2.1">
-    <link rel="stylesheet" href="css/defense.css?v=13.2.1">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.2.1">
-    <link rel="stylesheet" href="css/pocket.css?v=13.2.1">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.2.1">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.2.1">
+    <link rel="stylesheet" href="css/base.css?v=13.2.2">
+    <link rel="stylesheet" href="css/layout.css?v=13.2.2">
+    <link rel="stylesheet" href="css/components.css?v=13.2.2">
+    <link rel="stylesheet" href="css/quests.css?v=13.2.2">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.2.2">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.2.2">
+    <link rel="stylesheet" href="css/studyel.css?v=13.2.2">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.2.2">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.2.2">
+    <link rel="stylesheet" href="css/paint.css?v=13.2.2">
+    <link rel="stylesheet" href="css/defense.css?v=13.2.2">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.2.2">
+    <link rel="stylesheet" href="css/pocket.css?v=13.2.2">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.2.2">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.2.2">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止）
         try {
@@ -43,7 +43,7 @@
             }
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.2.1"></script>
+    <script src="js/lib/jsQR.min.js?v=13.2.2"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +72,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.2.1</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.2.2</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1435,7 +1435,7 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.2.1（最新：ユーザーIDのみの簡単クラウド引き継ぎ＆他端末競合時の上書き確認モーダル）</h4>
+            <h4>Ver 13.2.2（最新：ユーザーIDのみの簡単クラウド引き継ぎ＆他端末競合時の上書き確認モーダル）</h4>
             <ul>
                 <li>☁️ <b>あいことばPINの廃止＆ユーザーIDのみの簡単引き継ぎへ統一</b>: 低学年の児童でも迷わず操作できるよう「あいことばPIN」を廃止し、従来のユーザーIDのみでクラウド保存・読み込みができるシンプルな方式へ改善しました。IDカードのQRコードも、かざすだけでIDが自動入力される「かんたんID入力QR」へ刷新しています（旧IDカードQRもそのまま読み取り可能）。</li>
                 <li>⚠️ <b>他端末との競合データ検知時の「はい／いいえ」確認モーダル対応</b>: 2台の端末で同じIDを開いた際に他端末の新しい保存データがある場合は、「他端末での保存データがあります。上書きして保存しますか？（はい／いいえ）」モーダルを表示し、プレイヤーの判断で安全に上書き保存または中止を選べるようにしました（上書き時も直前データはサーバー側へ1世代自動バックアップされます）。</li>
@@ -1863,7 +1863,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.2.1"></script>
+<script type="module" src="js/main.js?v=13.2.2"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

@@ -37,6 +37,7 @@ const specialMod = await import(modUrl('js/special-quest-engine.js'));
 const qrMod = await import(modUrl('js/qr-share-core.js'));
 const tycoonMod = await import(modUrl('js/tycoon-engine.js'));
 const farmMod = await import(modUrl('js/farm-engine.js'));
+const questNormalMod = await import(modUrl('js/quest-normal.js'));
 const qrEncoderMod = await import(modUrl('js/lib/qr-encoder.js'));
 
 // 同梱 jsQR.min.js を実ロードしてQRエンコード⇔デコード往復検証に利用
@@ -1402,5 +1403,88 @@ describe('Ver 13.1.0: 保守性モジュール分割・共通基盤統合・シ�
         assert.equal(decodedBp.msg, 'よろしく');
     });
 });
+
+describe('Ver 13.2.2: 戦闘カットイン表示衝突・はみ出し修正 ＆ ダメージ算出安全ガード (REQ-CUT01..03)', () => {
+    beforeEach(() => {
+        resetDomMock();
+        document.body.children = [];
+        stateMod.rawData.characters = [{ id: '1', value: 1.5, rarity: 'SR', type: 'ATK' }];
+        stateMod.rawData.heldItems = [];
+        stateMod.rawData.shopItems = [];
+        stateMod.gameState.charaInventory = { '1': { level: 10, count: 1, currentRarity: 'SR' } };
+        stateMod.gameState.equippedParty = ['1', null, null];
+        stateMod.gameState.unlockedSlots = 1;
+        stateMod.gameState.itemLevels = {};
+        stateMod.gameState.combo = 0;
+        stateMod.gameState.maxTime = 10;
+        stateMod.gameState.timeLeft = 10;
+        stateMod.playData.activeOaths = [];
+        stateMod.playData.activeReliefs = [];
+        stateMod.rogueData.active = false;
+    });
+
+    it('[REQ-CUT01] showCutIn がダメージ/カウントダウン/ミス/回復とテキスト通知を完全分離し、同時発火でも縦スタックされること', () => {
+        // 500問節目ボーナス(2件)とダメージ(-420)の同時発火を再現
+        battleMod.showCutIn('📔 小の書 & 10,000XP 獲得！');
+        battleMod.showCutIn('💖 成長の絆！大の書&ページ獲得！');
+        battleMod.showCutIn('-420');
+        battleMod.showCutIn('3');
+        battleMod.showCutIn('GO!');
+        battleMod.showCutIn('✕');
+        battleMod.showCutIn('+5.0s');
+        battleMod.showCutIn('🛡️ ピンチシールド発動！', '#3b82f6');
+
+        // 1. テキスト通知3件はすべて上部 #cutin-notice-stack に格納され、.cutin-damage に混入しないこと
+        const stack = document.getElementById('cutin-notice-stack');
+        assert.ok(stack, '#cutin-notice-stack が生成されること');
+        assert.equal(stack.className, 'cutin-notice-stack');
+        assert.equal(stack.children.length, 3, 'テキスト通知3件が重ならず縦スタックされること');
+        assert.equal(stack.children[0].className, 'cutin-notice');
+        assert.equal(stack.children[0].innerText, '📔 小の書 & 10,000XP 獲得！');
+        assert.equal(stack.children[1].innerText, '💖 成長の絆！大の書&ページ獲得！');
+        assert.equal(stack.children[2].innerText, '🛡️ ピンチシールド発動！');
+        assert.equal(stack.children[2].style.borderColor, '#3b82f6', '第2引数 accentColor が適用されること');
+
+        // 2. 中央 .cutin にはダメージ・カウントダウン・ミス・回復のみが出ること
+        const centerCutins = document.body.children.filter(el => el.className === 'cutin');
+        assert.equal(centerCutins.length, 5);
+        const byText = new Map(centerCutins.map(el => [el.innerText, el]));
+        assert.equal(byText.get('-420').classList.contains('cutin-damage'), true);
+        assert.equal(byText.get('3').classList.contains('cutin-countdown'), true, 'カウントダウン数字が cutin-countdown になること');
+        assert.equal(byText.get('GO!').classList.contains('cutin-countdown'), true);
+        assert.equal(byText.get('✕').classList.contains('cutin-miss'), true);
+        assert.equal(byText.get('+5.0s').classList.contains('cutin-heal'), true);
+    });
+
+    it('[REQ-CUT03] calcSafeNormalDamage が異常な timeLeft / maxTime でも常に有限の正整数ダメージを返し NaN/Infinity を出さないこと', () => {
+        // 正常値 (満タン即答)
+        const normalDmg = questNormalMod.calcSafeNormalDamage();
+        assert.ok(Number.isInteger(normalDmg) && normalDmg >= 100 && normalDmg < 800);
+
+        // maxTime = 0 (ゼロ除算ケース)
+        stateMod.gameState.maxTime = 0;
+        stateMod.gameState.timeLeft = 5;
+        const dmgZeroMax = questNormalMod.calcSafeNormalDamage();
+        assert.ok(Number.isFinite(dmgZeroMax) && dmgZeroMax > 0);
+
+        // timeLeft = NaN / maxTime = NaN
+        stateMod.gameState.maxTime = NaN;
+        stateMod.gameState.timeLeft = NaN;
+        const dmgNaN = questNormalMod.calcSafeNormalDamage();
+        assert.ok(Number.isFinite(dmgNaN) && dmgNaN > 0);
+
+        // timeLeft が maxTime を超過 (前試合救済モード20秒の残留等) しても rawRatio <= 1 にクランプされること
+        stateMod.gameState.maxTime = 10;
+        stateMod.gameState.timeLeft = 50;
+        const dmgOver = questNormalMod.calcSafeNormalDamage();
+        assert.equal(dmgOver, normalDmg, '超過 timeLeft でも満タン時ダメージを超えないこと');
+
+        // 負の timeLeft でも下限 0.2 倍率で有限正整数になること
+        stateMod.gameState.timeLeft = -5;
+        const dmgNeg = questNormalMod.calcSafeNormalDamage();
+        assert.ok(Number.isFinite(dmgNeg) && dmgNeg > 0 && dmgNeg < normalDmg);
+    });
+});
+
 
 

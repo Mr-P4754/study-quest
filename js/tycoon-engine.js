@@ -10,15 +10,15 @@ import {
     scheduleSaveGame,
     getDefaultTycoonState,
     normalizeTycoonState
-} from './state.js?v=13.2.1';
-import { escapeHtml } from './core/dom-utils.js?v=13.2.1';
+} from './state.js?v=13.2.2';
+import { escapeHtml } from './core/dom-utils.js?v=13.2.2';
 
 import {
     playSE,
     stopBGM,
     getDisplayName,
     getRarityIndex
-} from './utils.js?v=13.2.1';
+} from './utils.js?v=13.2.2';
 
 import {
     showAlert,
@@ -27,19 +27,19 @@ import {
     closeAllCategoryModals,
     updateTitleInfo,
     updateCategoryBadges
-} from './ui-manager.js?v=13.2.1';
+} from './ui-manager.js?v=13.2.2';
 
 import {
     getGradeWeight,
     getStudyelSvgDataUri,
     getActiveCategory,
     getStageName
-} from './studyel-engine.js?v=13.2.1';
+} from './studyel-engine.js?v=13.2.2';
 
 import {
     generateAvatarSvg,
     AVATAR_MESSAGES
-} from './avatar-engine.js?v=13.2.1';
+} from './avatar-engine.js?v=13.2.2';
 
 import {
     loadQuestionPool,
@@ -56,21 +56,21 @@ import {
     getOwnedCharaEntries,
     renderCharaVisualHtml,
     formatJaNumber
-} from './quiz-adapter.js?v=13.2.1';
+} from './quiz-adapter.js?v=13.2.2';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=13.2.1';
+} from './qr-share-core.js?v=13.2.2';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.2.1';
+} from './adventure-tutorial.js?v=13.2.2';
 
 // ==========================================
 // 定数・バランス設定（完全学習連動・独立BC経済・ノーリスク）

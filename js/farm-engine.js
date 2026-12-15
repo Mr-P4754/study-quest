@@ -14,15 +14,15 @@ import {
     FARM_MAX_SLOTS,
     RARITY_CAPS,
     EXP_REQ
-} from './state.js?v=13.2.1';
+} from './state.js?v=13.2.2';
 
 import {
     playSE,
     renderSafeImg
-} from './utils.js?v=13.2.1';
+} from './utils.js?v=13.2.2';
 
-import { GRADE_DEPTH_MAP } from './studyel-engine.js?v=13.2.1';
-import { showAlert, showConfirm } from './ui-manager.js?v=13.2.1';
+import { GRADE_DEPTH_MAP } from './studyel-engine.js?v=13.2.2';
+import { showAlert, showConfirm } from './ui-manager.js?v=13.2.2';
 
 // ----------------------------------------------------
 // 内部状態管理

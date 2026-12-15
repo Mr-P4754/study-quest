@@ -11,7 +11,7 @@ import {
     rogueData,
     rawData,
     playData
-} from './state.js?v=13.2.1';
+} from './state.js?v=13.2.2';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 
@@ -54,7 +54,7 @@ export function calcReincarnationBonus(reincCount) {
 
 /**
  * キャラクターの基礎補正値を取得する
- * Ver 13.2.1: 進化(+0.25/段階)・転生(逓減カーブ)を既存セーブデータ非破壊で算出し、上限 CHARA_BASE_VALUE_CAP (x3.00) を適用
+ * Ver 13.2.2: 進化(+0.25/段階)・転生(逓減カーブ)を既存セーブデータ非破壊で算出し、上限 CHARA_BASE_VALUE_CAP (x3.00) を適用
  * @param {Object|null} charMaster キャラクターマスターデータ
  * @param {Object|null} inv ユーザーのキャラクター所持データ
  * @param {number} [fallback=1.0] マスター未設定時のデフォルト値

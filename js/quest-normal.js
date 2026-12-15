@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=13.2.1';
+} from './state.js?v=13.2.2';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.2.1';
+} from './utils.js?v=13.2.2';
 
 import {
     showCutIn,
@@ -29,29 +29,53 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=13.2.1';
+} from './battle-core.js?v=13.2.2';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=13.2.1';
+} from './gacha-shop.js?v=13.2.2';
 
 import {
     showAlert,
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=13.2.1';
+} from './ui-manager.js?v=13.2.2';
 
-import { addFarmExp } from './farm-engine.js?v=13.2.1';
-import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=13.2.1';
+import { addFarmExp } from './farm-engine.js?v=13.2.2';
+import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=13.2.2';
 import {
     hasQuestionImage,
     showQuizImage,
     hideQuizImage,
     preloadQuizImages
-} from './quiz-image-overlay.js?v=13.2.1';
+} from './quiz-image-overlay.js?v=13.2.2';
 
 let _questionRenderToken = 0;
+
+/**
+ * 通常・タイピング共通のダメージ算出（NaN / Infinity / 0除算 / rawRatio超過を防止）
+ * @returns {number} 1以上の有限整数ダメージ
+ */
+export function calcSafeNormalDamage() {
+    const stats = getCharaStats() || { atk: 1.0, time: 1.0, exp: 1.0 };
+    const safeAtk = Number.isFinite(stats.atk) && stats.atk > 0 ? stats.atk : 1.0;
+    const safeTime = Number.isFinite(stats.time) && stats.time > 0 ? stats.time : 1.0;
+    const baseAtk = 100;
+    const safeMaxTime = (Number.isFinite(gameState.maxTime) && gameState.maxTime > 0) ? gameState.maxTime : 10;
+    const safeTimeLeft = Number.isFinite(gameState.timeLeft) ? gameState.timeLeft : safeMaxTime;
+    const rawRatio = Math.max(0, Math.min(1, safeTimeLeft / safeMaxTime));
+    const timeFactor = 0.2 + (rawRatio * 0.8);
+    const statFactor = safeAtk + ((safeTime - 1) * 0.5);
+    const rawStudyelBonus = (typeof window !== 'undefined' && typeof window.StudyelEngine?.getComboDamageBonus === 'function')
+        ? Number(window.StudyelEngine.getComboDamageBonus(gameState.combo))
+        : 0.0;
+    const studyelBonusD = Number.isFinite(rawStudyelBonus) && rawStudyelBonus > 0 ? rawStudyelBonus : 0.0;
+    const safeCombo = Number.isFinite(gameState.combo) && gameState.combo > 0 ? gameState.combo : 0;
+    const comboAdd = Math.min(safeCombo * 0.025, 1.0) + studyelBonusD;
+    const rawDamage = Math.floor(baseAtk * timeFactor * (statFactor + comboAdd));
+    return (Number.isFinite(rawDamage) && rawDamage > 0) ? rawDamage : 1;
+}
 
 // ==========================================
 // 通常クエスト
@@ -165,6 +189,7 @@ export function startGame() {
     gameState.enemyHP = Number(boss.hp) || 3000; 
     gameState.maxHP = gameState.enemyHP; 
     gameState.maxTime = baseTime * charaStats.time;
+    gameState.timeLeft = gameState.maxTime;
     runtimeState.isGameActive = false; 
     runtimeState.isPaused = false;
     applyBattleStartHeldItemBuffs();
@@ -343,21 +368,14 @@ export function judge(isCorrect, btn) {
             if(uienemyName) uienemyName.innerText = "WAVE: " + gameState.score;
             showCutIn("+5.0s");
         } else if (playData.isRevenge) { 
-            damage = Math.ceil(gameState.maxHP / playData.questions.length); 
+            const qLen = (Array.isArray(playData.questions) && playData.questions.length > 0) ? playData.questions.length : 1;
+            const rawRevDmg = Math.ceil((Number(gameState.maxHP) || 1000) / qLen);
+            damage = (Number.isFinite(rawRevDmg) && rawRevDmg > 0) ? rawRevDmg : 1;
             gameState.enemyHP = Math.max(0, gameState.enemyHP - damage); 
             gameState.score += damage; 
             showCutIn("-" + damage);
         } else {
-            const stats = getCharaStats(); 
-            const baseAtk = 100; 
-            const rawRatio = gameState.timeLeft / gameState.maxTime; 
-            const timeFactor = 0.2 + (rawRatio * 0.8);
-            const statFactor = stats.atk + ((stats.time - 1) * 0.5); 
-            const studyelBonusD = (typeof window !== 'undefined' && typeof window.StudyelEngine?.getComboDamageBonus === 'function')
-                ? window.StudyelEngine.getComboDamageBonus(gameState.combo)
-                : 0.0;
-            const comboAdd = Math.min(gameState.combo * 0.025, 1.0) + studyelBonusD;
-            damage = Math.floor(baseAtk * timeFactor * (statFactor + comboAdd));
+            damage = calcSafeNormalDamage();
             gameState.enemyHP = Math.max(0, gameState.enemyHP - damage); 
             gameState.score += damage; 
             showCutIn("-" + damage);
@@ -637,6 +655,7 @@ export async function startRandomGame() {
     gameState.enemyHP = Number(boss.hp) || 3000; 
     gameState.maxHP = gameState.enemyHP; 
     gameState.maxTime = baseTime * charaStats.time;
+    gameState.timeLeft = gameState.maxTime;
     runtimeState.isGameActive = false; 
     runtimeState.isPaused = false;
     applyBattleStartHeldItemBuffs();
@@ -793,6 +812,7 @@ export function startTypingGame() {
     gameState.enemyHP = Number(boss.hp) || 3000; 
     gameState.maxHP = gameState.enemyHP; 
     gameState.maxTime = baseTime * charaStats.time; 
+    gameState.timeLeft = gameState.maxTime;
     runtimeState.isGameActive = false; 
     runtimeState.isPaused = false;
     playData.currentSP = 0;
@@ -990,16 +1010,7 @@ export function handleTypingInput(e) {
             if (typeof window !== 'undefined' && typeof window.addTycoonQuizBc === 'function') {
                 window.addTycoonQuizBc(playData.typingTarget);
             }
-            const stats = getCharaStats(); 
-            const baseAtk = 100; 
-            const rawRatio = gameState.timeLeft / gameState.maxTime; 
-            const timeFactor = 0.2 + (rawRatio * 0.8);
-            const statFactor = stats.atk + ((stats.time - 1) * 0.5); 
-            const studyelBonusD = (typeof window !== 'undefined' && typeof window.StudyelEngine?.getComboDamageBonus === 'function')
-                ? window.StudyelEngine.getComboDamageBonus(gameState.combo)
-                : 0.0;
-            const comboAdd = Math.min(gameState.combo * 0.025, 1.0) + studyelBonusD;
-            let damage = Math.floor(baseAtk * timeFactor * (statFactor + comboAdd));
+            const damage = calcSafeNormalDamage();
             gameState.enemyHP = Math.max(0, gameState.enemyHP - damage); 
             gameState.score += damage; 
             gameState.combo++; 

@@ -12,7 +12,7 @@ import {
     BUILDING_ORDER,
     BUILDING_DEFS,
     getBuildingMaxHp
-} from './craft-defs.js?v=13.2.1';
+} from './craft-defs.js?v=13.2.2';
 
 const GUARD_ATTR_CODES = ['ATK', 'TIME', 'EXP', 'ALL'];
 

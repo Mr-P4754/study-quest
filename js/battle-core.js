@@ -12,7 +12,7 @@ import {
     RARITY_CAPS,
     EXP_REQ,
     saveGame
-} from './state.js?v=13.2.1';
+} from './state.js?v=13.2.2';
 
 import {
     getDisplayName,
@@ -25,39 +25,69 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.2.1';
+} from './utils.js?v=13.2.2';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=13.2.1';
+} from './gacha-shop.js?v=13.2.2';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=13.2.1';
+} from './ui-manager.js?v=13.2.2';
 
-import { cloudSync } from './api.js?v=13.2.1';
-import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=13.2.1';
+import { cloudSync } from './api.js?v=13.2.2';
+import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=13.2.2';
 
-export function showCutIn(t) { 
-    const str = String(t);
+export function showCutIn(t, accentColor = '') { 
+    const str = String(t ?? '').trim();
+    if (!str) return;
+
+    const isCountdown = (str === 'GO!' || /^[1-3]$/.test(str));
+    const isMiss = (str === '✕' || (str.length <= 2 && str.includes('✕')));
+    const isDamage = /^-?\d+(?:\.\d+)?$/.test(str);
+    const isHeal = (str === 'GOOD!' || /^\+\d+(?:\.\d+)?s?$/i.test(str));
+
+    // 長文の節目ボーナス・進化・シールド通知はダメージ表示と干渉しない上部スタックバナーで表示
+    if (!isCountdown && !isMiss && !isDamage && !isHeal) {
+        let stack = document.getElementById('cutin-notice-stack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'cutin-notice-stack';
+            stack.className = 'cutin-notice-stack';
+            document.body.appendChild(stack);
+        }
+        const notice = document.createElement('div');
+        notice.className = 'cutin-notice';
+        notice.innerText = str;
+        if (accentColor && typeof accentColor === 'string') {
+            notice.style.borderColor = accentColor;
+        }
+        stack.appendChild(notice);
+        setTimeout(() => {
+            notice.remove();
+            if (stack.children && stack.children.length === 0) {
+                stack.remove();
+            }
+        }, 2200);
+        return;
+    }
+
     const d = document.createElement('div'); 
     d.className = 'cutin'; 
     d.innerText = str; 
 
-    if (str.includes('✕')) {
-        d.classList.add('cutin-miss');
-    } else if (str.startsWith('-') || /^\d+$/.test(str.replace(/^-/, ''))) {
-        d.classList.add('cutin-damage');
-    } else if (str.includes('+') || str === 'GOOD!') {
-        d.classList.add('cutin-heal');
-    } else if (str === 'GO!' || /^[1-3]$/.test(str)) {
+    if (isCountdown) {
         d.classList.add('cutin-countdown');
-    } else {
+    } else if (isMiss) {
+        d.classList.add('cutin-miss');
+    } else if (isDamage) {
         d.classList.add('cutin-damage');
+    } else {
+        d.classList.add('cutin-heal');
     }
 
     document.body.appendChild(d); 

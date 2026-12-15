@@ -153,6 +153,50 @@ button { cursor: pointer; font-family: inherit; -webkit-user-select: none; user-
     animation: damagePopFloat 1.2s ease-out forwards;
 }
 
+/* テキスト通知用上部スタックバナー（スタディエル節目ボーナス・シールド発動等、中央ダメージと完全分離） */
+.cutin-notice-stack {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: min(92vw, 520px);
+    pointer-events: none;
+    z-index: 2100;
+}
+
+.cutin-notice {
+    font-family: 'BIZ UDPGothic', sans-serif;
+    font-size: clamp(0.95rem, 3.2vmin, 1.35rem);
+    font-weight: 800;
+    color: #fff8dc;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+    border: 2px solid #f59e0b;
+    border-radius: 999px;
+    padding: 8px 18px;
+    max-width: 100%;
+    text-align: center;
+    line-height: 1.35;
+    white-space: normal;
+    word-break: break-word;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(245, 158, 11, 0.35);
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+    animation: noticeSlidePop 2.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes noticeSlidePop {
+    0% { transform: translateY(-16px) scale(0.92); opacity: 0; }
+    12% { transform: translateY(0) scale(1.02); opacity: 1; }
+    20% { transform: translateY(0) scale(1.0); opacity: 1; }
+    82% { transform: translateY(0) scale(1.0); opacity: 1; }
+    100% { transform: translateY(-14px) scale(0.96); opacity: 0; }
+}
+
 /* 必殺技専用カットイン（上段：技名、下段：効果値・被り防止2段構造） */
 .cutin-skill-container {
     position: fixed;
@@ -176,7 +220,7 @@ button { cursor: pointer; font-family: inherit; -webkit-user-select: none; user-
 
 .cutin-skill-banner {
     font-family: 'BIZ UDPGothic', sans-serif;
-    font-size: clamp(1.8rem, 6vmin, 3.2rem);
+    font-size: clamp(1.6rem, 5.5vmin, 3.0rem);
     font-weight: 900;
     color: #fff3bf;
     -webkit-text-stroke: clamp(1.8px, 0.6vmin, 3.5px) #9a3412;
@@ -185,17 +229,21 @@ button { cursor: pointer; font-family: inherit; -webkit-user-select: none; user-
         0 4px 15px rgba(0, 0, 0, 0.85),
         3px 3px 0 #7c2d12,
         -2px -2px 0 #7c2d12;
-    line-height: 1.1;
-    white-space: nowrap;
+    line-height: 1.15;
+    max-width: 92vw;
+    white-space: normal;
+    overflow-wrap: anywhere;
     letter-spacing: 2px;
 }
 
 .cutin-skill-value {
     font-family: 'BIZ UDPGothic', sans-serif;
-    font-size: clamp(2.6rem, 8.5vmin, 4.8rem);
+    font-size: clamp(2.4rem, 8.0vmin, 4.6rem);
     font-weight: 900;
-    line-height: 1.05;
-    white-space: nowrap;
+    line-height: 1.1;
+    max-width: 92vw;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* ダメージ（ATK: パワースマッシュ） */
@@ -233,9 +281,9 @@ button { cursor: pointer; font-family: inherit; -webkit-user-select: none; user-
 
 /* 全属性（ALL: ミラクルバースト） */
 .cutin-skill-value.cutin-skill-all {
-    font-size: clamp(1.5rem, 4.8vmin, 2.8rem);
+    font-size: clamp(1.15rem, 3.8vmin, 2.2rem);
     color: #e0e7ff;
-    -webkit-text-stroke: clamp(1.5px, 0.5vmin, 3px) #312e81;
+    -webkit-text-stroke: clamp(1.2px, 0.45vmin, 2.5px) #312e81;
     text-shadow:
         0 0 30px rgba(129, 140, 248, 0.95),
         0 4px 18px rgba(0, 0, 0, 0.85),
