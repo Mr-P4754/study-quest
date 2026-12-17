@@ -2,6 +2,8 @@
 // js/state.js (マスター定数・ゲーム状態管理)
 // ==========================================
 
+import { resolveValidThemeId } from './theme-catalog.js?v=13.3.0';
+
 export const API_URL = 'https://script.google.com/macros/s/AKfycbz555Zht6Z6ULzHLqtYugytj0zIzfZgPCAB0C0UG-HENlhJw4EEQmsjELTby9yiDw0XtQ/exec';
 // セーブAPIエンドポイント（規模B対応: Cloudflare Workers + D1 本番稼働エンドポイント）
 export const SAVE_API_URL = 'https://study-quest-save-api.shouichiigi.workers.dev';
@@ -51,43 +53,90 @@ export const FARM_DEFAULT_SLOTS = 3;
 export const FARM_MAX_SLOTS = 10;
 
 export const TITLES = [
-    { id:'t01', name:'三日坊主卒業', req:'loginDays>=3', val:3, reward:30000, desc:'通算3日プレイ' },
-    { id:'t02', name:'一週間の奇跡', req:'loginDays>=7', val:7, reward:50000, desc:'通算7日プレイ' },
-    { id:'t03', name:'習慣化の達人', req:'loginDays>=14', val:14, reward:100000, desc:'通算14日プレイ' },
-    { id:'t04', name:'月間MVP', req:'loginDays>=30', val:30, reward:300000, desc:'通算30日プレイ' },
-    { id:'t05', name:'季節を超えて', req:'loginDays>=100', val:100, reward:1000000, desc:'通算100日プレイ' },
-    { id:'t06', name:'伝説の常連', req:'loginDays>=365', val:365, reward:5000000, desc:'通算365日プレイ' },
-    { id:'t07', name:'ビギナー', req:'totalKill>=5', val:5, reward:30000, desc:'累計5体撃破' },
-    { id:'t08', name:'エース', req:'totalKill>=20', val:20, reward:50000, desc:'累計20体撃破' },
-    { id:'t09', name:'ベテラン', req:'totalKill>=50', val:50, reward:100000, desc:'累計50体撃破' },
-    { id:'t10', name:'ヒーロー', req:'totalKill>=100', val:100, reward:300000, desc:'累計100体撃破' },
-    { id:'t11', name:'破壊神', req:'totalKill>=500', val:500, reward:1000000, desc:'累計500体撃破' },
-    { id:'t12', name:'知識の芽生え', req:'totalCorrect>=50', val:50, reward:30000, desc:'累計50問正解' },
-    { id:'t13', name:'知識の探求者', req:'totalCorrect>=200', val:200, reward:50000, desc:'累計200問正解' },
-    { id:'t14', name:'知の巨人', req:'totalCorrect>=500', val:500, reward:100000, desc:'累計500問正解' },
-    { id:'t15', name:'歩く百科事典', req:'totalCorrect>=1000', val:1000, reward:300000, desc:'累計1000問正解' },
-    { id:'t16', name:'全知全能', req:'totalCorrect>=5000', val:5000, reward:5000000, desc:'累計5000問正解' },
-    { id:'t17', name:'集中モード', req:'maxCombo>=20', val:20, reward:30000, desc:'1プレイ20コンボ' },
-    { id:'t18', name:'ゾーン突入', req:'maxCombo>=40', val:40, reward:50000, desc:'1プレイ40コンボ' },
-    { id:'t19', name:'神の領域', req:'maxCombo>=60', val:60, reward:100000, desc:'1プレイ60コンボ' },
-    { id:'t20', name:'完全無欠', req:'perfect', val:1, reward:50000, desc:'HP満タンでクリア' },
-    { id:'t21', name:'スピードスター', req:'speed', val:1, reward:50000, desc:'残り9秒以上で正解' },
-    { id:'t22', name:'コレクター', req:'collection>=5', val:5, reward:30000, desc:'図鑑5種収集' },
-    { id:'t23', name:'マニア', req:'collection>=15', val:15, reward:100000, desc:'図鑑15種収集' },
-    { id:'t24', name:'博物館館長', req:'collection>=30', val:30, reward:300000, desc:'図鑑30種収集' },
-    { id:'t25', name:'アイテム愛好家', req:'itemMax', val:1, reward:100000, desc:'アイテムLv.MAX' },
-    { id:'t26', name:'小金持ち', req:'xp>=100000', val:100000, reward:30000, desc:'所持EXP 10万達成' },
-    { id:'t27', name:'大富豪', req:'xp>=1000000', val:1000000, reward:100000, desc:'所持EXP 100万達成' },
-    { id:'t28', name:'億万長者', req:'xp>=10000000', val:10000000, reward:500000, desc:'所持EXP 1000万達成' },
-    { id:'t29', name:'奇跡の出会い', req:'ssr', val:1, reward:100000, desc:'SSR入手' },
-    { id:'t30', name:'限界突破', req:'lvMax', val:1, reward:100000, desc:'キャラLv.20到達' },
-    { id:'t31', name:'未知との遭遇', req:'randomClear', val:1, reward:30000, desc:'ランダムモードクリア' },
-    { id:'t32', name:'自ら縛る者', req:'oathClear', val:1, reward:30000, desc:'誓約付きクリア' },
-    { id:'t33', name:'限界のその先へ', req:'evolved', val:1, reward:100000, desc:'キャラを進化させる' },
-    { id:'t34', name:'愛着の証', req:'mastered', val:1, reward:100000, desc:'キャラをマスター(10個)にする' },
-    { id:'t35', name:'神引きの右腕', req:'ur', val:1, reward:150000, desc:'UR入手' },
-    { id:'t36', name:'輪廻転生', req:'reborn', val:1, reward:300000, desc:'URキャラを転生させる' },
-    { id:'t37', name:'計算の神様', req:'calcA', val:1, reward:50000, desc:'計算クエストでランクA以上' }
+    // --- 既存37称号 (t01〜t37: ID・条件・報酬は完全維持) ---
+    { id:'t01', category:'battle', name:'三日坊主卒業', req:'loginDays>=3', val:3, reward:30000, desc:'通算3日プレイ' },
+    { id:'t02', category:'battle', name:'一週間の奇跡', req:'loginDays>=7', val:7, reward:50000, desc:'通算7日プレイ' },
+    { id:'t03', category:'battle', name:'習慣化の達人', req:'loginDays>=14', val:14, reward:100000, desc:'通算14日プレイ' },
+    { id:'t04', category:'battle', name:'月間MVP', req:'loginDays>=30', val:30, reward:300000, desc:'通算30日プレイ' },
+    { id:'t05', category:'battle', name:'季節を超えて', req:'loginDays>=100', val:100, reward:1000000, desc:'通算100日プレイ' },
+    { id:'t06', category:'battle', name:'伝説の常連', req:'loginDays>=365', val:365, reward:5000000, desc:'通算365日プレイ' },
+    { id:'t07', category:'battle', name:'ビギナー', req:'totalKill>=5', val:5, reward:30000, desc:'累計5体撃破' },
+    { id:'t08', category:'battle', name:'エース', req:'totalKill>=20', val:20, reward:50000, desc:'累計20体撃破' },
+    { id:'t09', category:'battle', name:'ベテラン', req:'totalKill>=50', val:50, reward:100000, desc:'累計50体撃破' },
+    { id:'t10', category:'battle', name:'ヒーロー', req:'totalKill>=100', val:100, reward:300000, desc:'累計100体撃破' },
+    { id:'t11', category:'battle', name:'破壊神', req:'totalKill>=500', val:500, reward:1000000, desc:'累計500体撃破' },
+    { id:'t12', category:'battle', name:'知識の芽生え', req:'totalCorrect>=50', val:50, reward:30000, desc:'累計50問正解' },
+    { id:'t13', category:'battle', name:'知識の探求者', req:'totalCorrect>=200', val:200, reward:50000, desc:'累計200問正解' },
+    { id:'t14', category:'battle', name:'知の巨人', req:'totalCorrect>=500', val:500, reward:100000, desc:'累計500問正解' },
+    { id:'t15', category:'battle', name:'歩く百科事典', req:'totalCorrect>=1000', val:1000, reward:300000, desc:'累計1000問正解' },
+    { id:'t16', category:'battle', name:'全知全能', req:'totalCorrect>=5000', val:5000, reward:5000000, desc:'累計5000問正解' },
+    { id:'t17', category:'battle', name:'集中モード', req:'maxCombo>=20', val:20, reward:30000, desc:'1プレイ20コンボ' },
+    { id:'t18', category:'battle', name:'ゾーン突入', req:'maxCombo>=40', val:40, reward:50000, desc:'1プレイ40コンボ' },
+    { id:'t19', category:'battle', name:'神の領域', req:'maxCombo>=60', val:60, reward:100000, desc:'1プレイ60コンボ' },
+    { id:'t20', category:'battle', name:'完全無欠', req:'perfect', val:1, reward:50000, desc:'HP満タンでクリア' },
+    { id:'t21', category:'battle', name:'スピードスター', req:'speed', val:1, reward:50000, desc:'残り9秒以上で正解' },
+    { id:'t22', category:'nurture', name:'コレクター', req:'collection>=5', val:5, reward:30000, desc:'図鑑5種収集' },
+    { id:'t23', category:'nurture', name:'マニア', req:'collection>=15', val:15, reward:100000, desc:'図鑑15種収集' },
+    { id:'t24', category:'nurture', name:'博物館館長', req:'collection>=30', val:30, reward:300000, desc:'図鑑30種収集' },
+    { id:'t25', category:'nurture', name:'アイテム愛好家', req:'itemMax', val:1, reward:100000, desc:'アイテムLv.MAX' },
+    { id:'t26', category:'nurture', name:'小金持ち', req:'xp>=100000', val:100000, reward:30000, desc:'所持EXP 10万達成' },
+    { id:'t27', category:'nurture', name:'大富豪', req:'xp>=1000000', val:1000000, reward:100000, desc:'所持EXP 100万達成' },
+    { id:'t28', category:'nurture', name:'億万長者', req:'xp>=10000000', val:10000000, reward:500000, desc:'所持EXP 1000万達成' },
+    { id:'t29', category:'nurture', name:'奇跡の出会い', req:'ssr', val:1, reward:100000, desc:'SSR入手' },
+    { id:'t30', category:'nurture', name:'限界突破', req:'lvMax', val:1, reward:100000, desc:'キャラLv.20到達' },
+    { id:'t31', category:'battle', name:'未知との遭遇', req:'randomClear', val:1, reward:30000, desc:'ランダムモードクリア' },
+    { id:'t32', category:'battle', name:'自ら縛る者', req:'oathClear', val:1, reward:30000, desc:'誓約付きクリア' },
+    { id:'t33', category:'nurture', name:'限界のその先へ', req:'evolved', val:1, reward:100000, desc:'キャラを進化させる' },
+    { id:'t34', category:'nurture', name:'愛着の証', req:'mastered', val:1, reward:100000, desc:'キャラをマスター(10個)にする' },
+    { id:'t35', category:'nurture', name:'神引きの右腕', req:'ur', val:1, reward:150000, desc:'UR入手' },
+    { id:'t36', category:'nurture', name:'輪廻転生', req:'reborn', val:1, reward:300000, desc:'URキャラを転生させる' },
+    { id:'t37', category:'battle', name:'計算の神様', req:'calcA', val:1, reward:50000, desc:'計算クエストでランクA以上' },
+
+    // --- Ver 13.3.0 追加37称号 (t38〜t74: 計74種・倍増) ---
+    // (A) スタディエル関連称号 (10種)
+    { id:'t38', category:'studyel', name:'タマゴの見守り手', req:'studyelCorrect>=100', val:100, reward:30000, desc:'スタディエル育成で累計100問正解' },
+    { id:'t39', category:'studyel', name:'小さな相棒誕生', req:'studyelStage>=2', val:2, reward:50000, desc:'スタディエルが孵化（幼体へ成長）' },
+    { id:'t40', category:'studyel', name:'オーラの目覚め', req:'studyelStage>=3', val:3, reward:100000, desc:'スタディエルが若体へ進化' },
+    { id:'t41', category:'studyel', name:'覚醒せし妖精', req:'studyelStage>=4', val:4, reward:200000, desc:'スタディエルが成体へ覚醒' },
+    { id:'t42', category:'studyel', name:'超越の絆', req:'studyelStage>=5', val:5, reward:300000, desc:'スタディエルが超越形態へ到達' },
+    { id:'t43', category:'studyel', name:'受け継がれる知恵', req:'studyelGen>=2', val:2, reward:300000, desc:'スタディエルの世代交代を達成（第2世代）' },
+    { id:'t44', category:'studyel', name:'千年の継承者', req:'studyelGen>=3', val:3, reward:500000, desc:'スタディエル第3世代に到達' },
+    { id:'t45', category:'studyel', name:'万象の導き手', req:'studyelFormAll', val:1, reward:500000, desc:'「万象のスタディエル（ALL）」を覚醒' },
+    { id:'t46', category:'studyel', name:'妖精研究家', req:'studyelForms>=2', val:2, reward:300000, desc:'異なる成体スタディエルを2種育成' },
+    { id:'t47', category:'studyel', name:'妖精図鑑マスター', req:'studyelForms>=4', val:4, reward:1000000, desc:'異なる成体スタディエルを4種育成' },
+
+    // (B) 学習・戦闘の上位＆高難度称号 (9種)
+    { id:'t48', category:'battle', name:'不屈の挑戦者', req:'totalPlay>=100', val:100, reward:100000, desc:'累計100回クエストプレイ' },
+    { id:'t49', category:'battle', name:'学びの求道者', req:'totalPlay>=500', val:500, reward:500000, desc:'累計500回クエストプレイ' },
+    { id:'t50', category:'battle', name:'百連撃の覇者', req:'maxCombo>=100', val:100, reward:300000, desc:'1プレイで100コンボ達成' },
+    { id:'t51', category:'battle', name:'計算の鬼才', req:'calcS', val:1, reward:150000, desc:'計算クエストでランクS達成' },
+    { id:'t52', category:'battle', name:'強敵討伐者', req:'boss20k', val:1, reward:200000, desc:'ボスHP 20,000以上を撃破' },
+    { id:'t53', category:'battle', name:'神話級の撃破者', req:'boss50k', val:1, reward:500000, desc:'ボスHP 50,000を撃破' },
+    { id:'t54', category:'battle', name:'百戦錬磨', req:'totalKill>=1000', val:1000, reward:2000000, desc:'累計1,000体撃破' },
+    { id:'t55', category:'battle', name:'万問の賢者', req:'totalCorrect>=10000', val:10000, reward:5000000, desc:'累計10,000問正解' },
+    { id:'t56', category:'battle', name:'継続の星', req:'loginDays>=200', val:200, reward:2000000, desc:'通算200日プレイ' },
+
+    // (C) 育成・収集・カスタマイズ称号 (8種)
+    { id:'t57', category:'nurture', name:'図鑑の権威', req:'collection>=50', val:50, reward:500000, desc:'キャラ図鑑50種収集' },
+    { id:'t58', category:'nurture', name:'極限の育成者', req:'lv30', val:1, reward:300000, desc:'キャラLv.30に到達' },
+    { id:'t59', category:'nurture', name:'持ち物コレクター', req:'heldItemCount>=5', val:5, reward:50000, desc:'持ち物を5種収集' },
+    { id:'t60', category:'nurture', name:'至宝の所持者', req:'heldItemUr', val:1, reward:200000, desc:'UR持ち物を1種入手' },
+    { id:'t61', category:'nurture', name:'牧場のオーナー', req:'farmSlots>=5', val:5, reward:100000, desc:'ファーム枠を5枠以上に拡張' },
+    { id:'t62', category:'nurture', name:'パーティ拡張者', req:'unlockedSlots>=3', val:3, reward:500000, desc:'装備スロット3枠をすべて解放' },
+    { id:'t63', category:'nurture', name:'おしゃれデビュー', req:'avatarParts>=3', val:3, reward:50000, desc:'アバターパーツを3個以上解放' },
+    { id:'t64', category:'nurture', name:'空間デザイナー', req:'themeCount>=1', val:1, reward:50000, desc:'追加の背景テーマを1種以上解放' },
+
+    // (D) アドベンチャー5モード称号 (10種)
+    { id:'t65', category:'adventure', name:'インクの塗り手', req:'paintWins>=3', val:3, reward:50000, desc:'ペイントクエストで累計3勝' },
+    { id:'t66', category:'adventure', name:'陣取りマスター', req:'paintBestArea>=70', val:70, reward:150000, desc:'ペイントクエストで塗り面積70%以上達成' },
+    { id:'t67', category:'adventure', name:'城の守り人', req:'defenseStage>=5', val:5, reward:100000, desc:'キャッスルクエスト ステージ5クリア' },
+    { id:'t68', category:'adventure', name:'魔王城の攻略者', req:'defenseStage>=10', val:10, reward:500000, desc:'キャッスルクエスト 全10ステージ制覇' },
+    { id:'t69', category:'adventure', name:'秘密基地の主', req:'tycoonPlots>=8', val:8, reward:100000, desc:'ルームクエスト 設置エリアを8枠以上解放' },
+    { id:'t70', category:'adventure', name:'転生オーナー', req:'tycoonRebirths>=1', val:1, reward:300000, desc:'ルームクエストで1回以上転生' },
+    { id:'t71', category:'adventure', name:'カードバトラー', req:'pocketWins>=5', val:5, reward:50000, desc:'カードクエストで累計5勝' },
+    { id:'t72', category:'adventure', name:'ゴールドデュエリスト', req:'pocketRp>=250', val:250, reward:200000, desc:'カードクエスト ランクポイント250到達' },
+    { id:'t73', category:'adventure', name:'初夜の生還者', req:'craftBestDay>=7', val:7, reward:100000, desc:'クラフトクエストで7夜突破' },
+    { id:'t74', category:'adventure', name:'要塞の守護神', req:'craftBestDay>=14', val:14, reward:300000, desc:'クラフトクエストで14夜突破' }
 ];
 
 export const MISSIONS = [
@@ -678,7 +727,8 @@ export const rawData = {
     randomBosses: [],
     config: [],
     gifts: [],
-    heldItems: []
+    heldItems: [],
+    limitedShop: []
 };
 
 export const playData = { 
@@ -754,7 +804,10 @@ export const gameState = {
         achieved_oath: false,
         achieved_evolve: false,
         achieved_reborn: false,
-        achieved_calcA: false
+        achieved_calcA: false,
+        achieved_calcS: false,
+        achieved_boss20k: false,
+        achieved_boss50k: false
     },
     subjectStats: {},
     unlockedTitles: [],
@@ -767,7 +820,8 @@ export const gameState = {
         bluePages: 0,
         xpBookSmall: 0,
         xpBookMedium: 0,
-        xpBookLarge: 0
+        xpBookLarge: 0,
+        xpBookExtraLarge: 0
     },
     calcRecords: {},
     studyel: getDefaultStudyelState(),
@@ -780,9 +834,11 @@ export const gameState = {
         hairColor: "#1e293b",
         outfit: 0,
         accessory: 0,
+        shoes: 0,
         msgId: 0
     },
     unlockedAvatars: [],
+    unlockedThemes: [],
     theme: 'dark',
     paint: getDefaultPaintState(),
     defense: getDefaultDefenseState(),
@@ -1229,7 +1285,8 @@ export function loadSaveData() {
         bluePages: Number(loadedInv.bluePages) || 0,
         xpBookSmall: Number(loadedInv.xpBookSmall) || 0,
         xpBookMedium: Number(loadedInv.xpBookMedium) || 0,
-        xpBookLarge: Number(loadedInv.xpBookLarge) || 0
+        xpBookLarge: Number(loadedInv.xpBookLarge) || 0,
+        xpBookExtraLarge: Number(loadedInv.xpBookExtraLarge) || 0
     };
     
     try {
@@ -1255,21 +1312,27 @@ export function loadSaveData() {
         gameState.studyel = getDefaultStudyelState();
     }
 
-    // アバター設定データのロード
+    // アバター設定データのロード（既存データ非破壊・shoes未定義時は0へ安全補完）
     const loadedAvatar = safeParse('sq_avatar', null);
     if (loadedAvatar && typeof loadedAvatar === 'object') {
         gameState.avatar = Object.assign({
-            base: 0, skinColor: "#fcd34d", eyes: 0, mouth: 0, hair: 0, hairColor: "#1e293b", outfit: 0, accessory: 0, msgId: 0
+            base: 0, skinColor: "#fcd34d", eyes: 0, mouth: 0, hair: 0, hairColor: "#1e293b", outfit: 0, accessory: 0, shoes: 0, msgId: 0
         }, loadedAvatar);
+        gameState.avatar.shoes = Math.max(0, parseInt(gameState.avatar.shoes, 10) || 0);
     }
 
     // アンロック済みアバターパーツIDリストのロード
-    const loadedUnlockedAvatars = safeParse('sq_unlocked_avatars', []);
+    const backupForCosmetics = safeParse('sq_save_backup', null);
+    const loadedUnlockedAvatars = safeParse('sq_unlocked_avatars', backupForCosmetics?.unlockedAvatars || []);
     gameState.unlockedAvatars = Array.isArray(loadedUnlockedAvatars) ? loadedUnlockedAvatars : [];
 
-    // 環境設定（テーマ）のロード
-    const loadedTheme = safeStorageGet('sq_theme') || 'dark';
-    gameState.theme = loadedTheme === 'light' ? 'light' : 'dark';
+    // アンロック済み背景テーマIDリストのロード
+    const loadedUnlockedThemes = safeParse('sq_unlocked_themes', backupForCosmetics?.unlockedThemes || []);
+    gameState.unlockedThemes = Array.isArray(loadedUnlockedThemes) ? loadedUnlockedThemes : [];
+
+    // 環境設定（テーマ）のロード（解放済みマルチテーマ対応・未解放時はdarkへ安全フォールバック）
+    const loadedTheme = safeStorageGet('sq_theme') || backupForCosmetics?.theme || 'dark';
+    gameState.theme = resolveValidThemeId(loadedTheme, gameState.unlockedThemes);
     if (typeof window !== 'undefined' && typeof window.applyTheme === 'function') {
         window.applyTheme(gameState.theme);
     }
@@ -1581,6 +1644,7 @@ export function saveGame() {
     safeStorageSet('sq_studyel', JSON.stringify(gameState.studyel));
     safeStorageSet('sq_avatar', JSON.stringify(gameState.avatar));
     safeStorageSet('sq_unlocked_avatars', JSON.stringify(gameState.unlockedAvatars || []));
+    safeStorageSet('sq_unlocked_themes', JSON.stringify(gameState.unlockedThemes || []));
     safeStorageSet('sq_theme', gameState.theme || 'dark');
     safeStorageSet('sq_paint', JSON.stringify(gameState.paint || getDefaultPaintState()));
     safeStorageSet('sq_defense', JSON.stringify(gameState.defense || getDefaultDefenseState()));
@@ -1613,6 +1677,7 @@ export function saveGame() {
             studyel: gameState.studyel,
             avatar: gameState.avatar,
             unlockedAvatars: gameState.unlockedAvatars || [],
+            unlockedThemes: gameState.unlockedThemes || [],
             theme: gameState.theme || 'dark',
             paint: gameState.paint || getDefaultPaintState(),
             defense: gameState.defense || getDefaultDefenseState(),

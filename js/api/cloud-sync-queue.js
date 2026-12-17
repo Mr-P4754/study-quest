@@ -13,7 +13,7 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     HELD_ITEM_PITY_MAX
-} from '../state.js?v=13.2.2';
+} from '../state.js?v=13.3.0';
 
 /**
  * クラウドセーブ用送信ペイロードの生成ヘルパー
@@ -54,6 +54,7 @@ export function createSavePayload(options = {}) {
             farm: gameState.farm || { unlockedSlots: FARM_DEFAULT_SLOTS, slots: Array(FARM_MAX_SLOTS).fill(null), totalCareCount: 0 },
             avatar: gameState.avatar || {},
             unlockedAvatars: Array.isArray(gameState.unlockedAvatars) ? gameState.unlockedAvatars : [],
+            unlockedThemes: Array.isArray(gameState.unlockedThemes) ? gameState.unlockedThemes : [],
             theme: gameState.theme || 'dark',
             paint: gameState.paint || {},
             defense: gameState.defense || {},
@@ -190,6 +191,9 @@ export class CloudSyncQueue {
                         this.cooldownTimer = null;
                         this.processNext();
                     }, waitMs);
+                    if (this.cooldownTimer && typeof this.cooldownTimer.unref === 'function') {
+                        this.cooldownTimer.unref();
+                    }
                 }
                 return;
             }

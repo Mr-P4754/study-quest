@@ -9,7 +9,7 @@ import {
     runtimeState,
     GUIDE_DATA,
     saveGame
-} from './state.js?v=13.2.2';
+} from './state.js?v=13.3.0';
 
 import {
     getDisplayName,
@@ -19,7 +19,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.2.2';
+} from './utils.js?v=13.3.0';
 
 import {
     cloudSync,
@@ -28,10 +28,18 @@ import {
     parseTransferQrPayload,
     downloadData,
     promptPendingSyncConflictIfReady
-} from './api.js?v=13.2.2';
-import { generateAvatarSvg } from './avatar-engine.js?v=13.2.2';
-import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.2.2';
-import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.2.2';
+} from './api.js?v=13.3.0';
+import { generateAvatarSvg, AVATAR_PARTS_CATALOG, AVATAR_PARTS_DEF } from './avatar-engine.js?v=13.3.0';
+import {
+    THEME_CATALOG,
+    THEME_CLASS_LIST,
+    getThemeDef,
+    isThemeUnlocked,
+    resolveValidThemeId,
+    buildThemePreviewHtml
+} from './theme-catalog.js?v=13.3.0';
+import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.3.0';
+import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.3.0';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -1329,7 +1337,7 @@ export function handleGiftCodeInput(inputEl, evt) {
 /**
  * サーバー照合済みギフトコード報酬を gameState に反映し、表示用HTMLを生成
  */
-function applyGiftCodeReward(reward) {
+export function applyGiftCodeReward(reward) {
     const rType = String(reward.rewardType || 'EXP').toUpperCase();
     const rId = String(reward.rewardId || '').trim();
     const amount = Math.max(0, Math.floor(Number(reward.amount) || 0));
@@ -1415,13 +1423,14 @@ function applyGiftCodeReward(reward) {
             xpBookSmall: { name: '小の書（経験の書・小）', icon: '📗' },
             xpBookMedium: { name: '中の書（経験の書・中）', icon: '📕' },
             xpBookLarge: { name: '大の書（経験の書・大）', icon: '📘' },
+            xpBookExtraLarge: { name: '特大の書（経験の書・特大）', icon: '📚' },
             redPages: { name: '赤いページ', icon: '📕' },
             bluePages: { name: '青いページ', icon: '📘' }
         };
         const meta = itemDict[rId] || { name: rId, icon: '🎁' };
 
         if (!gameState.inventory) {
-            gameState.inventory = { redPages: 0, bluePages: 0, xpBookSmall: 0, xpBookMedium: 0, xpBookLarge: 0 };
+            gameState.inventory = { redPages: 0, bluePages: 0, xpBookSmall: 0, xpBookMedium: 0, xpBookLarge: 0, xpBookExtraLarge: 0 };
         }
         gameState.inventory[rId] = (Number(gameState.inventory[rId]) || 0) + qty;
 
@@ -1436,18 +1445,78 @@ function applyGiftCodeReward(reward) {
         }
     } else if (rType === 'AVATAR') {
         if (!Array.isArray(gameState.unlockedAvatars)) gameState.unlockedAvatars = [];
-        const alreadyOwned = gameState.unlockedAvatars.includes(rId);
-        if (!alreadyOwned) {
-            gameState.unlockedAvatars.push(rId);
-        }
+        const keys = rId.split(',').map(s => s.trim()).filter(Boolean);
+        const targetKeys = keys.length > 0 ? keys : (rId ? [rId] : []);
+        const previewAvatar = {
+            base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0, shoes: 0
+        };
+        const labels = [];
 
-        const shopList = (typeof window !== 'undefined' && Array.isArray(window.AVATAR_SHOP_ITEMS)) ? window.AVATAR_SHOP_ITEMS : [];
-        const avDef = shopList.find(x => x.key === rId);
-        const avName = avDef ? avDef.name : `アバターパーツ (${rId})`;
+        targetKeys.forEach(partKey => {
+            const alreadyOwned = gameState.unlockedAvatars.includes(partKey);
+            if (!alreadyOwned) {
+                gameState.unlockedAvatars.push(partKey);
+            }
+            const avDef = AVATAR_PARTS_CATALOG.find(x => x.key === partKey)
+                || ((typeof window !== 'undefined' && Array.isArray(window.AVATAR_SHOP_ITEMS))
+                    ? window.AVATAR_SHOP_ITEMS.find(x => x.key === partKey)
+                    : null);
+            if (avDef) {
+                if (avDef.category === 'skinColor') {
+                    previewAvatar.skinColor = AVATAR_PARTS_DEF.skinColors[avDef.index] || previewAvatar.skinColor;
+                } else if (avDef.category === 'hairColor') {
+                    previewAvatar.hairColor = AVATAR_PARTS_DEF.hairColors[avDef.index] || previewAvatar.hairColor;
+                    previewAvatar.hair = 1;
+                } else {
+                    previewAvatar[avDef.category] = avDef.index;
+                    if (avDef.category === 'base' && avDef.index >= 7) previewAvatar.hair = 9;
+                }
+            }
+            const avName = avDef ? avDef.name : `アバターパーツ (${partKey})`;
+            labels.push(`${avName}${alreadyOwned ? '（所持済）' : ' 解放！'}`);
+        });
+
+        const svgHtml = generateAvatarSvg(previewAvatar, 84);
+        visualHtml = `
+            <div class="gift-code-avatar-preview">${svgHtml}</div>
+            <div class="gift-code-reward-main">${labels.map(escapeGiftHtml).join('<br>')}</div>
+        `;
+
+        if (bonusExp > 0) {
+            gameState.xp = (Number(gameState.xp) || 0) + bonusExp;
+            bonusBadgeHtml = `<div class="gift-code-reward-bonus">ボーナス +${bonusExp.toLocaleString()} XP</div>`;
+        }
+    } else if (rType === 'THEME' || rType === 'BG' || rType === 'BACKGROUND') {
+        if (!Array.isArray(gameState.unlockedThemes)) gameState.unlockedThemes = [];
+        const ids = rId.split(',').map(s => s.trim()).filter(Boolean);
+        const targetIds = ids.length > 0 ? ids : (rId ? [rId] : []);
+        const labels = [];
+        let firstThemeDef = null;
+
+        targetIds.forEach(themeKey => {
+            const themeDef = getThemeDef(themeKey);
+            const alreadyOwned = isThemeUnlocked(themeKey, gameState.unlockedThemes);
+            if (themeDef && themeDef.saleType !== 'free' && !alreadyOwned) {
+                gameState.unlockedThemes.push(themeDef.id);
+            } else if (!themeDef && themeKey && !gameState.unlockedThemes.includes(themeKey)) {
+                gameState.unlockedThemes.push(themeKey);
+            }
+            if (!firstThemeDef && themeDef) firstThemeDef = themeDef;
+            const tName = themeDef ? themeDef.name : `背景テーマ (${themeKey})`;
+            labels.push(`${tName}${alreadyOwned ? '（所持済）' : ' 解放！'}`);
+        });
+
+        const previewHtml = firstThemeDef
+            ? `<div class="gift-code-theme-preview">${buildThemePreviewHtml(firstThemeDef)}</div>`
+            : '<div class="gift-code-reward-icon">🖼️</div>';
+        const applyBtnHtml = firstThemeDef
+            ? `<button type="button" class="menu-btn btn-blue mt-10" style="width:auto; padding:6px 14px; font-size:0.8em;" onclick="selectTheme('${escapeGiftHtml(firstThemeDef.id)}')">🎨 今すぐこの背景にする</button>`
+            : '';
 
         visualHtml = `
-            <div class="gift-code-reward-icon">👗</div>
-            <div class="gift-code-reward-main">${escapeGiftHtml(avName)}${alreadyOwned ? '（所持済）' : ' 解放！'}</div>
+            ${previewHtml}
+            <div class="gift-code-reward-main">${labels.map(escapeGiftHtml).join('<br>')}</div>
+            ${applyBtnHtml}
         `;
 
         if (bonusExp > 0) {
@@ -2004,55 +2073,115 @@ export const GuideModule = {
 };
 
 // ==========================================
-// 環境設定（背景色・視認性コントロール）
+// 環境設定（背景テーマ・視認性コントロール Ver 13.3.0）
 // ==========================================
 
 /**
- * テーマ（ダーク / ライト）をDOMに反映
- * @param {string} theme - 'dark' | 'light'
+ * 2層テーマ適用方式（baseMode の theme-light ＋ 固有 theme-bg-<id> クラス）
+ * @param {string} theme - THEME_CATALOG のテーマID
  */
 export function applyTheme(theme) {
-    const isLight = theme === 'light';
+    const def = getThemeDef(theme) || getThemeDef('dark');
+    const isLight = def.baseMode === 'light';
     if (document.body) {
         document.body.classList.toggle('theme-light', isLight);
+        THEME_CLASS_LIST.forEach(cls => document.body.classList.remove(cls));
+        if (def.id !== 'dark' && def.id !== 'light') {
+            document.body.classList.add(`theme-bg-${def.id}`);
+        }
+        document.body.dataset.theme = def.id;
     }
     const metaTheme = document.getElementById('meta-theme-color');
     if (metaTheme) {
-        metaTheme.setAttribute('content', isLight ? '#f1f5f9' : '#2c3e50');
+        metaTheme.setAttribute('content', def.themeColor || (isLight ? '#f1f5f9' : '#2c3e50'));
     }
+}
+
+/**
+ * 環境設定モーダル内のテーマカード一覧を動的描画・アクティブ更新
+ */
+export function renderThemeSelectorGrid() {
+    const grid = document.getElementById('theme-select-grid');
+    if (!grid) return;
+
+    const current = resolveValidThemeId(gameState?.theme, gameState?.unlockedThemes);
+    grid.innerHTML = '';
+
+    THEME_CATALOG.forEach(t => {
+        const unlocked = isThemeUnlocked(t.id, gameState?.unlockedThemes);
+        const isActive = unlocked && current === t.id;
+        let lockBadgeHtml = '';
+        if (!unlocked) {
+            if (t.saleType === 'limited') {
+                lockBadgeHtml = '<div class="theme-card-lock-badge is-limited">🌟 期間限定／コード</div>';
+            } else if (t.saleType === 'code') {
+                lockBadgeHtml = '<div class="theme-card-lock-badge is-code">🎁 コード限定</div>';
+            } else {
+                lockBadgeHtml = `<div class="theme-card-lock-badge">🔒 ショップ (${t.price.toLocaleString()}XP)</div>`;
+            }
+        }
+
+        const card = document.createElement('div');
+        card.id = `theme-card-${t.id}`;
+        card.className = `theme-card${isActive ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+        card.setAttribute('onclick', `selectTheme('${t.id}')`);
+        card.innerHTML = `
+            ${buildThemePreviewHtml(t)}
+            <div class="theme-card-title">${escapeGiftHtml(t.name)}</div>
+            <div class="theme-card-desc">${escapeGiftHtml(t.desc)}</div>
+            ${lockBadgeHtml}
+        `;
+        grid.appendChild(card);
+    });
 }
 
 /**
  * テーマ選択UIのアクティブカード状態を更新
  */
 export function updateThemeSelectionUI() {
-    const current = (gameState && gameState.theme) ? gameState.theme : 'dark';
+    if (document.getElementById('theme-select-grid')) {
+        renderThemeSelectorGrid();
+        return;
+    }
+    const current = resolveValidThemeId(gameState?.theme, gameState?.unlockedThemes);
     const darkCard = document.getElementById('theme-card-dark');
     const lightCard = document.getElementById('theme-card-light');
-    if (darkCard) {
-        darkCard.classList.toggle('active', current === 'dark');
-    }
-    if (lightCard) {
-        lightCard.classList.toggle('active', current === 'light');
-    }
+    if (darkCard) darkCard.classList.toggle('active', current === 'dark');
+    if (lightCard) lightCard.classList.toggle('active', current === 'light');
 }
 
 /**
- * ユーザーによるテーマ選択処理
- * @param {string} theme - 'dark' | 'light'
+ * ユーザーによるテーマ選択処理（未解放テーマは入手先を案内して拒否）
+ * @param {string} theme - テーマID
  */
 export function selectTheme(theme) {
-    const validTheme = theme === 'light' ? 'light' : 'dark';
-    gameState.theme = validTheme;
+    const def = getThemeDef(theme);
+    if (!def) {
+        return false;
+    }
+    if (!isThemeUnlocked(def.id, gameState?.unlockedThemes)) {
+        playSE('miss');
+        if (def.saleType === 'limited') {
+            showAlert(`🔒 背景テーマ「${def.name}」は限定テーマです。\n期間限定ショップ または ギフトコードで入手できます！`);
+        } else if (def.saleType === 'code') {
+            showAlert(`🔒 背景テーマ「${def.name}」はギフトコード限定です。\n特別なギフトコードを入力して解放しよう！`);
+        } else {
+            showAlert(`🔒 背景テーマ「${def.name}」は未解放です。\nショップの「🖼️ 背景テーマ」タブで購入できます！`);
+        }
+        return false;
+    }
+
+    gameState.theme = def.id;
     try {
-        localStorage.setItem('sq_theme', validTheme);
+        localStorage.setItem('sq_theme', def.id);
     } catch (e) {
         console.warn('localStorage access failed:', e);
     }
-    applyTheme(validTheme);
+    applyTheme(def.id);
     updateThemeSelectionUI();
     saveGame();
     playSE('select');
+    return true;
 }
 
 /**

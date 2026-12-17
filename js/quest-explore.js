@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=13.2.2';
+} from './state.js?v=13.3.0';
 
 import {
     playSE,
@@ -19,7 +19,7 @@ import {
     getOptimizedImgUrl,
     renderSafeImg,
     resolveCharaSkills
-} from './utils.js?v=13.2.2';
+} from './utils.js?v=13.3.0';
 
 import {
     updateUI,
@@ -28,18 +28,18 @@ import {
     backToTitle,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=13.2.2';
+} from './battle-core.js?v=13.3.0';
 
 import {
     showAppModal,
     showAlert,
     showConfirm,
     updateTitleInfo
-} from './ui-manager.js?v=13.2.2';
+} from './ui-manager.js?v=13.3.0';
 
-import { cloudSync } from './api.js?v=13.2.2';
-import { generateAvatarSvg } from './avatar-engine.js?v=13.2.2';
-import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=13.2.2';
+import { cloudSync } from './api.js?v=13.3.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.3.0';
+import { getStudyelSvgDataUri, extractStudyelFormKey } from './studyel-engine.js?v=13.3.0';
 
 // --- フィールド幾何・ゲームバランス定数 ---
 const MAP_SIZE = 1200;
@@ -550,10 +550,20 @@ function rogueGameLoop(now) {
 // 7. ワールド状態更新 (移動・オトモ追従・敵AI・当たり判定)
 // ==========================================
 
+/**
+ * 秒単位のフレーム経過時間 dtSec を 60fps 基準の移動スケールへ正規化 (Ver 13.3.0 REQ-FIX)
+ * ・60fps (1/60s) → 1.0、120fps (1/120s) → 0.5、タブ復帰上限 0.05s → 3.0
+ */
+export function calcRogueDtScale(dtSec) {
+    const safeDtSec = (typeof dtSec === 'number' && Number.isFinite(dtSec) && dtSec > 0)
+        ? Math.min(dtSec, 0.05)
+        : (1 / 60);
+    return safeDtSec * 60;
+}
+
 function updateRogueWorld(dt, now) {
-    // 60fps基準のデルタタイム正規化（高リフレッシュレート端末での倍速化・タブ復帰ワープを防止）
-    const safeDt = (typeof dt === 'number' && Number.isFinite(dt) && dt > 0) ? Math.min(dt, 50) : (1000 / 60);
-    const dtScale = safeDt / (1000 / 60);
+    // 60fps基準のデルタタイム正規化（rogueGameLoop から秒単位で渡される dt を正規化）
+    const dtScale = calcRogueDtScale(dt);
 
     // 1. 移動ベクトル計算 (バーチャルジョイスティック + PCキーボード)
     let moveX = joystickVector.x;

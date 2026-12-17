@@ -12,7 +12,7 @@ import {
     RARITY_CAPS,
     EXP_REQ,
     saveGame
-} from './state.js?v=13.2.2';
+} from './state.js?v=13.3.0';
 
 import {
     getDisplayName,
@@ -25,22 +25,22 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.2.2';
+} from './utils.js?v=13.3.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=13.2.2';
+} from './gacha-shop.js?v=13.3.0';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=13.2.2';
+} from './ui-manager.js?v=13.3.0';
 
-import { cloudSync } from './api.js?v=13.2.2';
-import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=13.2.2';
+import { cloudSync } from './api.js?v=13.3.0';
+import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=13.3.0';
 
 export function showCutIn(t, accentColor = '') { 
     const str = String(t ?? '').trim();
@@ -707,6 +707,21 @@ export function triggerActiveSkill() {
     }, 1500);
 }
 
+/**
+ * 計算クエストの赤/青ページ獲得数を算出 (Ver 13.3.0 REQ-CLC)
+ * ・基礎: 1問以上正解で Math.max(1, Math.floor(count / 6))（0問正解時は 0）
+ * ・ランクボーナス: S:+12 / A:+8 / B:+5 / C:+3 / D:+1 / E・F:0
+ */
+export function calcCalcPageRewards(correctCount, calcRank) {
+    const safeCount = Math.max(0, Math.floor(Number(correctCount) || 0));
+    if (safeCount <= 0) return { redPages: 0, bluePages: 0 };
+    const base = Math.max(1, Math.floor(safeCount / 6));
+    const rankBonusMap = { S: 12, A: 8, B: 5, C: 3, D: 1, E: 0, F: 0 };
+    const bonus = rankBonusMap[String(calcRank || 'F').toUpperCase()] || 0;
+    const total = base + bonus;
+    return { redPages: total, bluePages: total };
+}
+
 export function finishGame(isClear) { 
     hideAllQuizImages();
     runtimeState.isGameActive = false; 
@@ -888,6 +903,9 @@ export function finishGame(isClear) {
         if (calcRank === 'S' || calcRank === 'A') {
             gameState.stats.achieved_calcA = true;
         }
+        if (calcRank === 'S') {
+            gameState.stats.achieved_calcS = true;
+        }
 
         if (typeof addCalcRecord === 'function') {
             addCalcRecord({
@@ -899,11 +917,10 @@ export function finishGame(isClear) {
             });
         }
 
-        let redAdd = Math.floor(count / 10);
-        let blueAdd = Math.floor(count / 10);
-        if (calcRank === 'S') { redAdd += 5; blueAdd += 5; }
-        else if (calcRank === 'A') { redAdd += 3; blueAdd += 3; }
-        
+        const pageRewards = calcCalcPageRewards(count, calcRank);
+        const redAdd = pageRewards.redPages;
+        const blueAdd = pageRewards.bluePages;
+
         gameState.inventory.redPages += redAdd;
         gameState.inventory.bluePages += blueAdd;
         dropInfo = { count: redAdd, icon: '📕/📘' };
@@ -916,6 +933,8 @@ export function finishGame(isClear) {
     } else {
         if(isClear) {
             playSE('win');
+            if (Number(gameState.maxHP) >= 20000) gameState.stats.achieved_boss20k = true;
+            if (Number(gameState.maxHP) >= 50000) gameState.stats.achieved_boss50k = true;
             if (Math.random() < 0.3) {
                 const dType = Math.random() < 0.5 ? "red" : "blue"; 
                 const dCount = Math.floor(Math.random() * 4) + 2; 

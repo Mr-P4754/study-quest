@@ -38,6 +38,10 @@ const qrMod = await import(modUrl('js/qr-share-core.js'));
 const tycoonMod = await import(modUrl('js/tycoon-engine.js'));
 const farmMod = await import(modUrl('js/farm-engine.js'));
 const questNormalMod = await import(modUrl('js/quest-normal.js'));
+const questExploreMod = await import(modUrl('js/quest-explore.js'));
+const avatarMod = await import(modUrl('js/avatar-engine.js'));
+const themeCatalogMod = await import(modUrl('js/theme-catalog.js'));
+const missionsTitlesMod = await import(modUrl('js/shop/missions-titles.js'));
 const qrEncoderMod = await import(modUrl('js/lib/qr-encoder.js'));
 
 // 同梱 jsQR.min.js を実ロードしてQRエンコード⇔デコード往復検証に利用
@@ -1485,6 +1489,283 @@ describe('Ver 13.2.2: 戦闘カットイン表示衝突・はみ出し修正 ＆
         assert.ok(Number.isFinite(dmgNeg) && dmgNeg > 0 && dmgNeg < normalDmg);
     });
 });
+
+describe('Ver 13.3.0: 称号74種・ボスHP2万/5万・2頭身全身アバター＆くつ・背景テーマ＆限定/コード配布・計算増量・特大の書・探索修正', () => {
+    beforeEach(() => {
+        resetDomMock();
+        localStorage.clear();
+        document.body.children = [];
+        document.body.className = '';
+        stateMod.rawData.characters = [
+            { id: '1', name: '基本キャラ', value: 1.2, rarity: 'N', type: 'ATK' },
+            { id: '99', name: 'URキャラ', value: 2.0, rarity: 'UR', type: 'ALL' }
+        ];
+        stateMod.rawData.heldItems = [
+            { id: 'h1', name: 'テスト持ち物', rarity: 'UR', type: 'ATK', value: 1.2 }
+        ];
+        stateMod.rawData.limitedShop = [];
+        stateMod.gameState.charaInventory = {
+            '1': { level: 1, count: 1, exp: 0, currentRarity: 'N' }
+        };
+        stateMod.gameState.heldItemInventory = {};
+        stateMod.gameState.xp = 0;
+        stateMod.gameState.unlockedSlots = 1;
+        stateMod.gameState.unlockedTitles = [];
+        stateMod.gameState.unlockedAvatars = [];
+        stateMod.gameState.unlockedThemes = [];
+        stateMod.gameState.theme = 'dark';
+        stateMod.gameState.avatar = {
+            base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0, shoes: 0, msgId: 0
+        };
+        stateMod.gameState.inventory = {
+            redPages: 0, bluePages: 0, xpBookSmall: 0, xpBookMedium: 0, xpBookLarge: 0, xpBookExtraLarge: 0
+        };
+        stateMod.gameState.stats = {
+            totalPlay: 0, totalKill: 0, totalCorrect: 0, maxCombo: 0, loginDays: 0,
+            achieved_perfect: false, achieved_speed: false, achieved_random: false,
+            achieved_oath: false, achieved_evolve: false, achieved_reborn: false,
+            achieved_calcA: false, achieved_calcS: false, achieved_boss20k: false, achieved_boss50k: false
+        };
+        stateMod.gameState.calcRecords = {};
+        stateMod.gameState.farm = { unlockedSlots: 3, slots: Array(10).fill(null), totalCareCount: 0 };
+        stateMod.gameState.studyel = stateMod.getDefaultStudyelState();
+        stateMod.gameState.paint = stateMod.getDefaultPaintState();
+        stateMod.gameState.defense = stateMod.getDefaultDefenseState();
+        stateMod.gameState.tycoon = stateMod.getDefaultTycoonState();
+        stateMod.gameState.pocket = stateMod.getDefaultPocketState();
+        stateMod.gameState.survivalCraft = stateMod.getDefaultSurvivalCraftState();
+    });
+
+    it('[REQ-TTL] 称号が74種へ倍増され、スタディエル遡及評価・アドベンチャー・高HP・カスタマイズ称号＆カテゴリUIが機能すること', () => {
+        // 1. 総数74種（既存37＋新規37）＆全ID一意性
+        assert.equal(stateMod.TITLES.length, 74, '称号総数が74種であること');
+        const idSet = new Set(stateMod.TITLES.map(t => t.id));
+        assert.equal(idSet.size, 74, '全称号IDが一意であること');
+        assert.equal(stateMod.TITLES.filter(t => t.category === 'studyel').length, 10, 'スタディエル称号が10種存在すること');
+
+        // 2. スタディエル世代交代後（第2世代・historyに複合＆ALL形態あり）でもステージ4・累計正解数・複数形態・ALL形態が遡及達成すること
+        stateMod.gameState.studyel = Object.assign(stateMod.getDefaultStudyelState(2, ['studyel_sci_hum_gen1']), {
+            stage: 2,
+            totalCorrect: 350,
+            finalStats: { formId: 'studyel_all_gen2', name: '万象のスタディエル', baseValue: 2.2, bonusTime: 1, bonusDamage: 0.2, level: 5 }
+        });
+        stateMod.gameState.stats.achieved_boss50k = true;
+        stateMod.gameState.calcRecords = { random: [{ rank: 'S', correct: 100, total: 100, time: 95 }] };
+        stateMod.gameState.charaInventory['99'] = { level: 30, count: 1, exp: 0, currentRarity: 'UR' };
+        stateMod.gameState.heldItemInventory = { h1: { count: 1 } };
+        stateMod.gameState.unlockedAvatars = ['base_7', 'outfit_6', 'shoes_1'];
+        stateMod.gameState.unlockedThemes = ['sakura'];
+        stateMod.gameState.paint.wins.normal = 3;
+        stateMod.gameState.paint.bestAreaPct = 74;
+        stateMod.gameState.defense.maxClearedStage = 10;
+        stateMod.gameState.tycoon.unlockedPlots = 8;
+        stateMod.gameState.tycoon.rebirths = 1;
+        stateMod.gameState.pocket.wins = 5;
+        stateMod.gameState.pocket.rankPoints = 260;
+        stateMod.gameState.survivalCraft.bestDay = 14;
+
+        const ctx = missionsTitlesMod.buildTitleEvalContext();
+        assert.equal(ctx.studyelMaxStage, 4, '第2世代で過去ステージ4が遡及評価されること');
+        assert.equal(ctx.studyelTotalCorrect, 2350);
+        assert.equal(ctx.studyelFormsCount, 2);
+        assert.equal(ctx.hasStudyelFormAll, true);
+        assert.equal(ctx.hasCalcS, true);
+
+        const mustUnlockIds = ['t38', 't39', 't40', 't41', 't43', 't45', 't46', 't51', 't52', 't53', 't58', 't60', 't63', 't64', 't65', 't66', 't67', 't68', 't69', 't70', 't71', 't72', 't73', 't74'];
+        mustUnlockIds.forEach(tid => {
+            const def = stateMod.TITLES.find(t => t.id === tid);
+            assert.equal(missionsTitlesMod.isTitleRequirementMet(def, ctx), true, `称号 ${tid}(${def.name}) が達成判定になること`);
+        });
+        const t42 = stateMod.TITLES.find(t => t.id === 't42'); // Stage5未達
+        assert.equal(missionsTitlesMod.isTitleRequirementMet(t42, ctx), false);
+
+        // 3. 受取とUIサマリー＆カテゴリ絞り込み検証
+        assert.equal(gachaMod.claimTitle('t45'), true);
+        assert.equal(stateMod.gameState.xp, 500000);
+        assert.equal(gachaMod.claimTitle('t45'), false, '重複受取を拒否すること');
+
+        const titlesList = makeEl('titles-list');
+        gachaMod.setTitleCategoryFilter('studyel');
+        assert.ok(titlesList.innerHTML.includes('🏅 達成数:'));
+        assert.ok(titlesList.innerHTML.includes('万象の導き手'));
+        assert.ok(!titlesList.innerHTML.includes('インクの塗り手'), 'スタディエルフィルタ時に他カテゴリが除外されること');
+        gachaMod.setTitleCategoryFilter('all');
+    });
+
+    it('[REQ-BHP] 通常・ランダム・タイピングの3モードすべてにボスHP 20,000 / 50,000 選択肢が存在すること', () => {
+        const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf-8');
+        for (const selectId of ['boss-hp-select', 'random-boss-hp-select', 'typing-boss-hp-select']) {
+            const re = new RegExp(`<select[^>]*id="${selectId}"[\\s\\S]*?<\\/select>`);
+            const m = html.match(re);
+            assert.ok(m, `#${selectId} が index.html に存在すること`);
+            assert.ok(m[0].includes('value="20000"'), `#${selectId} に 20000 が含まれること`);
+            assert.ok(m[0].includes('value="50000"'), `#${selectId} に 50000 が含まれること`);
+        }
+    });
+
+    it('[REQ-AVT / REQ-LIM] 2頭身全身アバター全105種・既存パーツ非破壊・旧9要素QR互換・限定販売＆複数コード配布が動作すること', async () => {
+        const def = avatarMod.AVATAR_PARTS_DEF;
+        const totalParts = def.bases.length + def.skinColors.length + def.hairColors.length + def.eyes.length
+            + def.mouths.length + def.hairs.length + def.outfits.length + def.accessories.length + def.shoes.length;
+        assert.equal(totalParts, 105, 'アバター全パーツ総数が105種であること');
+
+        // 既存51パーツの後方互換インデックスと解放ルール確認
+        assert.equal(def.bases[2], 'キリッと顎');
+        assert.equal(def.outfits[4], 'ナイトアーマー');
+        assert.equal(def.accessories[7], '猫耳カチューシャ');
+        assert.equal(avatarMod.isAvatarPartUnlocked('hair', 9), true, 'アニマル用「髪なし(hair_9)」は初期無料解放');
+        assert.equal(avatarMod.isAvatarPartUnlocked('hair', 6), false, '既存ショップ品(hair_6)は未購入時ロック維持');
+        assert.equal(avatarMod.isAvatarPartUnlocked('shoes', 0), true, '標準スニーカー(shoes_0)は初期無料解放');
+        assert.equal(avatarMod.isAvatarPartUnlocked('shoes', 1), false, 'ブーツ(shoes_1)は未購入時ロック');
+
+        // 2頭身全身SVG（サッカー26・はねみみ・ギャラクシー髪色・ながぐつ）の生成確認
+        const svg1 = avatarMod.generateAvatarSvg({
+            base: 11, skinColor: '#f8fafc', eyes: 6, mouth: 5, hair: 12, hairColor: 'galaxy', outfit: 6, accessory: 8, shoes: 1
+        }, 120);
+        const svg2 = avatarMod.generateAvatarSvg({ hairColor: 'galaxy', base: 7, outfit: 7, shoes: 3 }, 120);
+        assert.ok(svg1.includes('viewBox="0 0 120 120"'));
+        assert.ok(svg1.includes('>26<'), 'サッカーユニフォーム背番号26が描画されること');
+        assert.ok(svg1.includes('linearGradient'), 'ギャラクシー髪色のSVGグラデーションが描画されること');
+        const id1 = svg1.match(/id="(av-gal-\d+)"/)?.[1];
+        const id2 = svg2.match(/id="(av-gal-\d+)"/)?.[1];
+        assert.ok(id1 && id2 && id1 !== id2, '複数描画時にグラデーションIDが衝突しないこと');
+
+        // QR 10要素往復 ＆ 旧9要素QR後方互換
+        const packed = qrMod.packAvatarCode({
+            base: 10, skinColor: '#f8fafc', eyes: 8, mouth: 5, hair: 9, hairColor: 'galaxy', outfit: 6, accessory: 9, shoes: 3, msgId: 2
+        });
+        assert.equal(packed.length, 10);
+        const unpacked = qrMod.unpackAvatarCode(packed);
+        assert.equal(unpacked.avatar.base, 10);
+        assert.equal(unpacked.avatar.skinColor, '#f8fafc');
+        assert.equal(unpacked.avatar.hairColor, 'galaxy');
+        assert.equal(unpacked.avatar.shoes, 3);
+        const legacyUnpacked = qrMod.unpackAvatarCode([2, 1, 4, 3, 6, 7, 4, 7, 1]);
+        assert.equal(legacyUnpacked.avatar.shoes, 0, '旧9要素QRはshoes=0へ安全補完されること');
+
+        // 限定パーツ・コード限定パーツは期間外に購入不可、LimitedShop期間内は特別価格で購入可
+        stateMod.gameState.xp = 500000;
+        assert.equal(await gachaMod.buyAvatarItem('base_11'), false, '期間外の限定パーツ購入を遮断すること');
+        assert.equal(await gachaMod.buyAvatarItem('outfit_12'), false, 'コード限定パーツ購入を遮断すること');
+
+        stateMod.rawData.limitedShop = [
+            { type: 'AVATAR', id: 'base_11', price: 65000, startAt: '2020-01-01 00:00', endAt: '2099-12-31 23:59', badge: 'テスト限定', enabled: true }
+        ];
+        assert.equal(await gachaMod.buyAvatarItem('base_11'), true, 'LimitedShop有効期間内は購入成功すること');
+        assert.equal(stateMod.gameState.xp, 500000 - 65000, 'LimitedShop指定価格が正規適用されること');
+        assert.equal(stateMod.gameState.unlockedAvatars.includes('base_11'), true);
+
+        // ギフトコード AVATAR 複数パーツ一括解放＆SVGプレビュー
+        const avGiftHtml = uiMod.applyGiftCodeReward({
+            rewardType: 'AVATAR',
+            rewardId: 'outfit_12,accessory_15',
+            title: '限定セット'
+        });
+        assert.equal(stateMod.gameState.unlockedAvatars.includes('outfit_12'), true);
+        assert.equal(stateMod.gameState.unlockedAvatars.includes('accessory_15'), true);
+        assert.ok(avGiftHtml.includes('<svg'), 'アバターコード獲得時にSVGプレビューが表示されること');
+    });
+
+    it('[REQ-THM / REQ-LIM] 背景テーマ12種・2層クラス切替・ショップ購入・限定販売・THEMEコード配布・セーブ復元が動作すること', async () => {
+        assert.equal(themeCatalogMod.THEME_CATALOG.length, 12);
+
+        // 未解放テーマは選択拒否
+        assert.equal(uiMod.selectTheme('sakura'), false);
+        assert.equal(stateMod.gameState.theme, 'dark');
+
+        // 常設テーマ購入 → 2層クラス適用（sakura = theme-light + theme-bg-sakura）
+        stateMod.gameState.xp = 200000;
+        assert.equal(await gachaMod.buyThemeItem('sakura'), true);
+        assert.equal(stateMod.gameState.unlockedThemes.includes('sakura'), true);
+        assert.equal(stateMod.gameState.xp, 150000);
+        assert.equal(document.body.classList.contains('theme-light'), true);
+        assert.equal(document.body.classList.contains('theme-bg-sakura'), true);
+
+        // 限定テーマ galaxy は期間外拒否・期間内購入可 → 暗色系のため theme-light が外れること
+        assert.equal(await gachaMod.buyThemeItem('galaxy'), false);
+        stateMod.rawData.limitedShop = [
+            { type: 'THEME', id: 'galaxy', price: 90000, startAt: '2020-01-01 00:00', endAt: '2099-12-31 23:59', badge: '星祭限定', enabled: true }
+        ];
+        assert.equal(await gachaMod.buyThemeItem('galaxy'), true);
+        assert.equal(stateMod.gameState.xp, 60000);
+        assert.equal(document.body.classList.contains('theme-light'), false);
+        assert.equal(document.body.classList.contains('theme-bg-galaxy'), true);
+
+        // コード限定テーマ aurora は購入拒否・ギフトコード THEME で解放
+        assert.equal(await gachaMod.buyThemeItem('aurora'), false);
+        const themeGiftHtml = uiMod.applyGiftCodeReward({
+            rewardType: 'THEME',
+            rewardId: 'aurora',
+            title: 'オーロラ背景'
+        });
+        assert.equal(stateMod.gameState.unlockedThemes.includes('aurora'), true);
+        assert.ok(themeGiftHtml.includes('極光のオーロラ'));
+        assert.equal(uiMod.selectTheme('aurora'), true);
+        assert.equal(document.body.classList.contains('theme-bg-aurora'), true);
+
+        // ローカル保存＆復元、クラウドペイロードへ unlockedThemes が含まれること
+        stateMod.saveGame();
+        const payload = apiMod.createSavePayload();
+        assert.deepEqual(payload.data.unlockedThemes, ['sakura', 'galaxy', 'aurora']);
+        assert.equal(payload.data.theme, 'aurora');
+
+        stateMod.gameState.unlockedThemes = [];
+        stateMod.gameState.theme = 'dark';
+        stateMod.loadSaveData();
+        assert.deepEqual(stateMod.gameState.unlockedThemes, ['sakura', 'galaxy', 'aurora']);
+        assert.equal(stateMod.gameState.theme, 'aurora');
+    });
+
+    it('[REQ-CLC] 計算クエストの赤/青ページ獲得数が改定式どおり増量され、0問放置は0枚になること', () => {
+        assert.deepEqual(battleMod.calcCalcPageRewards(100, 'S'), { redPages: 28, bluePages: 28 });
+        assert.deepEqual(battleMod.calcCalcPageRewards(80, 'A'), { redPages: 21, bluePages: 21 });
+        assert.deepEqual(battleMod.calcCalcPageRewards(60, 'B'), { redPages: 15, bluePages: 15 });
+        assert.deepEqual(battleMod.calcCalcPageRewards(40, 'C'), { redPages: 9, bluePages: 9 });
+        assert.deepEqual(battleMod.calcCalcPageRewards(20, 'D'), { redPages: 4, bluePages: 4 });
+        assert.deepEqual(battleMod.calcCalcPageRewards(10, 'E'), { redPages: 1, bluePages: 1 });
+        assert.deepEqual(battleMod.calcCalcPageRewards(0, 'F'), { redPages: 0, bluePages: 0 });
+    });
+
+    it('[REQ-BOK] 特大の書(xpBookExtraLarge: +1,500 XP)が赤65＆青65で交換でき、使用時の改ざん引数を遮断すること', async () => {
+        // 赤64＆青64では交換不可
+        stateMod.gameState.inventory.redPages = 64;
+        stateMod.gameState.inventory.bluePages = 64;
+        assert.equal(gachaMod.exchangeBook('xpBookExtraLarge'), false);
+
+        // 赤65＆青65で交換成功
+        stateMod.gameState.inventory.redPages = 65;
+        stateMod.gameState.inventory.bluePages = 65;
+        assert.equal(gachaMod.exchangeBook('xpBookExtraLarge'), true);
+        assert.equal(stateMod.gameState.inventory.redPages, 0);
+        assert.equal(stateMod.gameState.inventory.bluePages, 0);
+        assert.equal(stateMod.gameState.inventory.xpBookExtraLarge, 1);
+
+        // キャラ詳細表示で4冊ボタン生成 → 偽装gain(999999)を渡しても正規+1,500 XP（Lv.1→Lv.16、UR上限30未満）のみ付与
+        stateMod.gameState.charaInventory['99'] = { level: 1, count: 1, exp: 0, currentRarity: 'UR' };
+        gachaMod.openCharaDetail('99');
+        assert.equal(await gachaMod.useExpItem('xpBookExtraLarge', 999999), true);
+        assert.equal(stateMod.gameState.inventory.xpBookExtraLarge, 0);
+        assert.equal(stateMod.gameState.charaInventory['99'].level, 16, '+1,500 XPでちょうど15レベル上昇すること');
+        assert.equal(stateMod.gameState.charaInventory['99'].exp, 0);
+
+        // ギフトコード ITEM 配布とローカル保存往復
+        uiMod.applyGiftCodeReward({ rewardType: 'ITEM', rewardId: 'xpBookExtraLarge', amount: 2 });
+        assert.equal(stateMod.gameState.inventory.xpBookExtraLarge, 2);
+        stateMod.saveGame();
+        stateMod.gameState.inventory.xpBookExtraLarge = 0;
+        stateMod.loadSaveData();
+        assert.equal(stateMod.gameState.inventory.xpBookExtraLarge, 2);
+    });
+
+    it('[REQ-FIX] 探索モード calcRogueDtScale が秒単位dtを60fps基準(1.0)へ正確に正規化すること', () => {
+        assert.ok(Math.abs(questExploreMod.calcRogueDtScale(1 / 60) - 1.0) < 1e-6, '60fpsでdtScale=1.0');
+        assert.ok(Math.abs(questExploreMod.calcRogueDtScale(1 / 120) - 0.5) < 1e-6, '120fpsでdtScale=0.5');
+        assert.equal(questExploreMod.calcRogueDtScale(0.1), 3.0, 'タブ復帰0.1sは0.05s上限で3.0にクランプ');
+        assert.equal(questExploreMod.calcRogueDtScale(0), 1.0, '異常値0は1.0へ安全フォールバック');
+        assert.equal(questExploreMod.calcRogueDtScale(NaN), 1.0, 'NaNは1.0へ安全フォールバック');
+    });
+});
+
 
 
 

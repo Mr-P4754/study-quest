@@ -41,9 +41,9 @@ import {
     saveGame,
     scheduleSaveGame,
     flushScheduledSave
-} from './state.js?v=13.2.2';
+} from './state.js?v=13.3.0';
 
-import * as StudyelEngine from './studyel-engine.js?v=13.2.2';
+import * as StudyelEngine from './studyel-engine.js?v=13.3.0';
 window.StudyelEngine = StudyelEngine;
 
 import {
@@ -62,7 +62,7 @@ import {
     playMmlBGM,
     BGM_MML,
     resolveBgmUrl
-} from './utils.js?v=13.2.2';
+} from './utils.js?v=13.3.0';
 
 import {
     uploadData,
@@ -80,7 +80,7 @@ import {
     forceSyncAllGrades,
     ensureGradeLoaded,
     cloudSync
-} from './api.js?v=13.2.2';
+} from './api.js?v=13.3.0';
 
 import {
     showCutIn,
@@ -101,7 +101,7 @@ import {
     triggerActiveSkill,
     showSkillCutIn,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=13.2.2';
+} from './battle-core.js?v=13.3.0';
 
 import {
     startNormalGameCheck,
@@ -136,7 +136,7 @@ import {
     toggleRelief,
     startOathGame,
     startReliefGame
-} from './quest-normal.js?v=13.2.2';
+} from './quest-normal.js?v=13.3.0';
 
 import {
     addRogueLog,
@@ -163,7 +163,7 @@ import {
     startRogueLoop,
     stopRogueLoop,
     resumeRogueLoop
-} from './quest-explore.js?v=13.2.2';
+} from './quest-explore.js?v=13.3.0';
 
 import {
     openGacha,
@@ -209,10 +209,13 @@ import {
     closeShop,
     renderShop,
     switchShopTab,
+    setAvatarShopFilter,
     buyItem,
     exchangeBook,
     renderAvatarShop,
     buyAvatarItem,
+    renderThemeShop,
+    buyThemeItem,
     AVATAR_SHOP_ITEMS,
     openMissions,
     closeMissions,
@@ -225,6 +228,7 @@ import {
     openTitles,
     closeTitles,
     renderTitles,
+    setTitleCategoryFilter,
     claimTitle,
     checkTitles,
     checkLoginBonus,
@@ -248,7 +252,7 @@ import {
     buyFarmSlotPermit,
     changeHeldItemZukanSort,
     changeHeldItemSelectSort
-} from './gacha-shop.js?v=13.2.2';
+} from './gacha-shop.js?v=13.3.0';
 
 import {
     initTitle,
@@ -290,6 +294,7 @@ import {
     closeGiftCodeMenu,
     handleGiftCodeInput,
     submitGiftCode,
+    applyGiftCodeReward,
     openRecord,
     closeRecord,
     renderRecord,
@@ -306,12 +311,13 @@ import {
     updateCloudSyncIndicator,
     openTransferQrScanner,
     applyTheme,
+    renderThemeSelectorGrid,
     updateThemeSelectionUI,
     selectTheme,
     openSettingsModal,
     closeSettingsModal,
     switchSpecialTab
-} from './ui-manager.js?v=13.2.2';
+} from './ui-manager.js?v=13.3.0';
 
 import {
     openFarmMenu,
@@ -324,7 +330,7 @@ import {
     openFarmHelp,
     closeFarmHelp,
     addFarmExp
-} from './farm-engine.js?v=13.2.2';
+} from './farm-engine.js?v=13.3.0';
 
 import {
     openTeamBattleSetup,
@@ -375,7 +381,7 @@ import {
     stopTbQrScanner,
     setScannedData,
     clearScannedData
-} from './special-quest-engine.js?v=13.2.2';
+} from './special-quest-engine.js?v=13.3.0';
 
 import {
     openAvatarEditor,
@@ -387,7 +393,7 @@ import {
     saveAvatarSettings,
     generateAvatarSvg,
     isAvatarPartUnlocked
-} from './avatar-engine.js?v=13.2.2';
+} from './avatar-engine.js?v=13.3.0';
 
 import {
     openQrShareModal,
@@ -399,21 +405,21 @@ import {
     stopQrShareCamera,
     submitManualShareCode,
     dispatchIncomingShareUrl
-} from './qr-share-core.js?v=13.2.2';
+} from './qr-share-core.js?v=13.3.0';
 
 import {
     openPaintSetup,
     closePaintSetup,
     initPaintEngine,
     PaintEngine
-} from './paint-engine.js?v=13.2.2';
+} from './paint-engine.js?v=13.3.0';
 
 import {
     openDefenseSetup,
     closeDefenseSetup,
     initDefenseEngine,
     DefenseEngine
-} from './defense-engine.js?v=13.2.2';
+} from './defense-engine.js?v=13.3.0';
 
 import {
     openTycoonBase,
@@ -422,21 +428,21 @@ import {
     calcTycoonBasePerQuiz,
     initTycoonEngine,
     TycoonEngine
-} from './tycoon-engine.js?v=13.2.2';
+} from './tycoon-engine.js?v=13.3.0';
 
 import {
     openPocketSetup,
     closePocketSetup,
     initPocketEngine,
     PocketEngine
-} from './pocket-engine.js?v=13.2.2';
+} from './pocket-engine.js?v=13.3.0';
 
 import {
     openCraftSurvivalSetup,
     closeCraftSurvivalSetup,
     initCraftSurvivalEngine,
     CraftSurvivalEngine
-} from './craft-survival-engine.js?v=13.2.2';
+} from './craft-survival-engine.js?v=13.3.0';
 
 import {
     openAdventureTutorial,
@@ -445,7 +451,7 @@ import {
     stopAdventureSpotlightTour,
     resetAdventureTutorials,
     AdventureTutorial
-} from './adventure-tutorial.js?v=13.2.2';
+} from './adventure-tutorial.js?v=13.3.0';
 
 import {
     OnboardingEngine,
@@ -453,7 +459,7 @@ import {
     closeMyGradeModal,
     quickStartRecommendedNormal,
     reopenOnboardingCard
-} from './onboarding.js?v=13.2.2';
+} from './onboarding.js?v=13.3.0';
 
 // ==========================================
 // インライン onclick / 動的UI互換用 window 一括バインド
@@ -658,11 +664,14 @@ Object.assign(globalScope, {
     closeShop,
     renderShop,
     switchShopTab,
+    setAvatarShopFilter,
     buyItem,
     buyShopItem: buyItem,
     exchangeBook,
     renderAvatarShop,
     buyAvatarItem,
+    renderThemeShop,
+    buyThemeItem,
     AVATAR_SHOP_ITEMS,
     openMissions,
     closeMissions,
@@ -675,6 +684,7 @@ Object.assign(globalScope, {
     openTitles,
     closeTitles,
     renderTitles,
+    setTitleCategoryFilter,
     claimTitle,
     checkTitles,
     checkLoginBonus,
@@ -739,6 +749,7 @@ Object.assign(globalScope, {
     closeGiftCodeMenu,
     handleGiftCodeInput,
     submitGiftCode,
+    applyGiftCodeReward,
     openRecord,
     closeRecord,
     renderRecord,
@@ -755,6 +766,7 @@ Object.assign(globalScope, {
     updateCloudSyncIndicator,
     openTransferQrScanner,
     applyTheme,
+    renderThemeSelectorGrid,
     updateThemeSelectionUI,
     selectTheme,
     openSettingsModal,

@@ -1,8 +1,10 @@
 // ============================================================================
 // js/shop/shop-system.js
-// Ver 13.1.0: ショップ（学習アイテム・許可証・書物交換・アバター）モジュール
-// ・REQ-ECO01: 購入5関数すべてでマスター定数から正規価格を再計算（引数偽装を完全遮断）
-// ・REQ-ECO02: 高額許可証へ目標達成率プログレスバー＆残りXP表示を追加（価格は現行維持）
+// Ver 13.3.0: ショップ（学習アイテム・許可証・書物交換・アバター・背景テーマ・限定販売）
+// ・REQ-ECO01: 購入全関数でマスター定数＋LimitedShopから正規価格＆販売可否を再計算
+// ・REQ-ECO02: 高額許可証へ目標達成率プログレスバー＆残りXP表示
+// ・REQ-BOK: 経験値の書「特大の書（+1,500 XP / 赤65＆青65）」追加
+// ・REQ-AVT / REQ-THM / REQ-LIM: 3タブ化、アバターカテゴリフィルタ、背景テーマ販売＆期間限定販売
 // ============================================================================
 
 import {
@@ -12,30 +14,40 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     saveGame
-} from '../state.js?v=13.2.2';
+} from '../state.js?v=13.3.0';
 
-import { playSE } from '../utils.js?v=13.2.2';
+import { playSE } from '../utils.js?v=13.3.0';
+import { cloudSync } from '../api.js?v=13.3.0';
 
 import {
     showAlert,
     showConfirm,
     updateTitleInfo,
     returnToCurrentCategory,
-    closeAllCategoryModals
-} from '../ui-manager.js?v=13.2.2';
+    closeAllCategoryModals,
+    selectTheme
+} from '../ui-manager.js?v=13.3.0';
 
 import {
     generateAvatarSvg,
     isAvatarPartUnlocked,
-    AVATAR_PARTS_DEF
-} from '../avatar-engine.js?v=13.2.2';
+    AVATAR_PARTS_DEF,
+    AVATAR_PARTS_CATALOG
+} from '../avatar-engine.js?v=13.3.0';
+
+import {
+    THEME_CATALOG,
+    isThemeUnlocked,
+    resolveShopOffer,
+    buildThemePreviewHtml
+} from '../theme-catalog.js?v=13.3.0';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './missions-titles.js?v=13.2.2';
+} from './missions-titles.js?v=13.3.0';
 
-import { updateAllXpDisplays } from './held-items.js?v=13.2.2';
+import { updateAllXpDisplays } from './held-items.js?v=13.3.0';
 
 // 正規価格マスター定義 (REQ-ECO01)
 export const SLOT_PERMIT_COSTS = Object.freeze({
@@ -48,33 +60,63 @@ export const FARM_SLOT_COST_UNIT = 500000;
 export const BOOK_EXCHANGE_RATES = Object.freeze([
     { id: 'xpBookSmall', name: '小の書', cost: 20, gain: 200, icon: '📔' },
     { id: 'xpBookMedium', name: '中の書', cost: 35, gain: 500, icon: '📕' },
-    { id: 'xpBookLarge', name: '大の書', cost: 50, gain: 1000, icon: '📘' }
+    { id: 'xpBookLarge', name: '大の書', cost: 50, gain: 1000, icon: '📘' },
+    { id: 'xpBookExtraLarge', name: '特大の書', cost: 65, gain: 1500, icon: '📚' }
 ]);
 
-// アバターショップアイテム定義（全18種）
-export const AVATAR_SHOP_ITEMS = [
-    { key: 'base_2', category: 'base', index: 2, name: 'キリッと顎', price: 30000, desc: '顎のラインがシャープな輪郭' },
-    { key: 'skinColor_3', category: 'skinColor', index: 3, name: '小麦肌', price: 20000, desc: '健康的で日焼けした小麦色の肌' },
-    { key: 'skinColor_4', category: 'skinColor', index: 4, name: '蒼白肌', price: 20000, desc: 'クールでミステリアスな色白肌' },
-    { key: 'hairColor_6', category: 'hairColor', index: 6, name: '翠（エメラルド）', price: 20000, desc: '鮮やかなエメラルドグリーンの髪色' },
-    { key: 'hairColor_7', category: 'hairColor', index: 7, name: '紫（パープル）', price: 20000, desc: '高貴で妖艶なパープルの髪色' },
-    { key: 'hairColor_8', category: 'hairColor', index: 8, name: '桃（ピンク）', price: 20000, desc: '華やかでポップなピンクの髪色' },
-    { key: 'eyes_4', category: 'eyes', index: 4, name: '星目', price: 40000, desc: '星の輝きを瞳に宿したキラキラアイ' },
-    { key: 'eyes_5', category: 'eyes', index: 5, name: 'ジト目', price: 40000, desc: 'クールで物憂げなアンニュイアイ' },
-    { key: 'mouth_3', category: 'mouth', index: 3, name: '八重歯', price: 25000, desc: 'チラリと覗く可愛い八重歯' },
-    { key: 'mouth_4', category: 'mouth', index: 4, name: 'ぽかん', price: 25000, desc: '口を丸く開けたおとぼけマウス' },
-    { key: 'hair_6', category: 'hair', index: 6, name: 'ウルフカット', price: 50000, desc: '外ハネがワイルドでスタイリッシュな髪型' },
-    { key: 'hair_7', category: 'hair', index: 7, name: 'アフロ', price: 50000, desc: '圧倒的なボリュームを誇るアフロヘア' },
-    { key: 'hair_8', category: 'hair', index: 8, name: 'ロングストレート', price: 50000, desc: '美しく流れるサラサラの直毛ロング' },
-    { key: 'outfit_4', category: 'outfit', index: 4, name: 'ナイトアーマー', price: 80000, desc: '誇り高き騎士の全身甲冑' },
-    { key: 'outfit_5', category: 'outfit', index: 5, name: 'サイバーコート', price: 80000, desc: 'ネオンラインが輝く近未来ハイテクコート' },
-    { key: 'accessory_5', category: 'accessory', index: 5, name: 'ヘッドセット', price: 60000, desc: 'ゲーミング＆オペレーター用マイク付きヘッドフォン' },
-    { key: 'accessory_6', category: 'accessory', index: 6, name: '眼帯', price: 60000, desc: 'ミステリアスな海賊風アイパッチ' },
-    { key: 'accessory_7', category: 'accessory', index: 7, name: '猫耳カチューシャ', price: 60000, desc: '愛らしい猫耳がついたカチューシャ' }
-];
+// アバターショップアイテム定義（avatar-engine.js の統一カタログを再エクスポート・完全後方互換）
+export const AVATAR_SHOP_ITEMS = AVATAR_PARTS_CATALOG;
 
 let currentShopTab = 'item';
 let currentSubShopTab = 'buy';
+let currentAvatarShopFilter = 'all';
+
+const AVATAR_SHOP_FILTERS = [
+    { id: 'all', label: 'すべて' },
+    { id: 'limited', label: '✨ 期間限定' },
+    { id: 'face', label: '輪郭・肌' },
+    { id: 'eyes', label: '目・口' },
+    { id: 'hair', label: '髪型・色' },
+    { id: 'outfit', label: '服' },
+    { id: 'accessory', label: '装飾' },
+    { id: 'shoes', label: 'くつ' }
+];
+
+function matchAvatarFilter(item, offer, filterId) {
+    if (filterId === 'all') return true;
+    if (filterId === 'limited') return Boolean(offer && offer.isLimitedActive);
+    if (filterId === 'face') return item.category === 'base' || item.category === 'skinColor';
+    if (filterId === 'eyes') return item.category === 'eyes' || item.category === 'mouth';
+    if (filterId === 'hair') return item.category === 'hair' || item.category === 'hairColor';
+    return item.category === filterId;
+}
+
+/**
+ * ショップ用アバタープレビューモデルを構築（アニマル顔や髪色・くつが見やすく映えるように最適化）
+ */
+function buildAvatarShopPreviewData(item) {
+    const def = AVATAR_PARTS_DEF;
+    const previewAvatar = {
+        base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0, shoes: 0
+    };
+    if (item.category === 'skinColor') {
+        previewAvatar.skinColor = def.skinColors[item.index] || previewAvatar.skinColor;
+    } else if (item.category === 'hairColor') {
+        previewAvatar.hairColor = def.hairColors[item.index] || previewAvatar.hairColor;
+        previewAvatar.hair = 1;
+    } else if (item.category === 'base') {
+        previewAvatar.base = item.index;
+        // アニマル輪郭（7..11）は髪なし＋似合う肌色で特徴がはっきり見えるように表示
+        if (item.index >= 7) {
+            previewAvatar.hair = 9;
+            if (item.index === 7 || item.index === 10) previewAvatar.skinColor = '#f8fafc';
+            else if (item.index === 9) previewAvatar.skinColor = '#c68642';
+        }
+    } else {
+        previewAvatar[item.category] = item.index;
+    }
+    return previewAvatar;
+}
 
 /**
  * 高額許可証向けの目標到達プログレスバーHTMLを生成 (REQ-ECO02)
@@ -114,29 +156,40 @@ export function switchShopTab(tab) {
     if (tab === 'buy' || tab === 'exchange') {
         currentSubShopTab = tab;
         currentShopTab = 'item';
-    } else {
+    } else if (tab === 'avatar' || tab === 'theme' || tab === 'item') {
         currentShopTab = tab;
+    } else {
+        currentShopTab = 'item';
     }
 
     const tabItem = document.getElementById('shop-tab-item');
     const tabAvatar = document.getElementById('shop-tab-avatar');
+    const tabTheme = document.getElementById('shop-tab-theme');
     const shopList = document.getElementById('shop-list');
     const avatarList = document.getElementById('avatar-shop-list');
+    const themeList = document.getElementById('theme-shop-list');
+
+    if (tabItem) tabItem.classList.toggle('active', currentShopTab === 'item');
+    if (tabAvatar) tabAvatar.classList.toggle('active', currentShopTab === 'avatar');
+    if (tabTheme) tabTheme.classList.toggle('active', currentShopTab === 'theme');
+
+    if (shopList) shopList.classList.toggle('hidden', currentShopTab !== 'item');
+    if (avatarList) avatarList.classList.toggle('hidden', currentShopTab !== 'avatar');
+    if (themeList) themeList.classList.toggle('hidden', currentShopTab !== 'theme');
 
     if (currentShopTab === 'avatar') {
-        if (tabItem) tabItem.classList.remove('active');
-        if (tabAvatar) tabAvatar.classList.add('active');
-        if (shopList) shopList.classList.add('hidden');
-        if (avatarList) avatarList.classList.remove('hidden');
         renderAvatarShop();
+    } else if (currentShopTab === 'theme') {
+        renderThemeShop();
     } else {
-        if (tabItem) tabItem.classList.add('active');
-        if (tabAvatar) tabAvatar.classList.remove('active');
-        if (shopList) shopList.classList.remove('hidden');
-        if (avatarList) avatarList.classList.add('hidden');
         renderShop();
     }
     updateAllXpDisplays();
+}
+
+export function setAvatarShopFilter(filterId) {
+    currentAvatarShopFilter = filterId || 'all';
+    renderAvatarShop();
 }
 
 export function renderShop() {
@@ -273,7 +326,7 @@ export function renderShop() {
                     <div class="shop-icon">${ex.icon}</div>
                     <div class="shop-info">
                         <div class="shop-name">${ex.name}</div>
-                        <div class="shop-desc">キャラXP +${ex.gain}</div>
+                        <div class="shop-desc">キャラXP +${ex.gain.toLocaleString()}</div>
                         <div style="font-size:0.8em; color:#7f8c8d;">所持: ${currentCount}冊</div>
                         <div style="font-size:0.8em; color:#e67e22; font-weight:bold;">必要: 📕${ex.cost} & 📘${ex.cost}</div>
                     </div>
@@ -287,7 +340,7 @@ export function renderShop() {
 }
 
 /**
- * アバターアイテムショップの描画
+ * アバターアイテムショップの描画（カテゴリフィルタ＋期間限定ピックアップ対応）
  */
 export function renderAvatarShop() {
     const listEl = document.getElementById('avatar-shop-list');
@@ -296,39 +349,88 @@ export function renderAvatarShop() {
 
     updateAllXpDisplays();
 
-    const def = AVATAR_PARTS_DEF;
+    const nowMs = Date.now();
+    const limitedList = Array.isArray(rawData.limitedShop) ? rawData.limitedShop : [];
+
+    // 全候補から現在表示すべきもの（販売中 or 既に所持済みの限定品）を抽出
+    const resolvedItems = [];
+    let activeLimitedCount = 0;
 
     AVATAR_SHOP_ITEMS.forEach(item => {
+        const offer = resolveShopOffer(item, limitedList, 'AVATAR', nowMs);
         const isOwned = isAvatarPartUnlocked(item.category, item.index);
-        const canAfford = gameState.xp >= item.price;
+        if (offer.isLimitedActive) activeLimitedCount++;
+        if (!offer.purchasable && !isOwned) return;
+        resolvedItems.push({ item, offer, isOwned });
+    });
 
-        const previewAvatar = {
-            base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0
-        };
-        if (item.category === 'skinColor') {
-            previewAvatar.skinColor = def.skinColors[item.index] || previewAvatar.skinColor;
-        } else if (item.category === 'hairColor') {
-            previewAvatar.hairColor = def.hairColors[item.index] || previewAvatar.hairColor;
-            previewAvatar.hair = 1;
-        } else {
-            previewAvatar[item.category] = item.index;
-        }
-        const svgHtml = generateAvatarSvg(previewAvatar, 52);
+    // フィルタバー生成
+    const filterBar = document.createElement('div');
+    filterBar.className = 'shop-filter-bar';
+    AVATAR_SHOP_FILTERS.forEach(f => {
+        if (f.id === 'limited' && activeLimitedCount === 0) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shop-filter-chip ${currentAvatarShopFilter === f.id ? 'active' : ''}`;
+        btn.innerText = f.id === 'limited' ? `${f.label} (${activeLimitedCount})` : f.label;
+        btn.onclick = () => setAvatarShopFilter(f.id);
+        filterBar.appendChild(btn);
+    });
+    listEl.appendChild(filterBar);
+
+    if (activeLimitedCount > 0 && (currentAvatarShopFilter === 'all' || currentAvatarShopFilter === 'limited')) {
+        const banner = document.createElement('div');
+        banner.className = 'shop-limited-section-banner';
+        banner.innerText = `✨ 期間限定アバターパーツ販売中！（${activeLimitedCount}種）`;
+        listEl.appendChild(banner);
+    }
+
+    // 限定販売中アイテムを先頭に配置
+    const filtered = resolvedItems
+        .filter(({ item, offer }) => matchAvatarFilter(item, offer, currentAvatarShopFilter))
+        .sort((a, b) => {
+            if (a.offer.isLimitedActive !== b.offer.isLimitedActive) {
+                return a.offer.isLimitedActive ? -1 : 1;
+            }
+            return 0;
+        });
+
+    if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-xs text-gray';
+        empty.style.padding = '20px 8px';
+        empty.innerText = '該当するアバターパーツはありません。';
+        listEl.appendChild(empty);
+        return;
+    }
+
+    filtered.forEach(({ item, offer, isOwned }) => {
+        const price = offer.price > 0 ? offer.price : (Number(item.price) || 0);
+        const canAfford = gameState.xp >= price;
+        const previewAvatar = buildAvatarShopPreviewData(item);
+        const svgHtml = generateAvatarSvg(previewAvatar, 54);
+        const limitedBadgeHtml = offer.isLimitedActive
+            ? `<span class="shop-limited-badge">${offer.badge || '期間限定'}</span>`
+            : '';
+        const endTextHtml = (offer.isLimitedActive && offer.endAt)
+            ? `<div style="font-size:0.72em; color:#b45309;">販売終了: ${offer.endAt}</div>`
+            : '';
 
         const card = document.createElement('div');
-        card.className = `shop-item ${isOwned ? 'owned-item' : ''}`;
+        card.className = `shop-item ${isOwned ? 'owned-item' : ''} ${offer.isLimitedActive ? 'is-limited-offer' : ''}`;
         card.innerHTML = `
             <div class="shop-avatar-preview">
                 ${svgHtml}
             </div>
             <div class="shop-info">
-                <div class="shop-name">${item.name} ${isOwned ? '<span class="owned-tag">所持済</span>' : ''}</div>
+                <div class="shop-name">${item.name}${limitedBadgeHtml} ${isOwned ? '<span class="owned-tag">所持済</span>' : ''}</div>
                 <div class="shop-desc">${item.desc}</div>
-                <div class="shop-price-text">必要XP: <span class="text-orange font-bold">${item.price.toLocaleString()} XP</span></div>
+                ${endTextHtml}
+                ${isOwned ? '' : `<div class="shop-price-text">必要XP: <span class="text-orange font-bold">${price.toLocaleString()} XP</span></div>`}
             </div>
             <div class="shop-right">
                 <button class="shop-buy-btn ${isOwned ? 'btn-owned' : ''}" 
-                    ${(isOwned || !canAfford) ? 'disabled' : ''} 
+                    ${(isOwned || !offer.purchasable || !canAfford) ? 'disabled' : ''} 
                     onclick="buyAvatarItem('${item.key}')">
                     ${isOwned ? '所持済' : (canAfford ? '購入' : 'XP不足')}
                 </button>
@@ -339,14 +441,19 @@ export function renderAvatarShop() {
 }
 
 /**
- * アバターパーツのXP購入処理（マスター定義から正規価格を再検証: REQ-ECO01）
+ * アバターパーツのXP購入処理（マスター定義＋LimitedShopから販売可否＆正規価格を再検証: REQ-ECO01）
  */
 export async function buyAvatarItem(partKey) {
     const itemDef = AVATAR_SHOP_ITEMS.find(x => x.key === String(partKey || ''));
-    if (!itemDef || !Number.isFinite(itemDef.price) || itemDef.price <= 0) {
+    if (!itemDef) return false;
+
+    const offer = resolveShopOffer(itemDef, rawData.limitedShop, 'AVATAR', Date.now());
+    if (!offer.purchasable || !Number.isFinite(offer.price) || offer.price <= 0) {
+        showAlert('現在このパーツはショップ販売対象外です。');
         return false;
     }
-    const officialCost = itemDef.price;
+
+    const officialCost = offer.price;
     if (!Array.isArray(gameState.unlockedAvatars)) gameState.unlockedAvatars = [];
     if (gameState.unlockedAvatars.includes(itemDef.key)) {
         showAlert('既にこのパーツは所持しています。');
@@ -358,15 +465,148 @@ export async function buyAvatarItem(partKey) {
     }
 
     if (!(await showConfirm(`${officialCost.toLocaleString()} XPを消費して「${itemDef.name}」を購入しますか？`))) return false;
-    if (gameState.unlockedAvatars.includes(itemDef.key) || gameState.xp < officialCost) return false;
+    // 確認後の二重購入・期間切れ防止再検証
+    const recheck = resolveShopOffer(itemDef, rawData.limitedShop, 'AVATAR', Date.now());
+    if (!recheck.purchasable || gameState.unlockedAvatars.includes(itemDef.key) || gameState.xp < recheck.price) return false;
 
-    gameState.xp -= officialCost;
+    gameState.xp -= recheck.price;
     gameState.unlockedAvatars.push(itemDef.key);
+    updateMissionProgress('shop', 1);
     saveGame();
+    if (cloudSync) cloudSync.requestSync();
     playSE('win');
+    checkTitles();
     showAlert(`🎉 「${itemDef.name}」を購入しました！\nアバター編集から自由に着用できます。`);
     updateAllXpDisplays();
     renderAvatarShop();
+    return true;
+}
+
+/**
+ * 背景テーマショップの描画（常設＋期間限定ピックアップ対応）
+ */
+export function renderThemeShop() {
+    const listEl = document.getElementById('theme-shop-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    updateAllXpDisplays();
+
+    const nowMs = Date.now();
+    const limitedList = Array.isArray(rawData.limitedShop) ? rawData.limitedShop : [];
+    const resolvedThemes = [];
+    let activeLimitedCount = 0;
+
+    THEME_CATALOG.forEach(themeDef => {
+        if (themeDef.saleType === 'free') return;
+        const offer = resolveShopOffer(themeDef, limitedList, 'THEME', nowMs);
+        const isOwned = isThemeUnlocked(themeDef.id, gameState.unlockedThemes);
+        if (offer.isLimitedActive) activeLimitedCount++;
+        if (!offer.purchasable && !isOwned) return;
+        resolvedThemes.push({ themeDef, offer, isOwned });
+    });
+
+    if (activeLimitedCount > 0) {
+        const banner = document.createElement('div');
+        banner.className = 'shop-limited-section-banner';
+        banner.innerText = `✨ 期間限定の背景テーマ販売中！（${activeLimitedCount}種）`;
+        listEl.appendChild(banner);
+    }
+
+    resolvedThemes.sort((a, b) => {
+        if (a.offer.isLimitedActive !== b.offer.isLimitedActive) {
+            return a.offer.isLimitedActive ? -1 : 1;
+        }
+        return 0;
+    });
+
+    resolvedThemes.forEach(({ themeDef, offer, isOwned }) => {
+        const price = offer.price > 0 ? offer.price : (Number(themeDef.price) || 0);
+        const canAfford = gameState.xp >= price;
+        const isCurrent = gameState.theme === themeDef.id;
+        const modeTag = themeDef.baseMode === 'light' ? '☀️ 明るい系' : '🌙 ダーク系';
+        const limitedBadgeHtml = offer.isLimitedActive
+            ? `<span class="shop-limited-badge">${offer.badge || '期間限定'}</span>`
+            : '';
+        const endTextHtml = (offer.isLimitedActive && offer.endAt)
+            ? `<div style="font-size:0.72em; color:#b45309;">販売終了: ${offer.endAt}</div>`
+            : '';
+
+        let actionBtnHtml = '';
+        if (isOwned) {
+            if (isCurrent) {
+                actionBtnHtml = `<button class="shop-buy-btn btn-owned" disabled>適用中</button>`;
+            } else {
+                actionBtnHtml = `<button class="shop-buy-btn" style="background:#2563eb;" onclick="selectTheme('${themeDef.id}'); renderThemeShop();">適用する</button>`;
+            }
+        } else {
+            actionBtnHtml = `<button class="shop-buy-btn" ${(!offer.purchasable || !canAfford) ? 'disabled' : ''} onclick="buyThemeItem('${themeDef.id}')">${canAfford ? '購入' : 'XP不足'}</button>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `shop-item ${isOwned ? 'owned-item' : ''} ${offer.isLimitedActive ? 'is-limited-offer' : ''}`;
+        card.innerHTML = `
+            <div class="shop-theme-preview-wrap">
+                ${buildThemePreviewHtml(themeDef)}
+            </div>
+            <div class="shop-info">
+                <div class="shop-name">${themeDef.name}${limitedBadgeHtml} ${isOwned ? '<span class="owned-tag">所持済</span>' : ''}</div>
+                <div class="shop-desc">${themeDef.desc}（${modeTag}）</div>
+                ${endTextHtml}
+                ${isOwned ? '' : `<div class="shop-price-text">必要XP: <span class="text-orange font-bold">${price.toLocaleString()} XP</span></div>`}
+            </div>
+            <div class="shop-right">
+                ${actionBtnHtml}
+            </div>
+        `;
+        listEl.appendChild(card);
+    });
+}
+
+/**
+ * 背景テーマのXP購入処理（マスター定義＋LimitedShopから販売可否＆正規価格を再検証: REQ-ECO01）
+ */
+export async function buyThemeItem(themeId) {
+    const id = String(themeId || '').trim();
+    const themeDef = THEME_CATALOG.find(t => t.id === id);
+    if (!themeDef || themeDef.saleType === 'free') return false;
+
+    const offer = resolveShopOffer(themeDef, rawData.limitedShop, 'THEME', Date.now());
+    if (!offer.purchasable || !Number.isFinite(offer.price) || offer.price <= 0) {
+        showAlert('現在この背景テーマはショップ販売対象外です。');
+        return false;
+    }
+
+    if (!Array.isArray(gameState.unlockedThemes)) gameState.unlockedThemes = [];
+    if (isThemeUnlocked(themeDef.id, gameState.unlockedThemes)) {
+        showAlert('既にこの背景テーマは所持しています。');
+        return false;
+    }
+
+    const officialCost = offer.price;
+    if (gameState.xp < officialCost) {
+        showAlert('所持XPが足りません！');
+        return false;
+    }
+
+    if (!(await showConfirm(`${officialCost.toLocaleString()} XPを消費して背景テーマ「${themeDef.name}」を購入しますか？`))) return false;
+    const recheck = resolveShopOffer(themeDef, rawData.limitedShop, 'THEME', Date.now());
+    if (!recheck.purchasable || isThemeUnlocked(themeDef.id, gameState.unlockedThemes) || gameState.xp < recheck.price) return false;
+
+    gameState.xp -= recheck.price;
+    gameState.unlockedThemes.push(themeDef.id);
+    updateMissionProgress('shop', 1);
+    saveGame();
+    if (cloudSync) cloudSync.requestSync();
+    playSE('win');
+    checkTitles();
+    updateAllXpDisplays();
+    renderThemeShop();
+
+    if (await showConfirm(`🎉 背景テーマ「${themeDef.name}」を購入しました！\n今すぐこの背景に着せ替えますか？`)) {
+        selectTheme(themeDef.id);
+        renderThemeShop();
+    }
     return true;
 }
 
@@ -396,6 +636,7 @@ export function buySlotPermit(slotIndex) {
     gameState.unlockedSlots = Math.max(currentSlots, idx + 1);
     updateMissionProgress('shop', 1);
     saveGame();
+    checkTitles();
     updateTitleInfo();
     updateAllXpDisplays();
     renderShop();
@@ -437,6 +678,7 @@ export function buyFarmSlotPermit(targetSlot) {
     gameState.farm.unlockedSlots = Math.min(FARM_MAX_SLOTS, nextSlot);
     updateMissionProgress('shop', 1);
     saveGame();
+    checkTitles();
     updateTitleInfo();
     updateAllXpDisplays();
     renderShop();

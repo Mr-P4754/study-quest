@@ -1,6 +1,6 @@
 // ============================================================================
 // js/shop/missions-titles.js
-// Ver 13.1.0: デイリーミッション・称号実績・ログインボーナス管理モジュール
+// Ver 13.3.0: デイリーミッション・称号実績(74種＋カテゴリフィルタ)・ログインボーナス管理
 // （js/gacha-shop.js から責務分離・Facade経由で100%後方互換）
 // ============================================================================
 
@@ -11,15 +11,17 @@ import {
     LOGIN_BONUS_EXP,
     MAX_ITEM_LEVEL,
     MASTER_COUNT,
+    FARM_DEFAULT_SLOTS,
     TITLES,
     MISSIONS,
     MISSION_ALL_CLEAR,
     MISSION_COMPLETE_REQUIRED,
     saveGame,
     scheduleSaveGame
-} from '../state.js?v=13.2.2';
+} from '../state.js?v=13.3.0';
 
-import { cloudSync } from '../api.js?v=13.2.2';
+import { cloudSync } from '../api.js?v=13.3.0';
+import { extractStudyelFormKey } from '../studyel-engine.js?v=13.3.0';
 
 import {
     showAlert,
@@ -27,60 +29,209 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from '../ui-manager.js?v=13.2.2';
+} from '../ui-manager.js?v=13.3.0';
+
+let currentTitleCategory = 'all';
+
+const TITLE_FILTER_TABS = [
+    { id: 'all', label: 'すべて' },
+    { id: 'unclaimed', label: '🎁 未受取' },
+    { id: 'battle', label: '⚔️ 学習・戦闘' },
+    { id: 'nurture', label: '💎 育成・収集' },
+    { id: 'studyel', label: '🧚 スタディエル' },
+    { id: 'adventure', label: '🌟 アドベンチャー' }
+];
 
 /**
- * 称号達成条件の共通評価コンテキストを構築
+ * 称号達成条件の共通評価コンテキストを構築（全74種＋スタディエル遡及評価対応）
  */
-function buildTitleEvalContext() {
+export function buildTitleEvalContext() {
     let collectionCount = 0;
     let hasSSR = false;
     let hasUR = false;
     let hasLvMax = false;
+    let hasLv30 = false;
     let hasMastered = false;
+    const studyelFormKeys = new Set();
 
     if (gameState.charaInventory) {
         collectionCount = Object.keys(gameState.charaInventory).length;
         Object.keys(gameState.charaInventory).forEach(id => {
             const c = rawData.characters ? rawData.characters.find(x => String(x.id) === String(id)) : null;
             const inv = gameState.charaInventory[id];
-            if (c && c.rarity === 'SSR') hasSSR = true;
-            if (c && c.rarity === 'UR') hasUR = true;
+            const rarity = (inv && inv.currentRarity) || (c && c.rarity) || 'N';
+            if ((c && c.rarity === 'SSR') || rarity === 'SSR') hasSSR = true;
+            if ((c && c.rarity === 'UR') || rarity === 'UR') hasUR = true;
             if (inv && inv.level >= 20) hasLvMax = true;
+            if (inv && inv.level >= 30) hasLv30 = true;
             if (inv && inv.count >= MASTER_COUNT) hasMastered = true;
+            if (String(id).startsWith('studyel_') || (inv && inv.isStudyel)) {
+                const fk = extractStudyelFormKey(String(id), '');
+                if (fk) studyelFormKeys.add(fk);
+            }
         });
     }
+
     let hasItemMax = false;
     if (gameState.itemLevels) {
         hasItemMax = Object.values(gameState.itemLevels).some(lv => lv >= MAX_ITEM_LEVEL);
     }
-    return { collectionCount, hasSSR, hasUR, hasLvMax, hasMastered, hasItemMax };
+
+    // 持ち物収集
+    let heldItemCount = 0;
+    let hasHeldItemUr = false;
+    if (gameState.heldItemInventory && typeof gameState.heldItemInventory === 'object') {
+        Object.entries(gameState.heldItemInventory).forEach(([hid, hInv]) => {
+            const cnt = typeof hInv === 'number' ? hInv : (Number(hInv?.count) || 0);
+            if (cnt > 0) {
+                heldItemCount++;
+                const master = Array.isArray(rawData.heldItems)
+                    ? rawData.heldItems.find(h => String(h.id) === String(hid))
+                    : null;
+                if (master && String(master.rarity).toUpperCase() === 'UR') {
+                    hasHeldItemUr = true;
+                }
+            }
+        });
+    }
+
+    // スタディエル進捗（世代交代後のプレイヤーも過去実績を遡及評価）
+    const st = gameState.studyel || {};
+    const studyelGen = Math.max(1, Number(st.generation) || 1);
+    const studyelHistory = Array.isArray(st.history) ? st.history : [];
+    const currentStage = Math.max(1, Number(st.stage) || 1);
+    const studyelMaxStage = (studyelGen > 1 || studyelHistory.length > 0)
+        ? Math.max(currentStage, 4)
+        : currentStage;
+    const studyelTotalCorrect = (studyelHistory.length * 2000) + Math.max(0, Number(st.totalCorrect) || 0);
+
+    studyelHistory.forEach(fid => {
+        const fk = extractStudyelFormKey(String(fid || ''), '');
+        if (fk) studyelFormKeys.add(fk);
+    });
+    if (st.finalStats && st.finalStats.formId) {
+        const fk = extractStudyelFormKey(String(st.finalStats.formId), '');
+        if (fk) studyelFormKeys.add(fk);
+    }
+    const studyelFormsCount = studyelFormKeys.size;
+    const hasStudyelFormAll = studyelFormKeys.has('all');
+
+    // 計算クエスト ランクS（stats または過去記録 calcRecords から遡及判定）
+    const stats = gameState.stats || {};
+    let hasCalcS = Boolean(stats.achieved_calcS);
+    if (!hasCalcS && gameState.calcRecords && typeof gameState.calcRecords === 'object') {
+        hasCalcS = Object.values(gameState.calcRecords).some(records =>
+            Array.isArray(records) && records.some(r => r && r.rank === 'S')
+        );
+    }
+
+    // カスタマイズ・拡張系
+    const farmSlots = Number(gameState.farm?.unlockedSlots) || FARM_DEFAULT_SLOTS;
+    const unlockedSlots = Number(gameState.unlockedSlots) || 1;
+    const avatarPartsCount = Array.isArray(gameState.unlockedAvatars) ? gameState.unlockedAvatars.length : 0;
+    const themeCount = Array.isArray(gameState.unlockedThemes) ? gameState.unlockedThemes.length : 0;
+
+    // アドベンチャー5モード
+    const pWinsObj = gameState.paint?.wins || {};
+    const paintWins = (Number(pWinsObj.easy) || 0) + (Number(pWinsObj.normal) || 0)
+        + (Number(pWinsObj.hard) || 0) + (Number(pWinsObj.friend) || 0);
+    const paintBestArea = Number(gameState.paint?.bestAreaPct) || 0;
+    const defenseStage = Number(gameState.defense?.maxClearedStage) || 0;
+    const tycoonPlots = Number(gameState.tycoon?.unlockedPlots) || 4;
+    const tycoonRebirths = Number(gameState.tycoon?.rebirths) || 0;
+    const pocketWins = Number(gameState.pocket?.wins) || 0;
+    const pocketRp = Number(gameState.pocket?.rankPoints) || 0;
+    const craftBestDay = Number(gameState.survivalCraft?.bestDay) || 0;
+
+    return {
+        collectionCount,
+        hasSSR,
+        hasUR,
+        hasLvMax,
+        hasLv30,
+        hasMastered,
+        hasItemMax,
+        heldItemCount,
+        hasHeldItemUr,
+        studyelGen,
+        studyelMaxStage,
+        studyelTotalCorrect,
+        studyelFormsCount,
+        hasStudyelFormAll,
+        hasCalcS,
+        farmSlots,
+        unlockedSlots,
+        avatarPartsCount,
+        themeCount,
+        paintWins,
+        paintBestArea,
+        defenseStage,
+        tycoonPlots,
+        tycoonRebirths,
+        pocketWins,
+        pocketRp,
+        craftBestDay
+    };
 }
 
 /**
  * 個別称号の達成条件を満たしているか判定
  */
-function isTitleRequirementMet(t, ctx) {
+export function isTitleRequirementMet(t, ctx) {
     if (!t || !t.req) return false;
     const stats = gameState.stats || {};
-    if (t.req.includes('collection')) return ctx.collectionCount >= t.val;
-    if (t.req.includes('xp')) return (Number(gameState.xp) || 0) >= t.val;
-    if (t.req === 'ssr') return ctx.hasSSR;
-    if (t.req === 'ur') return ctx.hasUR;
-    if (t.req === 'lvMax') return ctx.hasLvMax;
-    if (t.req === 'itemMax') return ctx.hasItemMax;
-    if (t.req === 'perfect') return Boolean(stats.achieved_perfect);
-    if (t.req === 'speed') return Boolean(stats.achieved_speed);
-    if (t.req === 'randomClear') return Boolean(stats.achieved_random);
-    if (t.req === 'oathClear') return Boolean(stats.achieved_oath);
-    if (t.req === 'evolved') return Boolean(stats.achieved_evolve);
-    if (t.req === 'mastered') return ctx.hasMastered;
-    if (t.req === 'reborn') return Boolean(stats.achieved_reborn);
-    if (t.req === 'calcA') return Boolean(stats.achieved_calcA);
-    const match = t.req.match(/^[a-zA-Z]+/);
+    const req = String(t.req);
+
+    // 既存37称号条件（100%後方互換）
+    if (req.startsWith('collection')) return ctx.collectionCount >= t.val;
+    if (req.startsWith('xp')) return (Number(gameState.xp) || 0) >= t.val;
+    if (req === 'ssr') return ctx.hasSSR;
+    if (req === 'ur') return ctx.hasUR;
+    if (req === 'lvMax') return ctx.hasLvMax;
+    if (req === 'lv30') return ctx.hasLv30;
+    if (req === 'itemMax') return ctx.hasItemMax;
+    if (req === 'perfect') return Boolean(stats.achieved_perfect);
+    if (req === 'speed') return Boolean(stats.achieved_speed);
+    if (req === 'randomClear') return Boolean(stats.achieved_random);
+    if (req === 'oathClear') return Boolean(stats.achieved_oath);
+    if (req === 'evolved') return Boolean(stats.achieved_evolve);
+    if (req === 'mastered') return ctx.hasMastered;
+    if (req === 'reborn') return Boolean(stats.achieved_reborn);
+    if (req === 'calcA') return Boolean(stats.achieved_calcA) || ctx.hasCalcS;
+    if (req === 'calcS') return ctx.hasCalcS;
+    if (req === 'boss20k') return Boolean(stats.achieved_boss20k) || Boolean(stats.achieved_boss50k);
+    if (req === 'boss50k') return Boolean(stats.achieved_boss50k);
+
+    // スタディエル称号条件
+    if (req.startsWith('studyelCorrect')) return ctx.studyelTotalCorrect >= t.val;
+    if (req.startsWith('studyelStage')) return ctx.studyelMaxStage >= t.val;
+    if (req.startsWith('studyelGen')) return ctx.studyelGen >= t.val;
+    if (req === 'studyelFormAll') return ctx.hasStudyelFormAll;
+    if (req.startsWith('studyelForms')) return ctx.studyelFormsCount >= t.val;
+
+    // 育成・収集・カスタマイズ条件
+    if (req.startsWith('heldItemCount')) return ctx.heldItemCount >= t.val;
+    if (req === 'heldItemUr') return ctx.hasHeldItemUr;
+    if (req.startsWith('farmSlots')) return ctx.farmSlots >= t.val;
+    if (req.startsWith('unlockedSlots')) return ctx.unlockedSlots >= t.val;
+    if (req.startsWith('avatarParts')) return ctx.avatarPartsCount >= t.val;
+    if (req.startsWith('themeCount')) return ctx.themeCount >= t.val;
+
+    // アドベンチャー5モード条件
+    if (req.startsWith('paintWins')) return ctx.paintWins >= t.val;
+    if (req.startsWith('paintBestArea')) return ctx.paintBestArea >= t.val;
+    if (req.startsWith('defenseStage')) return ctx.defenseStage >= t.val;
+    if (req.startsWith('tycoonPlots')) return ctx.tycoonPlots >= t.val;
+    if (req.startsWith('tycoonRebirths')) return ctx.tycoonRebirths >= t.val;
+    if (req.startsWith('pocketWins')) return ctx.pocketWins >= t.val;
+    if (req.startsWith('pocketRp')) return ctx.pocketRp >= t.val;
+    if (req.startsWith('craftBestDay')) return ctx.craftBestDay >= t.val;
+
+    // 汎用 stats 数値比較（loginDays / totalKill / totalCorrect / maxCombo / totalPlay）
+    const match = req.match(/^[a-zA-Z]+/);
     if (match) {
         const key = match[0];
-        return (stats[key] || 0) >= t.val;
+        return (Number(stats[key]) || 0) >= t.val;
     }
     return false;
 }
@@ -221,20 +372,76 @@ export function closeTitles() {
     returnToCurrentCategory();
 }
 
+export function setTitleCategoryFilter(cat) {
+    currentTitleCategory = cat || 'all';
+    renderTitles();
+}
+
 export function renderTitles() {
     const list = document.getElementById('titles-list');
     if (!list) return;
     list.innerHTML = '';
     const ctx = buildTitleEvalContext();
+    const unlockedIds = Array.isArray(gameState.unlockedTitles) ? gameState.unlockedTitles : [];
 
-    TITLES.forEach(t => {
-        const isClaimed = gameState.unlockedTitles.includes(t.id);
+    const evaluated = TITLES.map(t => {
+        const isClaimed = unlockedIds.includes(t.id);
         const isUnlocked = isClaimed || isTitleRequirementMet(t, ctx);
-        const statusClass = isClaimed ? 'claimed' : (isUnlocked ? 'unlocked' : '');
-        const btnText = isClaimed ? '受取済' : (isUnlocked ? `受取: ${t.reward}XP` : '未達成');
-        const btnAction = (isUnlocked && !isClaimed) ? `onclick="claimTitle('${t.id}')"` : '';
-        list.innerHTML += `<div class="title-item ${statusClass}"><div class="title-header"><span class="title-name">${t.name}</span><button class="title-reward-btn" ${btnAction}>${btnText}</button></div><div class="title-req">${t.desc}</div></div>`;
+        const canClaim = isUnlocked && !isClaimed;
+        return { t, isClaimed, isUnlocked, canClaim };
     });
+
+    const totalUnlocked = evaluated.filter(e => e.isUnlocked).length;
+    const totalUnclaimed = evaluated.filter(e => e.canClaim).length;
+
+    // 達成サマリーバー＆カテゴリタブを描画
+    const unclaimedBadgeHtml = totalUnclaimed > 0
+        ? `<span class="titles-summary-unclaimed">未受取 ${totalUnclaimed}件</span>`
+        : `<span style="color:#16a34a;">すべて受取済</span>`;
+
+    let headerHtml = `
+        <div class="titles-summary-bar">
+            <span>🏅 達成数: ${totalUnlocked} / ${TITLES.length}</span>
+            ${unclaimedBadgeHtml}
+        </div>
+        <div class="titles-filter-bar">
+            ${TITLE_FILTER_TABS.map(tab => {
+                const label = (tab.id === 'unclaimed' && totalUnclaimed > 0)
+                    ? `${tab.label} (${totalUnclaimed})`
+                    : tab.label;
+                return `<button type="button" class="titles-filter-btn ${currentTitleCategory === tab.id ? 'active' : ''}" onclick="setTitleCategoryFilter('${tab.id}')">${label}</button>`;
+            }).join('')}
+        </div>
+    `;
+
+    let filtered = evaluated;
+    if (currentTitleCategory === 'unclaimed') {
+        filtered = evaluated.filter(e => e.canClaim);
+    } else if (currentTitleCategory !== 'all') {
+        filtered = evaluated.filter(e => (e.t.category || 'battle') === currentTitleCategory);
+    }
+
+    // 「すべて」表示時は受取可能な称号を先頭へ表示
+    if (currentTitleCategory === 'all') {
+        filtered = [...filtered].sort((a, b) => {
+            if (a.canClaim !== b.canClaim) return a.canClaim ? -1 : 1;
+            return 0;
+        });
+    }
+
+    let itemsHtml = '';
+    if (filtered.length === 0) {
+        itemsHtml = `<div class="text-xs text-gray" style="padding:18px 8px;">このカテゴリに該当する称号はありません。</div>`;
+    } else {
+        filtered.forEach(({ t, isClaimed, isUnlocked, canClaim }) => {
+            const statusClass = isClaimed ? 'claimed' : (isUnlocked ? 'unlocked' : '');
+            const btnText = isClaimed ? '受取済' : (isUnlocked ? `受取: ${t.reward.toLocaleString()}XP` : '未達成');
+            const btnAction = canClaim ? `onclick="claimTitle('${t.id}')"` : '';
+            itemsHtml += `<div class="title-item ${statusClass}"><div class="title-header"><span class="title-name">${t.name}</span><button type="button" class="title-reward-btn" ${btnAction}>${btnText}</button></div><div class="title-req">${t.desc}</div></div>`;
+        });
+    }
+
+    list.innerHTML = headerHtml + itemsHtml;
 }
 
 /**
@@ -264,9 +471,10 @@ export function claimTitle(id) {
 export function checkTitles() {
     let count = 0;
     const ctx = buildTitleEvalContext();
+    const unlockedIds = Array.isArray(gameState.unlockedTitles) ? gameState.unlockedTitles : [];
 
     TITLES.forEach(t => {
-        if (gameState.unlockedTitles.includes(t.id)) return;
+        if (unlockedIds.includes(t.id)) return;
         if (isTitleRequirementMet(t, ctx)) count++;
     });
 

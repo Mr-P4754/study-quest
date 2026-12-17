@@ -15,8 +15,9 @@ import {
     EXP_REQ,
     MAT_EXP,
     SELL_PRICES,
+    MASTER_COUNT,
     saveGame
-} from './state.js?v=13.2.2';
+} from './state.js?v=13.3.0';
 
 import {
     getDisplayName,
@@ -27,7 +28,7 @@ import {
     playSE,
     renderSafeImg,
     applySafeImgSrc
-} from './utils.js?v=13.2.2';
+} from './utils.js?v=13.3.0';
 
 import {
     showAlert,
@@ -35,7 +36,7 @@ import {
     updateTitleInfo,
     returnToCurrentCategory,
     closeAllCategoryModals
-} from './ui-manager.js?v=13.2.2';
+} from './ui-manager.js?v=13.3.0';
 
 import {
     openMissions,
@@ -49,12 +50,13 @@ import {
     openTitles,
     closeTitles,
     renderTitles,
+    setTitleCategoryFilter,
     claimTitle,
     checkTitles,
     checkLoginBonus,
     closeLoginBonus,
     checkMissionDate
-} from './shop/missions-titles.js?v=13.2.2';
+} from './shop/missions-titles.js?v=13.3.0';
 
 import {
     registerCharaDetailRefresher,
@@ -78,7 +80,7 @@ import {
     sellHeldItem,
     sellExcessHeldItems,
     renderHeldItemZukan
-} from './shop/held-items.js?v=13.2.2';
+} from './shop/held-items.js?v=13.3.0';
 
 import {
     SLOT_PERMIT_COSTS,
@@ -89,14 +91,17 @@ import {
     openShop,
     closeShop,
     switchShopTab,
+    setAvatarShopFilter,
     renderShop,
     renderAvatarShop,
     buyAvatarItem,
+    renderThemeShop,
+    buyThemeItem,
     buySlotPermit,
     buyFarmSlotPermit,
     buyItem,
     exchangeBook
-} from './shop/shop-system.js?v=13.2.2';
+} from './shop/shop-system.js?v=13.3.0';
 
 // Facade 後方互換 re-export (REQ-MOD01)
 export {
@@ -111,6 +116,7 @@ export {
     openTitles,
     closeTitles,
     renderTitles,
+    setTitleCategoryFilter,
     claimTitle,
     checkTitles,
     checkLoginBonus,
@@ -143,9 +149,12 @@ export {
     openShop,
     closeShop,
     switchShopTab,
+    setAvatarShopFilter,
     renderShop,
     renderAvatarShop,
     buyAvatarItem,
+    renderThemeShop,
+    buyThemeItem,
     buySlotPermit,
     buyFarmSlotPermit,
     buyItem,
@@ -771,7 +780,11 @@ export function openCharaDetail(id) {
     if(detailBtnRow) {
         if (document.querySelector('.item-use-area')) document.querySelector('.item-use-area').remove();
         const canUse = !isMax;
-        detailBtnRow.insertAdjacentHTML('beforebegin', `<div class="item-use-area"><div style="font-weight:bold; font-size:0.8em; color:#2c3e50; margin-bottom:5px;">育成アイテム</div><div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;"><button class="book-use-btn" onclick="useExpItem('xpBookSmall', 200)" ${canUse && (gameState.inventory.xpBookSmall||0)>0?'':'disabled'}>小(${gameState.inventory.xpBookSmall||0})</button><button class="book-use-btn" onclick="useExpItem('xpBookMedium', 500)" ${canUse && (gameState.inventory.xpBookMedium||0)>0?'':'disabled'}>中(${gameState.inventory.xpBookMedium||0})</button><button class="book-use-btn" onclick="useExpItem('xpBookLarge', 1000)" ${canUse && (gameState.inventory.xpBookLarge||0)>0?'':'disabled'}>大(${gameState.inventory.xpBookLarge||0})</button></div></div>`);
+        const smallCnt = gameState.inventory.xpBookSmall || 0;
+        const medCnt = gameState.inventory.xpBookMedium || 0;
+        const largeCnt = gameState.inventory.xpBookLarge || 0;
+        const xlCnt = gameState.inventory.xpBookExtraLarge || 0;
+        detailBtnRow.insertAdjacentHTML('beforebegin', `<div class="item-use-area"><div style="font-weight:bold; font-size:0.8em; color:#2c3e50; margin-bottom:5px;">育成アイテム</div><div class="item-use-grid-4"><button class="book-use-btn" onclick="useExpItem('xpBookSmall', 200)" ${canUse && smallCnt > 0 ? '' : 'disabled'}>小(${smallCnt})</button><button class="book-use-btn" onclick="useExpItem('xpBookMedium', 500)" ${canUse && medCnt > 0 ? '' : 'disabled'}>中(${medCnt})</button><button class="book-use-btn" onclick="useExpItem('xpBookLarge', 1000)" ${canUse && largeCnt > 0 ? '' : 'disabled'}>大(${largeCnt})</button><button class="book-use-btn book-xl" onclick="useExpItem('xpBookExtraLarge', 1500)" ${canUse && xlCnt > 0 ? '' : 'disabled'}>特大(${xlCnt})</button></div></div>`);
     }
 
     // 持ち物枠（HeldItems）のレンダリング
@@ -1006,33 +1019,41 @@ export function equipCurrentChara() {
     handleSlotEquip(0);
 }
 
-export async function useExpItem(itemId, gain) {
-    if ((gameState.inventory[itemId] || 0) <= 0) return;
-    const itemNames = { 'xpBookSmall':'小の書', 'xpBookMedium':'中の書', 'xpBookLarge':'大の書' };
-    const itemName = itemNames[itemId] || '経験値アイテム';
-    if (!(await showConfirm(`【確認】\n${itemName} を使用して、経験値を +${gain} しますか？`))) return;
+export async function useExpItem(itemId, _legacyGain) {
+    const rate = BOOK_EXCHANGE_RATES.find(r => r.id === String(itemId || ''));
+    if (!rate) return false;
+    if ((gameState.inventory[rate.id] || 0) <= 0) return false;
+    const officialGain = rate.gain;
+    const itemName = rate.name;
+    if (!(await showConfirm(`【確認】\n${itemName} を使用して、経験値を +${officialGain.toLocaleString()} しますか？`))) return false;
 
     const inv = gameState.charaInventory[viewingCharaId];
     const master = rawData.characters ? rawData.characters.find(c => c.id == viewingCharaId) : null;
-    if(!inv) return;
-    
-    const maxL = RARITY_CAPS[inv.currentRarity || (master ? master.rarity : 'N')] || 10;
-    if (inv.level >= maxL) return showAlert("Lv.MAXです");
+    if (!inv) return false;
+    if ((gameState.inventory[rate.id] || 0) <= 0) return false;
 
-    gameState.inventory[itemId]--;
-    inv.exp = Math.ceil(Number(inv.exp) || 0) + Math.ceil(Number(gain) || 0);
-    
+    const maxL = RARITY_CAPS[inv.currentRarity || (master ? master.rarity : 'N')] || 10;
+    if (inv.level >= maxL) {
+        showAlert("Lv.MAXです");
+        return false;
+    }
+
+    gameState.inventory[rate.id]--;
+    inv.exp = Math.ceil(Number(inv.exp) || 0) + Math.ceil(officialGain);
+
     let lvUp = 0;
     while (inv.exp >= EXP_REQ && inv.level < maxL) { inv.exp -= EXP_REQ; inv.level++; lvUp++; }
     if (inv.level >= maxL) inv.exp = 0;
-    
-    saveGame(); 
-    playSE('start'); 
+
+    saveGame();
+    playSE('start');
+    checkTitles();
     if (lvUp > 0) showAlert(`レベルアップ！ Lv.${inv.level}`);
     openCharaDetail(viewingCharaId);
     if (typeof window !== 'undefined' && window.OnboardingEngine && typeof window.OnboardingEngine.notifyAction === 'function') {
         window.OnboardingEngine.notifyAction('nurture1');
     }
+    return true;
 }
 
 export async function executeEvolution() {

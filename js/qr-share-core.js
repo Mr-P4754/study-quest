@@ -4,11 +4,11 @@
 // URLプロトコル: ?sq_share=<mode>:<version>:<base64url>
 // ==========================================
 
-import { gameState } from './state.js?v=13.2.2';
-import { playSE } from './utils.js?v=13.2.2';
-import { showAlert } from './ui-manager.js?v=13.2.2';
-import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=13.2.2';
-import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=13.2.2';
+import { gameState } from './state.js?v=13.3.0';
+import { playSE } from './utils.js?v=13.3.0';
+import { showAlert } from './ui-manager.js?v=13.3.0';
+import { AVATAR_PARTS_DEF, AVATAR_MESSAGES } from './avatar-engine.js?v=13.3.0';
+import { generateQrSvgDataUri } from './lib/qr-encoder.js?v=13.3.0';
 
 const _shareHandlers = new Map();
 let _activeScanCallback = null;
@@ -20,7 +20,7 @@ let _currentShareUrl = '';
 let _currentShareCode = '';
 
 /**
- * プレイヤーアバターをコンパクトな9要素数値配列へ変換
+ * プレイヤーアバターをコンパクトな10要素数値配列へ変換（旧9要素QRとも完全後方互換）
  */
 export function packAvatarCode(avatarObj = null) {
     const av = avatarObj || gameState.avatar || {};
@@ -35,17 +35,18 @@ export function packAvatarCode(avatarObj = null) {
         hairColIdx,
         Number(av.outfit) || 0,
         Number(av.accessory) || 0,
-        Number(av.msgId) || 0
+        Number(av.msgId) || 0,
+        Math.max(0, Number(av.shoes) || 0)
     ];
 }
 
 /**
- * 9要素数値配列からアバターオブジェクト＋メッセージを復元
+ * 9〜10要素数値配列からアバターオブジェクト＋メッセージを復元
  */
 export function unpackAvatarCode(avCode) {
     if (!Array.isArray(avCode)) {
         return {
-            avatar: { base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0, msgId: 0 },
+            avatar: { base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0, shoes: 0, msgId: 0 },
             msg: AVATAR_MESSAGES[0]
         };
     }
@@ -58,7 +59,8 @@ export function unpackAvatarCode(avCode) {
         hairColor: AVATAR_PARTS_DEF.hairColors[avCode[5]] || '#1e293b',
         outfit: Number(avCode[6]) || 0,
         accessory: Number(avCode[7]) || 0,
-        msgId: Number(avCode[8]) || 0
+        msgId: Number(avCode[8]) || 0,
+        shoes: Math.max(0, Number(avCode[9]) || 0)
     };
     return {
         avatar,

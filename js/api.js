@@ -8,22 +8,23 @@ import {
     getSaveRevision, setSaveRevision,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=13.2.2';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.2.2';
-import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.2.2';
+} from './state.js?v=13.3.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.3.0';
+import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.3.0';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.3.0';
 import {
     parseDateTime,
     getCachedGradeData,
     saveCachedGradeData,
     clearQuestionCache,
     getQuestionCacheStatus
-} from './api/question-cache-db.js?v=13.2.2';
+} from './api/question-cache-db.js?v=13.3.0';
 import {
     createSavePayload,
     validateSaveData,
     CloudSyncQueue,
     cloudSync
-} from './api/cloud-sync-queue.js?v=13.2.2';
+} from './api/cloud-sync-queue.js?v=13.3.0';
 
 // Facade 後方互換 re-export (REQ-MOD02)
 export {
@@ -432,7 +433,8 @@ export async function downloadData(overrideParams = null) {
                 bluePages: Number(cInv.bluePages) || 0,
                 xpBookSmall: Number(cInv.xpBookSmall) || 0,
                 xpBookMedium: Number(cInv.xpBookMedium) || 0,
-                xpBookLarge: Number(cInv.xpBookLarge) || 0
+                xpBookLarge: Number(cInv.xpBookLarge) || 0,
+                xpBookExtraLarge: Number(cInv.xpBookExtraLarge) || 0
             };
 
             if (data.studyel) {
@@ -441,7 +443,10 @@ export async function downloadData(overrideParams = null) {
             }
 
             if (data.avatar) {
-                gameState.avatar = forceObj(data.avatar);
+                gameState.avatar = Object.assign({
+                    base: 0, skinColor: '#fcd34d', eyes: 0, mouth: 0, hair: 0, hairColor: '#1e293b', outfit: 0, accessory: 0, shoes: 0, msgId: 0
+                }, forceObj(data.avatar));
+                gameState.avatar.shoes = Math.max(0, parseInt(gameState.avatar.shoes, 10) || 0);
             }
 
             if (data.unlockedAvatars) {
@@ -449,8 +454,15 @@ export async function downloadData(overrideParams = null) {
                 localStorage.setItem('sq_unlocked_avatars', JSON.stringify(gameState.unlockedAvatars));
             }
 
+            if (data.unlockedThemes) {
+                gameState.unlockedThemes = forceArr(data.unlockedThemes);
+                localStorage.setItem('sq_unlocked_themes', JSON.stringify(gameState.unlockedThemes));
+            } else if (!Array.isArray(gameState.unlockedThemes)) {
+                gameState.unlockedThemes = [];
+            }
+
             if (data.theme) {
-                gameState.theme = data.theme === 'light' ? 'light' : 'dark';
+                gameState.theme = resolveValidThemeId(data.theme, gameState.unlockedThemes);
                 localStorage.setItem('sq_theme', gameState.theme);
                 if (typeof window.applyTheme === 'function') {
                     window.applyTheme(gameState.theme);
@@ -1139,6 +1151,36 @@ export async function fetchData() {
                 length: { value: virtualList.length, writable: true, configurable: true }
             });
         }
+
+        // 8.5 期間限定販売マスター (limitedShop: SQ_Master LimitedShopシート由来・任意)
+        const rawLimited = Array.isArray(data.limitedShop)
+            ? data.limitedShop
+            : (Array.isArray(data.LimitedShop) ? data.LimitedShop : []);
+        rawData.limitedShop = rawLimited
+            .filter(entry => entry && typeof entry === 'object')
+            .map(entry => {
+                const rawKind = entry.type !== undefined ? entry.type : (entry['種別'] || '');
+                const rawId = entry.id !== undefined ? entry.id : (entry['アイテムID'] || entry.key || '');
+                const rawPrice = entry.price !== undefined ? entry.price : (entry['価格XP'] !== undefined ? entry['価格XP'] : (entry['価格'] || 0));
+                const rawStart = entry.startAt !== undefined ? entry.startAt : (entry['開始日時'] || '');
+                const rawEnd = entry.endAt !== undefined ? entry.endAt : (entry['終了日時'] || '');
+                const rawBadge = entry.badge !== undefined ? entry.badge : (entry['バッジ'] || '');
+                const rawEnabled = entry.enabled !== undefined ? entry.enabled : (entry['有効'] !== undefined ? entry['有効'] : true);
+                const enabled = rawEnabled === true
+                    || String(rawEnabled).trim().toUpperCase() === 'TRUE'
+                    || String(rawEnabled).trim() === '1'
+                    || String(rawEnabled).trim() === '○';
+                return {
+                    type: String(rawKind).trim().toUpperCase(),
+                    id: String(rawId).trim(),
+                    price: Math.max(0, Math.floor(Number(rawPrice) || 0)),
+                    startAt: String(rawStart || '').trim(),
+                    endAt: String(rawEnd || '').trim(),
+                    badge: String(rawBadge || '').trim(),
+                    enabled
+                };
+            })
+            .filter(entry => entry.type && entry.id);
 
         // 9. ボス討伐魔人キャラ枠（未登録の場合の自動補完）
         if (rawData.bosses && rawData.characters) {

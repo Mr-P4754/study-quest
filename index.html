@@ -17,33 +17,41 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.2.2">
-    <link rel="stylesheet" href="css/layout.css?v=13.2.2">
-    <link rel="stylesheet" href="css/components.css?v=13.2.2">
-    <link rel="stylesheet" href="css/quests.css?v=13.2.2">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.2.2">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.2.2">
-    <link rel="stylesheet" href="css/studyel.css?v=13.2.2">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.2.2">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.2.2">
-    <link rel="stylesheet" href="css/paint.css?v=13.2.2">
-    <link rel="stylesheet" href="css/defense.css?v=13.2.2">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.2.2">
-    <link rel="stylesheet" href="css/pocket.css?v=13.2.2">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.2.2">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.2.2">
+    <link rel="stylesheet" href="css/base.css?v=13.3.0">
+    <link rel="stylesheet" href="css/layout.css?v=13.3.0">
+    <link rel="stylesheet" href="css/components.css?v=13.3.0">
+    <link rel="stylesheet" href="css/quests.css?v=13.3.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.3.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.3.0">
+    <link rel="stylesheet" href="css/studyel.css?v=13.3.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.3.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.3.0">
+    <link rel="stylesheet" href="css/paint.css?v=13.3.0">
+    <link rel="stylesheet" href="css/defense.css?v=13.3.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.3.0">
+    <link rel="stylesheet" href="css/pocket.css?v=13.3.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.3.0">
+    <link rel="stylesheet" href="css/themes.css?v=13.3.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.3.0">
     <script>
-        // 起動時のテーマ即時判定（フラッシュ防止）
+        // 起動時のテーマ即時判定（フラッシュ防止・マルチテーマ対応）
         try {
-            if (localStorage.getItem('sq_theme') === 'light') {
+            const savedTheme = localStorage.getItem('sq_theme') || 'dark';
+            const lightThemes = ['light', 'sakura', 'sky', 'cream_cafe'];
+            const extraThemes = ['ocean', 'forest', 'sakura', 'sky', 'sunset', 'cyber', 'galaxy', 'cream_cafe', 'royal_gold', 'aurora'];
+            const isLight = lightThemes.includes(savedTheme);
+            if (isLight) {
                 document.documentElement.classList.add('theme-light');
-                window.addEventListener('DOMContentLoaded', () => {
-                    document.body.classList.add('theme-light');
-                });
             }
+            window.addEventListener('DOMContentLoaded', () => {
+                if (isLight) document.body.classList.add('theme-light');
+                if (extraThemes.includes(savedTheme)) {
+                    document.body.classList.add('theme-bg-' + savedTheme);
+                }
+            });
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.2.2"></script>
+    <script src="js/lib/jsQR.min.js?v=13.3.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -72,7 +80,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.2.2</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.3.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -335,9 +343,9 @@
             <h2 class="text-blue m-0">⚙️ 環境設定</h2>
             <button class="modal-close-icon" onclick="closeSettingsModal()">✕</button>
         </div>
-        <p class="text-xs text-gray mt-5 mb-10">画面の視認性や背景色を好みに合わせて調整できます。</p>
+        <p class="text-xs text-gray mt-5 mb-10">画面の視認性や背景テーマを好みに合わせて調整できます（追加背景はショップ／ギフトコードで解放）。</p>
 
-        <div class="theme-select-grid">
+        <div id="theme-select-grid" class="theme-select-grid theme-select-grid-scroll">
             <!-- ダークテーマ -->
             <div id="theme-card-dark" class="theme-card active" onclick="selectTheme('dark')">
                 <div class="theme-preview-box theme-preview-dark">
@@ -575,6 +583,8 @@
                 <option value="4000">ボスHP: 4000</option>
                 <option value="5000">ボスHP: 5000（やりごたえ）</option>
                 <option value="10000">ボスHP: 10000（超強敵）</option>
+                <option value="20000">ボスHP: 20000（極限）</option>
+                <option value="50000">ボスHP: 50000（神話級）</option>
             </select>
         </div>
         <button class="menu-btn btn-orange btn-full-w mb-10" onclick="startNormalGameCheck()">▶ 出撃する</button>
@@ -623,7 +633,7 @@
         </div>
         
         <div style="display: flex; flex-direction: column; align-items: center; margin: 10px 0;">
-            <div id="avatar-preview-box" style="width: 130px; height: 130px; background: radial-gradient(circle, #f8fafc 0%, #cbd5e1 100%); border: 3px solid #3b82f6; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.15); overflow: hidden; display: flex; align-items: center; justify-content: center;"></div>
+            <div id="avatar-preview-box" style="width: 136px; height: 136px; background: radial-gradient(circle, #f8fafc 0%, #cbd5e1 100%); border: 3px solid #3b82f6; border-radius: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); overflow: hidden; display: flex; align-items: center; justify-content: center;"></div>
             <div style="margin-top: 10px; width: 90%; max-width: 320px;">
                 <label class="text-xs font-bold text-gray" style="display:block; text-align:left; margin-bottom:2px;">対戦挨拶メッセージ</label>
                 <select id="avatar-msg-select" class="select-box cat-select-full" style="font-size:0.85em; padding:6px;" onchange="updateAvatarMsg(this.value)">
@@ -636,13 +646,14 @@
             </div>
         </div>
 
-        <div class="item-tab-container" style="margin-bottom: 8px;">
+        <div class="item-tab-container" style="margin-bottom: 8px; flex-wrap: wrap;">
             <div class="item-tab active" id="av-tab-base" onclick="switchAvatarTab('base')">輪郭・肌</div>
-            <div class="item-tab" id="av-tab-eyes" onclick="switchAvatarTab('eyes')">目・表情</div>
+            <div class="item-tab" id="av-tab-eyes" onclick="switchAvatarTab('eyes')">目・口</div>
             <div class="item-tab" id="av-tab-hair" onclick="switchAvatarTab('hair')">髪型</div>
             <div class="item-tab" id="av-tab-hairColor" onclick="switchAvatarTab('hairColor')">髪色</div>
             <div class="item-tab" id="av-tab-outfit" onclick="switchAvatarTab('outfit')">服</div>
             <div class="item-tab" id="av-tab-acc" onclick="switchAvatarTab('acc')">装飾</div>
+            <div class="item-tab" id="av-tab-shoes" onclick="switchAvatarTab('shoes')">くつ</div>
         </div>
 
         <div id="avatar-palette-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-height: 120px; max-height: 180px; overflow-y: auto; padding: 4px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;"></div>
@@ -1094,15 +1105,18 @@
         <div class="modal-header-row-sm mb-10">
             <span class="font-bold text-dark">所持XP: <span id="shop-xp" class="text-orange">0</span></span>
         </div>
-        <!-- ショップタブ（アイテム / アバター） -->
+        <!-- ショップタブ（アイテム / アバター / 背景テーマ） -->
         <div class="item-tabs mb-10">
             <button id="shop-tab-item" class="item-tab active" onclick="switchShopTab('item')">🎒 育成アイテム</button>
             <button id="shop-tab-avatar" class="item-tab" onclick="switchShopTab('avatar')">🎨 アバターパーツ</button>
+            <button id="shop-tab-theme" class="item-tab" onclick="switchShopTab('theme')">🖼️ 背景テーマ</button>
         </div>
         <!-- アイテムリスト -->
         <div id="shop-list" class="modal-scroll-area"></div>
         <!-- アバターアイテムリスト -->
         <div id="avatar-shop-list" class="modal-scroll-area hidden"></div>
+        <!-- 背景テーマリスト -->
+        <div id="theme-shop-list" class="modal-scroll-area hidden"></div>
         <button class="menu-btn mt-20 btn-gray" onclick="closeShop()">閉じる</button>
     </div>
 </div>
@@ -1344,8 +1358,10 @@
                 <option value="2000">ボスHP: 2000（ふつう）</option>
                 <option value="3000">ボスHP: 3000</option>
                 <option value="4000">ボスHP: 4000</option>
-                <option value="5000">ボスHP: 5000</option>
-                <option value="10000">ボスHP: 10000</option>
+                <option value="5000">ボスHP: 5000（やりごたえ）</option>
+                <option value="10000">ボスHP: 10000（超強敵）</option>
+                <option value="20000">ボスHP: 20000（極限）</option>
+                <option value="50000">ボスHP: 50000（神話級）</option>
             </select>
         </div>
         <button class="menu-btn btn-navy btn-full-w mb-10" onclick="startRandomGameCheck()">▶ 探索開始</button>
@@ -1381,8 +1397,10 @@
                 <option value="2000">ボスHP: 2000（ふつう）</option>
                 <option value="3000">ボスHP: 3000</option>
                 <option value="4000">ボスHP: 4000</option>
-                <option value="5000">ボスHP: 5000</option>
-                <option value="10000">ボスHP: 10000</option>
+                <option value="5000">ボスHP: 5000（やりごたえ）</option>
+                <option value="10000">ボスHP: 10000（超強敵）</option>
+                <option value="20000">ボスHP: 20000（極限）</option>
+                <option value="50000">ボスHP: 50000（神話級）</option>
             </select>
         </div>
         <button class="menu-btn btn-purple btn-full-w mb-10" onclick="startTypingGameCheck()">▶ キーボードで出撃</button>
@@ -1435,7 +1453,14 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.2.2（最新：ユーザーIDのみの簡単クラウド引き継ぎ＆他端末競合時の上書き確認モーダル）</h4>
+            <h4>Ver 13.3.0（最新：称号倍増74種・2頭身全身アバター＆くつ追加・背景テーマショップ・限定販売＆コード配布・ボスHP 2万/5万・計算報酬増量・特大の書）</h4>
+            <ul>
+                <li>🏅 <b>称号を74種へ倍増＆スタディエル・アドベンチャー称号追加</b>: 既存37種に加え、スタディエル関連10種・アドベンチャー5モード10種・上位実績＆カスタマイズ称号など37種を追加し、カテゴリ絞り込みタブ＆達成サマリーバーを導入しました。</li>
+                <li>🎨 <b>2頭身ミニ全身アバター化＆新パーツ54種（全105種）＋「くつ」カテゴリ新設</b>: うさぎ・ねこ・くま・パンダ・はねみみ顔、個性豊かな目8種、サッカーユニフォーム「26」・長袖ワンピース・半袖セット、まる/オーバルメガネ、ながぐつ・ローファー・スニーカー等を大幅追加（既存購入パーツ・旧QR完全互換）。</li>
+                <li>🖼️ <b>背景テーマショップ＆期間限定販売／8文字コード配布基盤</b>: ダーク・ライトに加え、オーシャン・フォレスト・さくら・スカイ・サンセット・サイバーや限定／コード配布テーマを追加。アバター＆背景の期間限定販売（<code>LimitedShop</code>）とギフトコード配布（<code>AVATAR</code>複数／<code>THEME</code>）に対応しました。</li>
+                <li>⚔️ <b>ボスHP 20,000・50,000追加 ＆ 計算クエストページ増量 ＆「特大の書（+1,500 XP）」新設</b>: 通常・ランダム・タイピングに高HPボスを追加。計算クエストの赤/青ページ獲得量を大幅調整し、赤65＆青65で交換できる「特大の書」を追加しました。あわせて探索モードの移動速度計算不具合も修正しています。</li>
+            </ul>
+            <h4>Ver 13.2.2（戦闘カットイン通知バナー分離・ユーザーID簡単引き継ぎ＆競合上書き確認）</h4>
             <ul>
                 <li>☁️ <b>あいことばPINの廃止＆ユーザーIDのみの簡単引き継ぎへ統一</b>: 低学年の児童でも迷わず操作できるよう「あいことばPIN」を廃止し、従来のユーザーIDのみでクラウド保存・読み込みができるシンプルな方式へ改善しました。IDカードのQRコードも、かざすだけでIDが自動入力される「かんたんID入力QR」へ刷新しています（旧IDカードQRもそのまま読み取り可能）。</li>
                 <li>⚠️ <b>他端末との競合データ検知時の「はい／いいえ」確認モーダル対応</b>: 2台の端末で同じIDを開いた際に他端末の新しい保存データがある場合は、「他端末での保存データがあります。上書きして保存しますか？（はい／いいえ）」モーダルを表示し、プレイヤーの判断で安全に上書き保存または中止を選べるようにしました（上書き時も直前データはサーバー側へ1世代自動バックアップされます）。</li>
@@ -1863,7 +1888,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.2.2"></script>
+<script type="module" src="js/main.js?v=13.3.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
