@@ -1,0 +1,484 @@
+/* ==========================================
+   css/maze.css
+   Ver 13.4.0: 『🗺️ めいろクエスト』専用スタイル（全12背景テーマ・ライトテーマ対応）
+   ========================================== */
+
+.mz-setup-modal {
+    text-align: left;
+}
+
+.mz-setup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.mz-setup-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #0284c7;
+}
+
+.mz-setup-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mz-help-pill {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1.5px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    color: #0284c7;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.mz-section-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #475569;
+    margin: 10px 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.mz-course-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.mz-course-btn {
+    min-height: 54px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.mz-course-btn span:last-child {
+    font-size: 0.68rem;
+    font-weight: 600;
+    opacity: 0.82;
+}
+
+.mz-course-btn.active {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+}
+
+.mz-select-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.mz-otomo-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    font-size: 0.78rem;
+    color: #0f172a;
+}
+
+.mz-otomo-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #e0f2fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 1.4rem;
+}
+
+.mz-start-cta {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-bottom: 4px solid #1d4ed8;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.mz-start-cta:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+}
+
+/* メインプレイ画面 */
+.mz-screen {
+    background: #0f172a;
+}
+
+.mz-header-stats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.mz-hdr-pill {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid #475569;
+    border-radius: 999px;
+    padding: 3px 9px;
+    color: #f8fafc;
+    white-space: nowrap;
+}
+
+.mz-hdr-pill.is-gold {
+    color: #fde047;
+    border-color: #ca8a04;
+}
+
+.mz-banner {
+    background: #1e293b;
+    border-bottom: 1.5px solid #334155;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    min-height: 34px;
+}
+
+.mz-ghost-pill {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid #10b981;
+    color: #6ee7b7;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.mz-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px 8px;
+    overflow-y: auto;
+}
+
+.mz-board-wrap {
+    width: min(92vw, 46dvh, 420px);
+    aspect-ratio: 1 / 1;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2.5px solid #334155;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+}
+
+#mz-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+}
+
+.mz-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 10px;
+    font-size: 0.7rem;
+    color: #94a3b8;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.mz-controls-deck {
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.mz-items-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.mz-item-btn {
+    min-height: 44px;
+    padding: 4px 5px;
+    border-radius: 10px;
+    border: 1.5px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+}
+
+.mz-item-btn.is-charge {
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    border-color: #818cf8;
+    color: #ffffff;
+}
+
+.mz-item-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.mz-item-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.mz-dpad-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.mz-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 5px;
+}
+
+.mz-dpad-btn {
+    border-radius: 10px;
+    border: 1.5px solid #475569;
+    border-bottom: 3px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 1rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.mz-dpad-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 1.5px;
+}
+
+.mz-dpad-btn.is-center {
+    background: #334155;
+    font-size: 0.9rem;
+}
+
+/* クイズモーダル */
+.mz-quiz-modal-box {
+    text-align: left;
+}
+
+.mz-quiz-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.mz-quiz-badge {
+    font-size: 0.78rem;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #ffffff;
+}
+
+.mz-quiz-progress {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #d97706;
+}
+
+.mz-quiz-timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: #475569;
+}
+
+.mz-quiz-feedback {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.mz-quiz-feedback.is-ok {
+    background: #dcfce7;
+    color: #166534;
+    border: 1.5px solid #22c55e;
+}
+
+.mz-quiz-feedback.is-ng {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1.5px solid #ef4444;
+}
+
+/* リザルトモーダル */
+.mz-result-rank {
+    font-size: 3.1rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #f59e0b;
+    margin: 4px 0;
+}
+
+.mz-result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0;
+    text-align: left;
+}
+
+.mz-result-cell {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.75rem;
+    color: #475569;
+}
+
+.mz-result-cell b {
+    display: block;
+    font-size: 0.96rem;
+    color: #0f172a;
+    margin-top: 2px;
+}
+
+/* ライトテーマ対応 */
+body.theme-light .mz-screen {
+    background: #f1f5f9;
+}
+
+body.theme-light .mz-hdr-pill {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .mz-hdr-pill.is-gold {
+    color: #b45309;
+    border-color: #f59e0b;
+    background: #fef3c7;
+}
+
+body.theme-light .mz-banner {
+    background: #ffffff;
+    border-bottom-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .mz-ghost-pill {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+body.theme-light .mz-legend {
+    color: #475569;
+}
+
+body.theme-light .mz-item-btn,
+body.theme-light .mz-dpad-btn {
+    background: #ffffff;
+    border-color: #94a3b8;
+    border-bottom-color: #64748b;
+    color: #0f172a;
+}
+
+body.theme-light .mz-item-btn.is-charge {
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    border-color: #6366f1;
+    color: #ffffff;
+}
+
+body.theme-light .mz-dpad-btn.is-center {
+    background: #e2e8f0;
+}
+
+@media (min-width: 720px) {
+    .mz-body {
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        padding: 12px 16px;
+    }
+    .mz-board-wrap {
+        width: min(62dvh, 460px);
+    }
+    .mz-controls-deck {
+        width: 240px;
+    }
+    .mz-items-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

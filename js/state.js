@@ -2,7 +2,7 @@
 // js/state.js (マスター定数・ゲーム状態管理)
 // ==========================================
 
-import { resolveValidThemeId } from './theme-catalog.js?v=13.3.1';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.4.0';
 
 export const API_URL = 'https://script.google.com/macros/s/AKfycbz555Zht6Z6ULzHLqtYugytj0zIzfZgPCAB0C0UG-HENlhJw4EEQmsjELTby9yiDw0XtQ/exec';
 // セーブAPIエンドポイント（規模B対応: Cloudflare Workers + D1 本番稼働エンドポイント）
@@ -136,7 +136,11 @@ export const TITLES = [
     { id:'t71', category:'adventure', name:'カードバトラー', req:'pocketWins>=5', val:5, reward:50000, desc:'カードクエストで累計5勝' },
     { id:'t72', category:'adventure', name:'ゴールドデュエリスト', req:'pocketRp>=250', val:250, reward:200000, desc:'カードクエスト ランクポイント250到達' },
     { id:'t73', category:'adventure', name:'初夜の生還者', req:'craftBestDay>=7', val:7, reward:100000, desc:'クラフトクエストで7夜突破' },
-    { id:'t74', category:'adventure', name:'要塞の守護神', req:'craftBestDay>=14', val:14, reward:300000, desc:'クラフトクエストで14夜突破' }
+    { id:'t74', category:'adventure', name:'要塞の守護神', req:'craftBestDay>=14', val:14, reward:300000, desc:'クラフトクエストで14夜突破' },
+    { id:'t75', category:'adventure', name:'迷宮の開拓者', req:'mazeClears>=3', val:3, reward:50000, desc:'めいろクエストを累計3回クリア' },
+    { id:'t76', category:'adventure', name:'くらやみ大迷宮の覇者', req:'mazeHardClears>=1', val:1, reward:200000, desc:'めいろクエスト「くらやみ大迷宮」をクリア' },
+    { id:'t77', category:'adventure', name:'五色かるた初段', req:'karutaWins>=3', val:3, reward:50000, desc:'カルタクエスト対戦かるたで累計3勝' },
+    { id:'t78', category:'adventure', name:'百人一首の名人', req:'karutaMastered>=40', val:40, reward:300000, desc:'カルタクエスト図鑑で40首以上を習得' }
 ];
 
 export const MISSIONS = [
@@ -713,6 +717,54 @@ export const GUIDE_DATA = {
                 <p>・夜明けごとに自動セーブされるので、毎日少しずつ進めて<b>Day 7 / Day 30 / Day 99</b>の節目ボス撃破を目指そう！<br>
                 ・QRコードで友達の拠点を見学したり模擬防衛に挑戦することもできるよ！</p>
             `
+        },
+        'maze': {
+            categoryId: 'special',
+            title: 'めいろクエスト',
+            icon: '🗺️',
+            meta: { level: '🌱 初心者向け', levelType: 'easy', time: '⏱ 2〜4分' },
+            summary: 'カギを集めてゴールを目指す本格迷路！扉・宝箱・石碑・番人をクイズで突破しよう！',
+            quickCards: {
+                benefit: '学年・教科・単元を自由にえらんで、迷路を探検しながらたっぷり10〜30問のクイズに挑戦できるよ！',
+                how: '盤面タップ自動移動・スワイプ・十字キーで歩いて、🗝️カギを全部集めて 🏁ゴールの最終試練を突破しよう！',
+                tip: '💣壁ブレイカーで近道を開けたり、「📝 勉強してアイテム補給」でいつでもクイズに答えてアイテムを増やせるよ！'
+            },
+            contentHtml: `
+                <h4>① コースと出題範囲</h4>
+                <p>・<b>学年・教科・単元</b>を自由に指定して、4つの迷宮（🌱かんたん 9×9 / 🔥ふつう 13×13 / ⚡くらやみ 17×17 / 📅今日のデイリー）に挑戦！<br>
+                ・自分の2頭身アバターと装備オトモキャラが迷路を歩きます。</p>
+
+                <h4>② クイズ連動ギミックとたっぷり学習</h4>
+                <p>・<b>🗝️ カギ宝箱（2問突破）</b>: ゴール開錠に必要なカギを入手！<br>
+                ・<b>🔒 クイズ扉 / 📘 学びの石碑 / 🎁 お宝 / 👾 番人</b>: 迷路じゅうのギミックをクイズ正解で攻略！<br>
+                ・<b>🏁 ゴール最終試練（2〜3問）</b>: カギをすべて集めたあと、最終クイズを突破すると完全クリア！<br>
+                ・<b>📝 アイテム補給クイズ</b>: 迷路中いつでも1問正解で 💣壁ブレイカー／🧭コンパス／🔦たいまつ を補給できます！</p>
+
+                <h4>③ QRゴースト挑戦状</h4>
+                <p>・同じ迷路シードとクリアタイムをQRコードで友達と共有し、タイム＆手数勝負が楽しめます。</p>
+            `
+        },
+        'karuta': {
+            categoryId: 'special',
+            title: 'カルタクエスト（百人一首）',
+            icon: '🎴',
+            meta: { level: '🌱 初心者向け', levelType: 'easy', time: '⏱ 2〜3分' },
+            summary: '五色百人一首（20首×5色）＆全100首対応！歴史的仮名遣いの和紙札で早取り勝負！',
+            quickCards: {
+                benefit: '学校でも人気の「五色百人一首（A青・Bピンク・C黄・D緑・Eオレンジ各20首）」で、無理なく楽しく百人一首が覚えられるよ！',
+                how: '上の句の読み上げ（字幕＋音声任意）を聞いて、対応する下の句の和紙取り札をCPUより早くタップしよう！',
+                tip: '読み上げ途中でも「決まり字」が分かったら即タップOK！正解するたびにスタディエル（文系）・ファーム・BCも育つよ！'
+            },
+            contentHtml: `
+                <h4>① 五色20首＆歴史的仮名遣い</h4>
+                <p>・小倉百人一首の全100首を、五色百人一首準拠の<b>5色×20首（A青 / Bピンク / C黄 / D緑 / Eオレンジ）</b>と全100首ランダム・にがて札復習で遊べます。<br>
+                ・読み札・取り札は本格的な<b>歴史的仮名遣い</b>表記（ひらがな／漢字・縦書き／横書き切替対応）で、上の句と下の句のあいだに<b>2秒の間合い</b>が入ります。</p>
+
+                <h4>② 3つのモード＆キャラSPスキル</h4>
+                <p>・<b>⚔️ 対戦かるた（VS CPU）</b>: 6枚/9枚/12枚の和紙札から早取り対決！3連続取得でキャラSP「✨ひらめき」発動！<br>
+                ・<b>⏱️ 早取りタイムアタック</b>: 反応速度の自己ベストに挑戦！<br>
+                ・<b>📖 五色百人一首図鑑</b>: 全100首の習得度・色内決まり字・作者・現代語訳を確認＆音声再生できます。</p>
+            `
         }
     }
 };
@@ -845,6 +897,8 @@ export const gameState = {
     tycoon: getDefaultTycoonState(),
     pocket: getDefaultPocketState(),
     survivalCraft: getDefaultSurvivalCraftState(),
+    maze: getDefaultMazeState(),
+    karuta: getDefaultKarutaState(),
     tutorialSeen: getDefaultTutorialSeenState(),
     onboarding: getDefaultOnboardingState()
 };
@@ -872,7 +926,7 @@ export function getDefaultOnboardingState() {
 }
 
 /**
- * 新規5アドベンチャーモードの初期状態ファクトリ関数群
+ * アドベンチャー7モードの初期状態ファクトリ関数群
  */
 export function getDefaultTutorialSeenState() {
     return {
@@ -880,7 +934,38 @@ export function getDefaultTutorialSeenState() {
         defense: { slides: false, tour: false },
         tycoon: { slides: false, tour: false },
         pocket: { slides: false, tour: false },
-        craft_survival: { slides: false, tour: false }
+        craft_survival: { slides: false, tour: false },
+        maze: { slides: false, tour: false },
+        karuta: { slides: false, tour: false }
+    };
+}
+
+export function getDefaultMazeState() {
+    return {
+        clears: { easy: 0, normal: 0, hard: 0, daily: 0 },
+        bestTime: { easy: null, normal: null, hard: null },
+        totalChests: 0,
+        totalQuizzesSolved: 0,
+        wallsBroken: 0,
+        dailyClearedDate: '',
+        dailyBestSec: null
+    };
+}
+
+export function getDefaultKarutaState() {
+    return {
+        mastery: '0'.repeat(100),
+        wins: { easy: 0, normal: 0, hard: 0 },
+        totalTaken: 0,
+        bestAvgMs: null,
+        bestStreak: 0,
+        prefs: {
+            kana: true,
+            vertical: true,
+            kimarijiHint: true,
+            voice: false,
+            speed: 'normal'
+        }
     };
 }
 
@@ -1337,13 +1422,15 @@ export function loadSaveData() {
         window.applyTheme(gameState.theme);
     }
 
-    // 新規5アドベンチャーモードのロードと正規化
+    // アドベンチャー7モードのロードと正規化
     const backupForAdv = safeParse('sq_save_backup', null);
     gameState.paint = normalizePaintState(safeParse('sq_paint', backupForAdv?.paint || null));
     gameState.defense = normalizeDefenseState(safeParse('sq_defense', backupForAdv?.defense || null));
     gameState.tycoon = normalizeTycoonState(safeParse('sq_tycoon', backupForAdv?.tycoon || null));
     gameState.pocket = normalizePocketState(safeParse('sq_pocket', backupForAdv?.pocket || null));
     gameState.survivalCraft = normalizeSurvivalCraftState(safeParse('sq_survival_craft', backupForAdv?.survivalCraft || null));
+    gameState.maze = normalizeMazeState(safeParse('sq_maze', backupForAdv?.maze || null));
+    gameState.karuta = normalizeKarutaState(safeParse('sq_karuta', backupForAdv?.karuta || null));
     gameState.tutorialSeen = normalizeTutorialSeenState(safeParse('sq_tutorial_seen', backupForAdv?.tutorialSeen || null));
 
     // オンボーディング進捗＆マイ学年のロード（プレイ実績のある既存ベテランは自動完了扱いで邪魔しない）
@@ -1561,6 +1648,67 @@ export function normalizeSurvivalCraftState(raw) {
     };
 }
 
+export function normalizeMazeState(raw) {
+    const def = getDefaultMazeState();
+    if (!raw || typeof raw !== 'object') return def;
+    const cSrc = (raw.clears && typeof raw.clears === 'object') ? raw.clears : {};
+    const bSrc = (raw.bestTime && typeof raw.bestTime === 'object') ? raw.bestTime : {};
+    const safeTime = (v) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : null;
+    };
+    return {
+        clears: {
+            easy: Math.max(0, parseInt(cSrc.easy, 10) || 0),
+            normal: Math.max(0, parseInt(cSrc.normal, 10) || 0),
+            hard: Math.max(0, parseInt(cSrc.hard, 10) || 0),
+            daily: Math.max(0, parseInt(cSrc.daily, 10) || 0)
+        },
+        bestTime: {
+            easy: safeTime(bSrc.easy),
+            normal: safeTime(bSrc.normal),
+            hard: safeTime(bSrc.hard)
+        },
+        totalChests: Math.max(0, parseInt(raw.totalChests, 10) || 0),
+        totalQuizzesSolved: Math.max(0, parseInt(raw.totalQuizzesSolved, 10) || 0),
+        wallsBroken: Math.max(0, parseInt(raw.wallsBroken, 10) || 0),
+        dailyClearedDate: typeof raw.dailyClearedDate === 'string' ? raw.dailyClearedDate.slice(0, 16) : '',
+        dailyBestSec: safeTime(raw.dailyBestSec)
+    };
+}
+
+export function normalizeKarutaState(raw) {
+    const def = getDefaultKarutaState();
+    if (!raw || typeof raw !== 'object') return def;
+    let mastery = def.mastery;
+    if (typeof raw.mastery === 'string' && raw.mastery.length > 0) {
+        const clean = raw.mastery.replace(/[^0-3]/g, '0');
+        mastery = (clean + '0'.repeat(100)).slice(0, 100);
+    }
+    const wSrc = (raw.wins && typeof raw.wins === 'object') ? raw.wins : {};
+    const pSrc = (raw.prefs && typeof raw.prefs === 'object') ? raw.prefs : {};
+    const speed = ['slow', 'normal', 'fast'].includes(pSrc.speed) ? pSrc.speed : 'normal';
+    const avgMs = Number(raw.bestAvgMs);
+    return {
+        mastery,
+        wins: {
+            easy: Math.max(0, parseInt(wSrc.easy, 10) || 0),
+            normal: Math.max(0, parseInt(wSrc.normal, 10) || 0),
+            hard: Math.max(0, parseInt(wSrc.hard, 10) || 0)
+        },
+        totalTaken: Math.max(0, parseInt(raw.totalTaken, 10) || 0),
+        bestAvgMs: Number.isFinite(avgMs) && avgMs > 0 ? Math.round(avgMs) : null,
+        bestStreak: Math.max(0, parseInt(raw.bestStreak, 10) || 0),
+        prefs: {
+            kana: pSrc.kana !== undefined ? Boolean(pSrc.kana) : true,
+            vertical: pSrc.vertical !== undefined ? Boolean(pSrc.vertical) : true,
+            kimarijiHint: pSrc.kimarijiHint !== undefined ? Boolean(pSrc.kimarijiHint) : true,
+            voice: Boolean(pSrc.voice),
+            speed
+        }
+    };
+}
+
 let _saveDebounceTimer = null;
 let _saveFlushHooksBound = false;
 
@@ -1651,6 +1799,8 @@ export function saveGame() {
     safeStorageSet('sq_tycoon', JSON.stringify(gameState.tycoon || getDefaultTycoonState()));
     safeStorageSet('sq_pocket', JSON.stringify(gameState.pocket || getDefaultPocketState()));
     safeStorageSet('sq_survival_craft', JSON.stringify(gameState.survivalCraft || getDefaultSurvivalCraftState()));
+    safeStorageSet('sq_maze', JSON.stringify(gameState.maze || getDefaultMazeState()));
+    safeStorageSet('sq_karuta', JSON.stringify(gameState.karuta || getDefaultKarutaState()));
     safeStorageSet('sq_tutorial_seen', JSON.stringify(gameState.tutorialSeen || getDefaultTutorialSeenState()));
     safeStorageSet('sq_onboarding', JSON.stringify(gameState.onboarding || getDefaultOnboardingState()));
 
@@ -1684,6 +1834,8 @@ export function saveGame() {
             tycoon: gameState.tycoon || getDefaultTycoonState(),
             pocket: gameState.pocket || getDefaultPocketState(),
             survivalCraft: gameState.survivalCraft || getDefaultSurvivalCraftState(),
+            maze: gameState.maze || getDefaultMazeState(),
+            karuta: gameState.karuta || getDefaultKarutaState(),
             tutorialSeen: gameState.tutorialSeen || getDefaultTutorialSeenState(),
             onboarding: gameState.onboarding || getDefaultOnboardingState()
         };

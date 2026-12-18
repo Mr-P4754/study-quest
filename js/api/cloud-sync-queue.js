@@ -13,7 +13,7 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     HELD_ITEM_PITY_MAX
-} from '../state.js?v=13.3.1';
+} from '../state.js?v=13.4.0';
 
 /**
  * クラウドセーブ用送信ペイロードの生成ヘルパー
@@ -61,6 +61,8 @@ export function createSavePayload(options = {}) {
             tycoon: gameState.tycoon || {},
             pocket: gameState.pocket || {},
             survivalCraft: gameState.survivalCraft || {},
+            maze: gameState.maze || {},
+            karuta: gameState.karuta || {},
             tutorialSeen: gameState.tutorialSeen || {},
             onboarding: gameState.onboarding || {}
         }

@@ -5,9 +5,9 @@
 // Layer 2: 実画面スポットライト・コーチツアー（各モード4ステップ）
 // ==========================================
 
-import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=13.3.1';
-import { playSE } from './utils.js?v=13.3.1';
-import { GuideModule } from './ui-manager.js?v=13.3.1';
+import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=13.4.0';
+import { playSE } from './utils.js?v=13.4.0';
+import { GuideModule } from './ui-manager.js?v=13.4.0';
 
 // ==========================================
 // モード別 チュートリアルコンテンツ定義（小学3年生にわかる漢字＋やさしい表現）
@@ -607,6 +607,181 @@ const TUTORIAL_MODES = {
                 selector: '#cs-btn-save-back',
                 title: '💾 いつでもセーブして つづきから！',
                 text: '朝になるたびに じどうでセーブされるよ！時間がないときは ここからセーブして またあした あそぼう！'
+            }
+        ]
+    },
+    maze: {
+        badge: '🗺️ めいろクエスト',
+        finalCta: '✨ わかった！めいろへ出発！',
+        slides: [
+            {
+                title: '① 🗝️ カギを ぜんぶ集めて 🏁 ゴールへ！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-gold" style="flex:1;">
+                            <span class="at-big-ico">🗝️</span>
+                            <b>カギ宝箱</b><br>2問せいかいでGET！
+                        </div>
+                        <span class="at-arrow">➔</span>
+                        <div class="at-box accent-green" style="flex:1;">
+                            <span class="at-big-ico">🏁</span>
+                            <b>ゴール試練</b><br>さいごのクイズ突破！
+                        </div>
+                    </div>
+                `,
+                points: [
+                    'めいろの奥にある <span class="adv-tut-em-gold">🗝️カギ宝箱</span> を ぜんぶ見つけて 🏁ゴールをめざそう！',
+                    '学年・教科・単元を じゆうにえらべるから、テスト前のふくしゅうにも ピッタリだよ！'
+                ]
+            },
+            {
+                title: '② とびら・石碑・番人を クイズで とっぱ！',
+                diagramHtml: `
+                    <div class="at-pt-weapons">
+                        <div class="at-box accent-blue">🔒 <b>クイズ扉</b><br>ちかみち開通！</div>
+                        <div class="at-box accent-purple">📘 <b>学びの石碑</b><br>ボーナスXP＆補給</div>
+                        <div class="at-box accent-green">🎁 <b>お宝</b><br>アイテム＆XP</div>
+                        <div class="at-box accent-red">👾 <b>番人</b><br>クイズでげきたい！</div>
+                    </div>
+                `,
+                points: [
+                    'まちがえても XPやキャラは へらないよ！なんどでも チャレンジできる <span class="adv-tut-em-ok">あんしん設計</span>！',
+                    'はやく せいかいするほど <span class="adv-tut-em-gold">⚡FASTボーナス</span> でXPがアップ！'
+                ]
+            },
+            {
+                title: '③ アイテム＆「📝 勉強で補給」が超べんり！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-red" style="flex:1;"><span class="at-big-ico">💣</span><b>壁ブレイカー</b><br>かべを1マス破壊</div>
+                        <div class="at-box accent-gold" style="flex:1;"><span class="at-big-ico">🧭</span><b>コンパス</b><br>道すじが光る</div>
+                        <div class="at-box accent-blue" style="flex:1;"><span class="at-big-ico">🔦</span><b>たいまつ</b><br>視界が広がる</div>
+                    </div>
+                `,
+                points: [
+                    '2問つづけて せいかいするか、<span class="adv-tut-em">「📝 勉強してアイテム補給」</span> でいつでもアイテムを増やせるよ！',
+                    'そうび中のオトモ属性（🔥💧⚡✨）で、めいろがさらに 有利になるよ！'
+                ]
+            },
+            {
+                title: '④ 盤面タップ移動・スワイプ・十字キー対応！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-blue" style="flex:1;">👆 <b>見えている道</b>を タップすると スッと自動移動！</div>
+                        <div class="at-box accent-purple" style="flex:1;">📷 <b>QR共有</b>で 同じめいろで 友達とタイム対決！</div>
+                    </div>
+                `,
+                points: [
+                    'スマホは <span class="adv-tut-em">タップ移動・スワイプ・十字キー</span>、PCは <span class="adv-tut-em">矢印／WASD</span> でラクラク操作！',
+                    'きみの 2頭身アバターと オトモキャラが めいろを探検するよ！'
+                ]
+            }
+        ],
+        spotlight: [
+            {
+                selector: '#mz-canvas',
+                title: '🗺️ めいろ盤面（タップ移動OK！）',
+                text: '見えている道をおすと そこまでスッと進むよ！🗝️カギ宝箱・🔒扉・📘石碑にふれて クイズをとこう！'
+            },
+            {
+                selector: '#mz-items-bar',
+                title: '🎒 迷路アイテムを使おう',
+                text: '💣壁ブレイカーで近道をつくったり、🧭コンパスで次のカギの方向を光らせられるよ！'
+            },
+            {
+                selector: '#mz-charge-btn',
+                title: '📝 勉強してアイテム補給',
+                text: 'いつでも1問クイズにといて 迷路アイテムとXPをふやせるよ！たくさん解くほどお得！'
+            },
+            {
+                selector: '#mz-dpad',
+                title: '🎮 十字パッド（＆スワイプ／キーボード）',
+                text: '1マスずつ じっくり動きたいときは このボタンやキーボード（矢印／WASD）を使ってね！'
+            }
+        ]
+    },
+    karuta: {
+        badge: '🎴 カルタクエスト',
+        finalCta: '✨ わかった！かるた勝負！',
+        slides: [
+            {
+                title: '① 五色百人一首（20首×5色）で 楽しくおぼえよう！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-blue" style="flex:1;">🔵 A 青<br>20首</div>
+                        <div class="at-box accent-red" style="flex:1;">🌸 B 桃<br>20首</div>
+                        <div class="at-box accent-gold" style="flex:1;">🟡 C 黄<br>20首</div>
+                        <div class="at-box accent-green" style="flex:1;">🟢 D 緑<br>20首</div>
+                        <div class="at-box accent-purple" style="flex:1;">🟠 E 橙<br>20首</div>
+                    </div>
+                `,
+                points: [
+                    '学校でも使われる <span class="adv-tut-em-gold">五色百人一首（20首ずつ）</span> と 全100首ランダムで遊べるよ！',
+                    '読み札・取り札は本格的な <span class="adv-tut-em">歴史的仮名遣い</span>（ひらがな／漢字・縦書き／横書き切替OK）！'
+                ]
+            },
+            {
+                title: '② 上の句を聞いて 決まり字で スパッと早取り！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-gold" style="flex:1;">📣 <b>上の句</b><br>1文字ずつ読み上げ<br>（決まり字ハイライト）</div>
+                        <span class="at-arrow">⏱2秒</span>
+                        <div class="at-box accent-green" style="flex:1;">🎴 <b>下の句</b><br>和紙の取り札を<br>パシッとタップ！</div>
+                    </div>
+                `,
+                points: [
+                    '上の句のあと <span class="adv-tut-em-gold">2秒の間合い</span> をあけて 下の句も読まれるから、初めてでもあんしん！',
+                    '分かったしゅんかんに <span class="adv-tut-em">読み上げ途中でも</span> タップして取れるよ！'
+                ]
+            },
+            {
+                title: '③ 3連続ゲットで キャラSP「✨ひらめき」発動！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-gold" style="flex:1;"><span class="at-big-ico">🔥</span>3連続ゲット</div>
+                        <span class="at-arrow">➔</span>
+                        <div class="at-box accent-purple" style="flex:1;"><span class="at-big-ico">✨</span><b>SP発動！</b><br>ハズレ札が半減＆時間ストップ！</div>
+                    </div>
+                `,
+                points: [
+                    '1首とるごとに <span class="adv-tut-em-ok">スタディエル（文系）・ファーム・タイクーンBC・XP</span> も全部育つよ！',
+                    'ちがう札をおすと「お手つき」で少し待たされるから、あわてず狙おう！'
+                ]
+            },
+            {
+                title: '④ タイムアタック＆全100首図鑑で マスターを目指せ！',
+                diagramHtml: `
+                    <div class="at-row">
+                        <div class="at-box accent-blue" style="flex:1;">⏱️ <b>タイムアタック</b><br>平均反応タイムに挑戦</div>
+                        <div class="at-box accent-green" style="flex:1;">📖 <b>全100首図鑑</b><br>意味・作者・音声確認</div>
+                    </div>
+                `,
+                points: [
+                    '取った札は <span class="adv-tut-em-gold">全100首図鑑</span> に記録されて、ブロンズ→シルバー→👑マスターへ成長！',
+                    'QRコードで 友達と同じ札セットの <span class="adv-tut-em">ゴースト対決</span> もできるよ！'
+                ]
+            }
+        ],
+        spotlight: [
+            {
+                selector: '#kr-yomi-box',
+                title: '📣 読み札エリア（上の句 → 2秒間合い → 下の句）',
+                text: '歴史的仮名遣いで1文字ずつ詠み上げられるよ！金色の「決まり字」を見たらすぐ札をねらおう！'
+            },
+            {
+                selector: '#kr-timer-wrap',
+                title: '⏱ タイム残量バー',
+                text: 'バーが0になる前に取り札をタップ！なくなるとCPUに先にとられちゃうよ！'
+            },
+            {
+                selector: '#kr-cards-grid',
+                title: '🎴 和紙の取り札（下の句）',
+                text: '上の句に合う下の句をタップ！上のトグルで 縦書き/横書き・ひらがな/漢字もいつでも変えられるよ！'
+            },
+            {
+                selector: '#kr-sp-btn',
+                title: '✨ キャラSPボタン',
+                text: '3連続で札をとると光るよ！押すとハズレ札が半分うすくなって、タイム残量も一時ストップ！'
             }
         ]
     }

@@ -17,22 +17,24 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.3.1">
-    <link rel="stylesheet" href="css/layout.css?v=13.3.1">
-    <link rel="stylesheet" href="css/components.css?v=13.3.1">
-    <link rel="stylesheet" href="css/quests.css?v=13.3.1">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.3.1">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.3.1">
-    <link rel="stylesheet" href="css/studyel.css?v=13.3.1">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.3.1">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.3.1">
-    <link rel="stylesheet" href="css/paint.css?v=13.3.1">
-    <link rel="stylesheet" href="css/defense.css?v=13.3.1">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.3.1">
-    <link rel="stylesheet" href="css/pocket.css?v=13.3.1">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.3.1">
-    <link rel="stylesheet" href="css/themes.css?v=13.3.1">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.3.1">
+    <link rel="stylesheet" href="css/base.css?v=13.4.0">
+    <link rel="stylesheet" href="css/layout.css?v=13.4.0">
+    <link rel="stylesheet" href="css/components.css?v=13.4.0">
+    <link rel="stylesheet" href="css/quests.css?v=13.4.0">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.4.0">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.4.0">
+    <link rel="stylesheet" href="css/studyel.css?v=13.4.0">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.4.0">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.4.0">
+    <link rel="stylesheet" href="css/paint.css?v=13.4.0">
+    <link rel="stylesheet" href="css/defense.css?v=13.4.0">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.4.0">
+    <link rel="stylesheet" href="css/pocket.css?v=13.4.0">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.4.0">
+    <link rel="stylesheet" href="css/maze.css?v=13.4.0">
+    <link rel="stylesheet" href="css/karuta.css?v=13.4.0">
+    <link rel="stylesheet" href="css/themes.css?v=13.4.0">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.4.0">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止・マルチテーマ対応）
         try {
@@ -51,7 +53,7 @@
             });
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.3.1"></script>
+    <script src="js/lib/jsQR.min.js?v=13.4.0"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -80,7 +82,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.3.1</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.4.0</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -94,7 +96,7 @@
         </button>
         <button id="title-btn-special" class="rich-menu-btn border-left-purple" onclick="openCategory('special')">
             <div class="rich-btn-title rich-btn-flex-title">✨ スペシャルクエスト <div id="badge-special" class="badge hidden rich-btn-inline-badge">!</div></div>
-            <div class="rich-btn-desc">チーム戦・探索・計算・アドベンチャー全10種</div>
+            <div class="rich-btn-desc">チーム戦・探索・計算・アドベンチャー全12種</div>
         </button>
         <button id="title-btn-gacha" class="rich-menu-btn border-left-orange" onclick="openCategory('gacha')">
             <div class="rich-btn-title rich-btn-flex-title">💎 ガチャ・合成・図鑑</div>
@@ -213,6 +215,14 @@
             <button class="rich-menu-btn" onclick="openCraftSurvivalSetup();">
                 <div class="rich-btn-title rich-btn-flex-title">🏕️ クラフトクエスト <span id="craft-survival-menu-badge" class="adv-btn-badge hidden">Day 1</span></div>
                 <div class="rich-btn-desc">昼に拠点クラフト、夜を生き抜け！</div>
+            </button>
+            <button class="rich-menu-btn" onclick="openMazeSetup();">
+                <div class="rich-btn-title rich-btn-flex-title">🗺️ めいろクエスト <span class="adv-new-tag">NEW</span></div>
+                <div class="rich-btn-desc">学年・単元指定OK！カギと扉をクイズで攻略</div>
+            </button>
+            <button class="rich-menu-btn" onclick="openKarutaSetup();">
+                <div class="rich-btn-title rich-btn-flex-title">🎴 カルタクエスト <span class="adv-new-tag">NEW</span></div>
+                <div class="rich-btn-desc">五色百人一首＆全100首！和紙札で早取り勝負</div>
             </button>
         </div>
 
@@ -1453,7 +1463,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.3.1（最新：新キャラ追加直後のギフト受取・図鑑反映＆レアリティ自動修復対応）</h4>
+            <h4>Ver 13.4.0（最新：アドベンチャー新2モード『🗺️ めいろクエスト』『🎴 カルタクエスト』追加＆称号78種へ拡張）</h4>
+            <ul>
+                <li>🗺️ <b>新アドベンチャー『めいろクエスト』登場</b>: 学年・教科・単元を自由に指定して4つの迷宮（かんたん 9×9 / ふつう 13×13 / くらやみ 17×17 / 今日のデイリー）に挑戦！2問突破のカギ宝箱・クイズ扉・学びの石碑・お宝・巡回番人・ゴール最終試練・常設アイテム補給クイズでたっぷり学べ、2頭身アバター移動やQRゴースト対決にも対応しました。</li>
+                <li>🎴 <b>新アドベンチャー『カルタクエスト（百人一首）』登場</b>: 小倉百人一首 全100首＆公式の五色分類（A青・Bピンク・C黄・D緑・Eオレンジ各20首）を完全収録！読み札・取り札は歴史的仮名遣い表記、上の句と下の句の2秒間合い読み上げ（字幕＋Web Speech API音声任意）、共通タイム残量バー、キャラSP、全100首図鑑＆QRゴースト対決を搭載し、スタディエル（文系）・ファーム・BCとも完全連動します。</li>
+                <li>🏅 <b>2層チュートリアル＆新称号4種（全78種）追加</b>: 新規2モードそれぞれの図解スライド＆スポットライト案内、プレイガイド、関連称号4種を追加しました。</li>
+            </ul>
+            <h4>Ver 13.3.1（新キャラ追加直後のギフト受取・図鑑反映＆レアリティ自動修復対応）</h4>
             <ul>
                 <li>🎁 <b>新キャラ追加直後のギフトコード受取時の自動マスター同期</b>: スプレッドシートに新キャラ／新持ち物を追加した直後（静的ミラー定期同期前）にギフトコードで受け取った際、画像が足跡マーク（🐾）になったり図鑑に表示されない不具合を修正。未登録ID検知時に自動で最新マスターを再取得し、即座に画像・レアリティ・図鑑へ反映します。</li>
                 <li>🛡️ <b>所持キャラのレアリティ劣化防止＆自動修復</b>: 未同期状態で獲得したキャラが誤って仮レアリティ（R）で保存される不具合を修正し、既に仮レアリティで保存されてしまったキャラも起動時・クラウド復元時に本来のレアリティ（UR等）へ自動修復します。</li>
@@ -1897,7 +1913,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.3.1"></script>
+<script type="module" src="js/main.js?v=13.4.0"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

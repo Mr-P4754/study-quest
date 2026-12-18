@@ -43,6 +43,10 @@ const avatarMod = await import(modUrl('js/avatar-engine.js'));
 const themeCatalogMod = await import(modUrl('js/theme-catalog.js'));
 const missionsTitlesMod = await import(modUrl('js/shop/missions-titles.js'));
 const qrEncoderMod = await import(modUrl('js/lib/qr-encoder.js'));
+const mazeDefsMod = await import(modUrl('js/adventure/maze-defs.js'));
+const karutaDefsMod = await import(modUrl('js/adventure/karuta-defs.js'));
+const mazeEngineMod = await import(modUrl('js/maze-engine.js'));
+const karutaEngineMod = await import(modUrl('js/karuta-engine.js'));
 
 // 同梱 jsQR.min.js を実ロードしてQRエンコード⇔デコード往復検証に利用
 function loadBundledJsQR() {
@@ -1537,10 +1541,10 @@ describe('Ver 13.3.0: 称号74種・ボスHP2万/5万・2頭身全身アバタ�
     });
 
     it('[REQ-TTL] 称号が74種へ倍増され、スタディエル遡及評価・アドベンチャー・高HP・カスタマイズ称号＆カテゴリUIが機能すること', () => {
-        // 1. 総数74種（既存37＋新規37）＆全ID一意性
-        assert.equal(stateMod.TITLES.length, 74, '称号総数が74種であること');
+        // 1. 総数74種以上（Ver 13.4.0で78種へ拡張）＆全ID一意性
+        assert.ok(stateMod.TITLES.length >= 74, '称号総数が74種以上であること');
         const idSet = new Set(stateMod.TITLES.map(t => t.id));
-        assert.equal(idSet.size, 74, '全称号IDが一意であること');
+        assert.equal(idSet.size, stateMod.TITLES.length, '全称号IDが一意であること');
         assert.equal(stateMod.TITLES.filter(t => t.category === 'studyel').length, 10, 'スタディエル称号が10種存在すること');
 
         // 2. スタディエル世代交代後（第2世代・historyに複合＆ALL形態あり）でもステージ4・累計正解数・複数形態・ALL形態が遡及達成すること
@@ -2014,6 +2018,178 @@ describe('Ver 13.3.1: 新キャラ追加直後のギフト受取・図鑑反映�
         assert.ok(container.innerHTML.includes('GAS最新'));
         assert.ok(container.innerHTML.includes('2026/12/18 17:05:05'));
         assert.ok(container.innerHTML.includes('<b>2</b>体'));
+    });
+});
+
+describe('Ver 13.4.0: アドベンチャー新2モード（🗺️めいろクエスト・🎴カルタクエスト）＆称号78種 (REQ-MZE / REQ-KRT)', () => {
+    beforeEach(() => {
+        resetDomMock();
+        localStorage.clear();
+        stateMod.gameState.charaInventory = { '1': { level: 5, count: 1, exp: 0, currentRarity: 'N' } };
+        stateMod.gameState.maze = stateMod.getDefaultMazeState();
+        stateMod.gameState.karuta = stateMod.getDefaultKarutaState();
+    });
+
+    it('[REQ-MZE01..02] めいろクエストのBFS到達保証・学習問題量拡充・学年/教科/単元UI・セーブ往復が正常であること', () => {
+        assert.equal(typeof mazeEngineMod.openMazeSetup, 'function');
+        assert.equal(typeof karutaEngineMod.openKarutaSetup, 'function');
+        assert.equal(karutaEngineMod.KarutaEngine.gapMs, 2000);
+        // 1. 全4コース × 10シード（計40迷宮）でクイズ扉未開錠でもスタート→全カギ→ゴールへ到達可能なこと
+        for (const [courseId, cfg] of Object.entries(mazeDefsMod.MAZE_COURSES)) {
+            for (let i = 0; i < 10; i++) {
+                const w = mazeDefsMod.generateMazeWorld(courseId, 200000 + i * 3571);
+                const gateBlocked = new Set(w.gates.map(g => `${g.x},${g.y}`));
+                const { dist } = mazeDefsMod.bfsMazeDistances(w.grid, w.start.x, w.start.y, gateBlocked);
+                assert.ok(dist[w.goal.y][w.goal.x] > 0, `${courseId} seed=${w.seed}: ゴール到達可能であること`);
+                assert.equal(w.keys.length, cfg.keys, `${courseId}: カギ個数一致`);
+                for (const k of w.keys) {
+                    assert.ok(dist[k.y][k.x] > 0, `${courseId}: カギ(${k.x},${k.y})到達可能であること`);
+                    assert.equal(k.requiredCount, 2, 'カギ宝箱は2問突破仕様であること');
+                }
+                assert.ok(w.goal.requiredCount >= 2, 'ゴール最終試練が2問以上であること');
+                assert.ok(w.monuments.length >= 3, '学びの石碑が3個以上配置されること');
+            }
+        }
+
+        // 2. 問題量拡充チェック（easy>=15問 / normal>=28問 / hard>=38問 の潜在問題数）
+        const wEasy = mazeDefsMod.generateMazeWorld('easy', 314159);
+        const wNorm = mazeDefsMod.generateMazeWorld('normal', 314159);
+        const wHard = mazeDefsMod.generateMazeWorld('hard', 314159);
+        assert.ok(wEasy.totalPotentialQuizzes >= 15, `easy問題量=${wEasy.totalPotentialQuizzes}`);
+        assert.ok(wNorm.totalPotentialQuizzes >= 28, `normal問題量=${wNorm.totalPotentialQuizzes}`);
+        assert.ok(wHard.totalPotentialQuizzes >= 38, `hard問題量=${wHard.totalPotentialQuizzes}`);
+
+        // 3. maze-engine.js に学年/教科/単元セレクト・補給クイズ・既存タイマーバーが含まれること
+        const mazeSrc = fs.readFileSync(path.join(ROOT, 'js/maze-engine.js'), 'utf-8');
+        assert.ok(mazeSrc.includes('mz-grade-select') && mazeSrc.includes('mz-subject-select') && mazeSrc.includes('mz-unit-select'));
+        assert.ok(mazeSrc.includes('populateGradeSelect') && mazeSrc.includes('populateSubjectSelect') && mazeSrc.includes('populateUnitSelect'));
+        assert.ok(mazeSrc.includes('mz-charge-btn'), '常設の補給クイズボタンが存在すること');
+        assert.ok(mazeSrc.includes('adv-timer-track') && mazeSrc.includes('adv-timer-fill'), '既存タイマーバーを流用していること');
+
+        // 4. セーブ＆クラウドペイロード往復
+        stateMod.gameState.charaInventory = { '1': { level: 5, count: 1, exp: 0, currentRarity: 'N' } };
+        stateMod.gameState.maze = stateMod.normalizeMazeState({
+            clears: { easy: 2, normal: 1, hard: 1, daily: 1 },
+            bestTime: { easy: 62.4, normal: 145.8, hard: 250.2 },
+            totalChests: 12,
+            totalQuizzesSolved: 64,
+            wallsBroken: 5,
+            dailyClearedDate: '2026-12-18',
+            dailyBestSec: 132.5
+        });
+        stateMod.saveGame();
+        const payload = apiMod.createSavePayload();
+        assert.equal(payload.data.maze.clears.hard, 1);
+        assert.equal(payload.data.maze.totalQuizzesSolved, 64);
+
+        stateMod.gameState.maze = stateMod.getDefaultMazeState();
+        stateMod.loadSaveData();
+        assert.equal(stateMod.gameState.maze.clears.easy, 2);
+        assert.equal(stateMod.gameState.maze.clears.hard, 1);
+        assert.equal(stateMod.gameState.maze.totalQuizzesSolved, 64);
+    });
+
+    it('[REQ-KRT01..03] カルタクエスト全100首・公式五色20×5・歴史的仮名遣い・2秒間合い・既存タイマーバー流用・圧縮セーブ往復が正常であること', () => {
+        const poems = karutaDefsMod.KARUTA_POEMS;
+        assert.equal(poems.length, 100, '小倉百人一首がちょうど100首収録されていること');
+
+        // 1. ID 1..100 一意 ＆ 公式五色各20首
+        const seen = new Set();
+        const colorCounts = { blue: 0, pink: 0, yellow: 0, green: 0, orange: 0 };
+        for (const p of poems) {
+            assert.equal(seen.has(p.id), false, `重複IDなし: ${p.id}`);
+            seen.add(p.id);
+            assert.ok(colorCounts[p.color] !== undefined, `有効な五色カラー: ${p.color}`);
+            colorCounts[p.color]++;
+            assert.ok(p.kami && p.kamiKana && p.kamiSpeech && p.shimo && p.shimoKana && p.shimoSpeech && p.poet && p.meaning);
+        }
+        assert.deepEqual(colorCounts, { blue: 20, pink: 20, yellow: 20, green: 20, orange: 20 });
+
+        // 2. 読み札・取り札の代表的な歴史的仮名遣いチェック
+        const byId = (id) => poems[id - 1];
+        assert.ok(byId(1).kamiKana.includes('かりほのいほの'), '1番: かりほのいほの');
+        assert.ok(byId(2).shimoKana.includes('ころもほすてふ'), '2番: ころもほすてふ');
+        assert.ok(byId(5).shimoKana.includes('こゑきくときぞ'), '5番: こゑきくときぞ');
+        assert.ok(byId(8).shimoKana.includes('よをうぢやまと ひとはいふなり'), '8番: よをうぢやまと ひとはいふなり');
+        assert.ok(byId(17).shimoKana.includes('からくれなゐに'), '17番: からくれなゐに');
+        assert.ok(byId(22).kamiKana.includes('しをるれば'), '22番: しをるれば');
+        assert.ok(byId(26).kamiKana.startsWith('をぐらやま'), '26番: をぐらやま');
+        assert.ok(byId(44).kamiKana.startsWith('あふことの'), '44番: あふことの');
+        assert.ok(byId(49).kamiKana.includes('ゑじのたくひの'), '49番: ゑじのたくひの');
+        assert.ok(byId(61).shimoKana.includes('けふここのへに にほひぬるかな'), '61番: けふここのへに にほひぬるかな');
+        assert.ok(byId(64).shimoKana.includes('せぜのあぢろぎ'), '64番: せぜのあぢろぎ');
+        assert.ok(byId(76).shimoKana.includes('くもゐにまがふ'), '76番: くもゐにまがふ');
+
+        // 3. 決まり字検証（100首: 1字7首・6字6首、五色内1字: 青11/桃9/黄10/緑9/橙4）
+        const oneChar100 = [...karutaDefsMod.KARUTA_KIMARIJI_100.values()].filter(v => v.len === 1);
+        const sixChar100 = [...karutaDefsMod.KARUTA_KIMARIJI_100.values()].filter(v => v.len === 6);
+        assert.equal(oneChar100.length, 7, '100首1字決まりが7首であること');
+        assert.equal(sixChar100.length, 6, '100首6字決まり(大山札)が6首であること');
+        assert.equal([...karutaDefsMod.KARUTA_KIMARIJI_BY_COLOR.blue.values()].filter(v => v.len === 1).length, 11);
+        assert.equal([...karutaDefsMod.KARUTA_KIMARIJI_BY_COLOR.pink.values()].filter(v => v.len === 1).length, 9);
+        assert.equal([...karutaDefsMod.KARUTA_KIMARIJI_BY_COLOR.yellow.values()].filter(v => v.len === 1).length, 10);
+        assert.equal([...karutaDefsMod.KARUTA_KIMARIJI_BY_COLOR.green.values()].filter(v => v.len === 1).length, 9);
+        assert.equal([...karutaDefsMod.KARUTA_KIMARIJI_BY_COLOR.orange.values()].filter(v => v.len === 1).length, 4);
+
+        // 4. 上の句→下の句の2秒間合い定数 ＆ 既存 .adv-timer-track / .adv-timer-fill 流用チェック
+        assert.equal(karutaDefsMod.KARUTA_KAMI_SHIMO_GAP_MS, 2000, '上の句と下の句の間合いが2,000ms(2秒)であること');
+        const krSrc = fs.readFileSync(path.join(ROOT, 'js/karuta-engine.js'), 'utf-8');
+        assert.ok(krSrc.includes('KARUTA_KAMI_SHIMO_GAP_MS'), 'karuta-engine.js が2秒間合い定数を使用していること');
+        assert.ok(krSrc.includes('adv-timer-track') && krSrc.includes('adv-timer-fill'), '既存タイム残量バー(.adv-timer-track/.adv-timer-fill)を流用していること');
+
+        // 5. 100文字圧縮マスタリー更新＆セーブ往復
+        let m = '0'.repeat(100);
+        m = karutaDefsMod.bumpPoemMastery(m, 17, false).mastery;
+        assert.equal(karutaDefsMod.getPoemMasteryLevel(m, 17), 1);
+        m = karutaDefsMod.bumpPoemMastery(m, 17, true).mastery;
+        assert.equal(karutaDefsMod.getPoemMasteryLevel(m, 17), 3, '速取りでマスター(3)昇格');
+        assert.equal(m.length, 100);
+
+        stateMod.gameState.charaInventory = { '1': { level: 5, count: 1, exp: 0, currentRarity: 'N' } };
+        stateMod.gameState.karuta = stateMod.normalizeKarutaState({
+            mastery: m,
+            wins: { easy: 2, normal: 1, hard: 0 },
+            totalTaken: 25,
+            bestAvgMs: 1620,
+            bestStreak: 7
+        });
+        stateMod.saveGame();
+        const payload = apiMod.createSavePayload();
+        assert.equal(payload.data.karuta.mastery.length, 100);
+        assert.equal(karutaDefsMod.getPoemMasteryLevel(payload.data.karuta.mastery, 17), 3);
+
+        stateMod.gameState.karuta = stateMod.getDefaultKarutaState();
+        stateMod.loadSaveData();
+        assert.equal(karutaDefsMod.getPoemMasteryLevel(stateMod.gameState.karuta.mastery, 17), 3);
+        assert.equal(stateMod.gameState.karuta.bestAvgMs, 1620);
+    });
+
+    it('[REQ-ADV7] 称号78種（t75〜t78達成判定）・プレイガイド・チュートリアル・HTML導線がすべて統合されていること', () => {
+        assert.equal(stateMod.TITLES.length, 78, '称号総数が78種であること');
+        assert.ok(stateMod.GUIDE_DATA.topics.maze && stateMod.GUIDE_DATA.topics.karuta, 'プレイガイドに2モードが登録されていること');
+
+        const tutDef = stateMod.getDefaultTutorialSeenState();
+        assert.ok(tutDef.maze && tutDef.karuta, 'tutorialSeenにmaze/karutaが定義されていること');
+
+        stateMod.gameState.maze = stateMod.normalizeMazeState({ clears: { easy: 1, normal: 1, hard: 1, daily: 0 } });
+        stateMod.gameState.karuta = stateMod.normalizeKarutaState({
+            mastery: '1'.repeat(42) + '0'.repeat(58),
+            wins: { easy: 2, normal: 1, hard: 0 }
+        });
+        const ctx = missionsTitlesMod.buildTitleEvalContext();
+        assert.equal(ctx.mazeClears, 3);
+        assert.equal(ctx.mazeHardClears, 1);
+        assert.equal(ctx.karutaWins, 3);
+        assert.equal(ctx.karutaMastered, 42);
+
+        for (const tid of ['t75', 't76', 't77', 't78']) {
+            const def = stateMod.TITLES.find(t => t.id === tid);
+            assert.ok(def, `称号 ${tid} が存在すること`);
+            assert.equal(missionsTitlesMod.isTitleRequirementMet(def, ctx), true, `称号 ${tid} が達成判定になること`);
+        }
+
+        const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf-8');
+        assert.ok(html.includes('openMazeSetup()') && html.includes('openKarutaSetup()'), 'index.htmlに2モード起動ボタンが存在すること');
     });
 });
 

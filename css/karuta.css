@@ -1,0 +1,552 @@
+/* ==========================================
+   css/karuta.css
+   Ver 13.4.0: 『🎴 カルタクエスト（百人一首）』専用スタイル
+   ・和紙風縦書き／横書き取り札（五色枠・高コントラスト墨色）
+   ・既存 .adv-timer-track / .adv-timer-fill 流用
+   ・全12背景テーマ・ライトテーマ対応
+   ========================================== */
+
+.kr-setup-modal {
+    text-align: left;
+}
+
+.kr-setup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.kr-setup-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #b45309;
+}
+
+.kr-help-pill {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1.5px solid #f59e0b;
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.kr-section-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #475569;
+    margin: 9px 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.kr-set-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.kr-set-chip {
+    min-height: 36px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.kr-set-chip.active {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border-color: #92400e;
+    color: #ffffff;
+}
+
+.kr-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.kr-mode-tab {
+    min-height: 42px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    border: 2px solid #cbd5e1;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.kr-mode-tab.active {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border-color: #166534;
+    color: #ffffff;
+}
+
+.kr-assist-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.kr-assist-btn {
+    min-height: 34px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kr-assist-btn.is-on {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.kr-start-cta {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border-bottom: 4px solid #78350f;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(180, 83, 9, 0.35);
+}
+
+.kr-start-cta:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+}
+
+/* メイン対戦・タイムアタック画面 */
+.kr-screen {
+    background: #14261c;
+}
+
+.kr-hdr-scores {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.kr-hdr-pill {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid #475569;
+    border-radius: 999px;
+    padding: 3px 9px;
+    color: #f8fafc;
+    white-space: nowrap;
+}
+
+.kr-hdr-pill.is-player { color: #86efac; border-color: #22c55e; }
+.kr-hdr-pill.is-cpu { color: #fca5a5; border-color: #ef4444; }
+.kr-hdr-pill.is-gold { color: #fde047; border-color: #eab308; }
+
+.kr-play-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px 8px;
+    overflow-y: auto;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+/* 読み札エリア */
+.kr-yomi-box {
+    background: #1e293b;
+    border: 2px solid #475569;
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.kr-yomi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.74rem;
+    font-weight: 800;
+}
+
+.kr-yomi-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #334155;
+    color: #f8fafc;
+}
+
+.kr-km-pill {
+    color: #fde047;
+}
+
+.kr-yomi-text-box {
+    background: #fffdf7;
+    color: #1c1917;
+    border: 2px solid #d6c5a3;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: left;
+}
+
+.kr-yomi-kami {
+    font-size: clamp(0.95rem, 3.4vw, 1.18rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.kr-yomi-shimo {
+    font-size: clamp(0.8rem, 2.8vw, 0.94rem);
+    font-weight: 700;
+    color: #57534e;
+    margin-top: 3px;
+    min-height: 18px;
+}
+
+.kr-km-mark {
+    background: linear-gradient(transparent 52%, rgba(250, 204, 21, 0.65) 52%);
+    color: #9a3412;
+    padding: 0 2px;
+    border-radius: 3px;
+    font-weight: 900;
+}
+
+/* 既存 .adv-timer-track を流用したタイム残量バー領域 */
+.kr-timer-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kr-timer-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #cbd5e1;
+}
+
+.kr-meaning-banner {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: #e2e8f0;
+}
+
+/* クイック切替＆SPバー */
+.kr-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.kr-quick-toggles {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.kr-mini-toggle {
+    min-height: 32px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    border: 1.5px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 畳ボード＋和紙風取り札 */
+.kr-tatami-board {
+    position: relative;
+    flex: 1;
+    min-height: 220px;
+    border-radius: 14px;
+    padding: 10px;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 2px,
+            rgba(0, 0, 0, 0.05) 2px,
+            rgba(0, 0, 0, 0.05) 4px
+        ),
+        linear-gradient(145deg, #2d5a3d 0%, #234730 55%, #1d3c28 100%);
+    border: 4px solid #7c5c38;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.kr-otetsuki-toast {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+}
+
+.kr-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
+}
+
+.kr-cards-grid.is-12 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (min-width: 560px) {
+    .kr-cards-grid.is-12 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.kr-fuda-card {
+    position: relative;
+    background: linear-gradient(165deg, #fffdf7 0%, #f6ecd6 100%);
+    color: #1c1917;
+    border-radius: 8px;
+    border-width: 3px;
+    border-style: solid;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(120, 90, 50, 0.16);
+    padding: 8px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, opacity 0.18s ease, box-shadow 0.15s ease;
+    min-height: 112px;
+}
+
+.kr-fuda-card.is-horiz {
+    min-height: 76px;
+}
+
+.kr-fuda-card:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.kr-fuda-blue   { border-color: #2563eb; }
+.kr-fuda-pink   { border-color: #ec4899; }
+.kr-fuda-yellow { border-color: #ca8a04; }
+.kr-fuda-green  { border-color: #16a34a; }
+.kr-fuda-orange { border-color: #ea580c; }
+
+.kr-fuda-corner {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    opacity: 0.62;
+}
+
+.kr-fuda-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    line-height: 1.42;
+    letter-spacing: 0.05em;
+    font-weight: 800;
+    font-size: clamp(0.76rem, 2.7vw, 0.94rem);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", Georgia, serif;
+    max-height: 122px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.kr-fuda-horizontal {
+    writing-mode: horizontal-tb;
+    line-height: 1.45;
+    font-weight: 800;
+    font-size: clamp(0.76rem, 2.6vw, 0.9rem);
+    text-align: center;
+    padding-top: 8px;
+}
+
+@keyframes krGrabFly {
+    0% { transform: scale(1.06); box-shadow: 0 0 0 4px #facc15; }
+    100% { transform: scale(0.86) translateY(-14px); opacity: 0.16; }
+}
+
+@keyframes krShakeMiss {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    55% { transform: translateX(6px); }
+    80% { transform: translateX(-4px); }
+}
+
+.kr-fuda-card.is-taken-player {
+    animation: krGrabFly 0.32s ease-out forwards;
+    pointer-events: none;
+}
+
+.kr-fuda-card.is-taken-cpu {
+    opacity: 0.25;
+    filter: grayscale(0.75);
+    pointer-events: none;
+}
+
+.kr-fuda-card.is-miss {
+    animation: krShakeMiss 0.3s ease;
+    box-shadow: 0 0 0 3px #ef4444 !important;
+}
+
+.kr-fuda-card.is-dimmed {
+    opacity: 0.26;
+}
+
+.kr-fuda-card.is-hint {
+    box-shadow: 0 0 0 4px #facc15, 0 0 16px rgba(250, 204, 21, 0.85) !important;
+}
+
+/* 全100首図鑑モーダル */
+.kr-zukan-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+    max-height: 52dvh;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding-right: 2px;
+}
+
+.kr-zukan-item {
+    text-align: left;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: #0f172a;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.kr-zukan-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.kr-color-tag {
+    color: #ffffff;
+    padding: 1px 7px;
+    border-radius: 999px;
+}
+
+/* ライトテーマ対応 */
+body.theme-light .kr-screen {
+    background: #eef6f0;
+}
+
+body.theme-light .kr-hdr-pill {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-light .kr-hdr-pill.is-player { color: #15803d; background: #dcfce7; }
+body.theme-light .kr-hdr-pill.is-cpu { color: #b91c1c; background: #fee2e2; }
+body.theme-light .kr-hdr-pill.is-gold { color: #b45309; background: #fef3c7; }
+
+body.theme-light .kr-yomi-box {
+    background: #ffffff;
+    border-color: #cbd5e1;
+}
+
+body.theme-light .kr-yomi-badge {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+body.theme-light .kr-km-pill {
+    color: #b45309;
+}
+
+body.theme-light .kr-timer-meta {
+    color: #334155;
+}
+
+body.theme-light .kr-meaning-banner {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+
+body.theme-light .kr-mini-toggle {
+    background: #ffffff;
+    border-color: #94a3b8;
+    color: #0f172a;
+}

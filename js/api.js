@@ -8,24 +8,24 @@ import {
     rawData, gameState, dailyMissions, runtimeState, saveGame,
     getSaveRevision, setSaveRevision,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
-    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=13.3.1';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.3.1';
-import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.3.1';
-import { resolveValidThemeId } from './theme-catalog.js?v=13.3.1';
+    normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeMazeState, normalizeKarutaState, normalizeTutorialSeenState, normalizeOnboardingState
+} from './state.js?v=13.4.0';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.4.0';
+import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.4.0';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.4.0';
 import {
     parseDateTime,
     getCachedGradeData,
     saveCachedGradeData,
     clearQuestionCache,
     getQuestionCacheStatus
-} from './api/question-cache-db.js?v=13.3.1';
+} from './api/question-cache-db.js?v=13.4.0';
 import {
     createSavePayload,
     validateSaveData,
     CloudSyncQueue,
     cloudSync
-} from './api/cloud-sync-queue.js?v=13.3.1';
+} from './api/cloud-sync-queue.js?v=13.4.0';
 
 // Facade 後方互換 re-export (REQ-MOD02)
 export {
@@ -490,12 +490,14 @@ export async function downloadData(overrideParams = null) {
                 };
             }
 
-            // 新規5アドベンチャーモードのクラウド復元（旧データ欠損時は安全デフォルトへ自動補完）
+            // アドベンチャー7モードのクラウド復元（旧データ欠損時は安全デフォルトへ自動補完）
             gameState.paint = normalizePaintState(data.paint ? forceObj(data.paint) : null);
             gameState.defense = normalizeDefenseState(data.defense ? forceObj(data.defense) : null);
             gameState.tycoon = normalizeTycoonState(data.tycoon ? forceObj(data.tycoon) : null);
             gameState.pocket = normalizePocketState(data.pocket ? forceObj(data.pocket) : null);
             gameState.survivalCraft = normalizeSurvivalCraftState(data.survivalCraft ? forceObj(data.survivalCraft) : null);
+            gameState.maze = normalizeMazeState(data.maze ? forceObj(data.maze) : null);
+            gameState.karuta = normalizeKarutaState(data.karuta ? forceObj(data.karuta) : null);
             gameState.tutorialSeen = normalizeTutorialSeenState(data.tutorialSeen ? forceObj(data.tutorialSeen) : null);
             if (data.onboarding && typeof data.onboarding === 'object') {
                 gameState.onboarding = normalizeOnboardingState(forceObj(data.onboarding));

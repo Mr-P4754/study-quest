@@ -18,10 +18,10 @@ import {
     MISSION_COMPLETE_REQUIRED,
     saveGame,
     scheduleSaveGame
-} from '../state.js?v=13.3.1';
+} from '../state.js?v=13.4.0';
 
-import { cloudSync } from '../api.js?v=13.3.1';
-import { extractStudyelFormKey } from '../studyel-engine.js?v=13.3.1';
+import { cloudSync } from '../api.js?v=13.4.0';
+import { extractStudyelFormKey } from '../studyel-engine.js?v=13.4.0';
 
 import {
     showAlert,
@@ -29,7 +29,7 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from '../ui-manager.js?v=13.3.1';
+} from '../ui-manager.js?v=13.4.0';
 
 let currentTitleCategory = 'all';
 
@@ -131,7 +131,7 @@ export function buildTitleEvalContext() {
     const avatarPartsCount = Array.isArray(gameState.unlockedAvatars) ? gameState.unlockedAvatars.length : 0;
     const themeCount = Array.isArray(gameState.unlockedThemes) ? gameState.unlockedThemes.length : 0;
 
-    // アドベンチャー5モード
+    // アドベンチャー7モード
     const pWinsObj = gameState.paint?.wins || {};
     const paintWins = (Number(pWinsObj.easy) || 0) + (Number(pWinsObj.normal) || 0)
         + (Number(pWinsObj.hard) || 0) + (Number(pWinsObj.friend) || 0);
@@ -142,6 +142,19 @@ export function buildTitleEvalContext() {
     const pocketWins = Number(gameState.pocket?.wins) || 0;
     const pocketRp = Number(gameState.pocket?.rankPoints) || 0;
     const craftBestDay = Number(gameState.survivalCraft?.bestDay) || 0;
+
+    const mzClearsObj = gameState.maze?.clears || {};
+    const mazeClears = (Number(mzClearsObj.easy) || 0) + (Number(mzClearsObj.normal) || 0)
+        + (Number(mzClearsObj.hard) || 0) + (Number(mzClearsObj.daily) || 0);
+    const mazeHardClears = Number(mzClearsObj.hard) || 0;
+
+    const krWinsObj = gameState.karuta?.wins || {};
+    const karutaWins = (Number(krWinsObj.easy) || 0) + (Number(krWinsObj.normal) || 0) + (Number(krWinsObj.hard) || 0);
+    const krMasteryStr = typeof gameState.karuta?.mastery === 'string' ? gameState.karuta.mastery : '';
+    let karutaMastered = 0;
+    for (let i = 0; i < krMasteryStr.length; i++) {
+        if (krMasteryStr[i] !== '0') karutaMastered++;
+    }
 
     return {
         collectionCount,
@@ -170,7 +183,11 @@ export function buildTitleEvalContext() {
         tycoonRebirths,
         pocketWins,
         pocketRp,
-        craftBestDay
+        craftBestDay,
+        mazeClears,
+        mazeHardClears,
+        karutaWins,
+        karutaMastered
     };
 }
 
@@ -217,7 +234,7 @@ export function isTitleRequirementMet(t, ctx) {
     if (req.startsWith('avatarParts')) return ctx.avatarPartsCount >= t.val;
     if (req.startsWith('themeCount')) return ctx.themeCount >= t.val;
 
-    // アドベンチャー5モード条件
+    // アドベンチャー7モード条件
     if (req.startsWith('paintWins')) return ctx.paintWins >= t.val;
     if (req.startsWith('paintBestArea')) return ctx.paintBestArea >= t.val;
     if (req.startsWith('defenseStage')) return ctx.defenseStage >= t.val;
@@ -226,6 +243,10 @@ export function isTitleRequirementMet(t, ctx) {
     if (req.startsWith('pocketWins')) return ctx.pocketWins >= t.val;
     if (req.startsWith('pocketRp')) return ctx.pocketRp >= t.val;
     if (req.startsWith('craftBestDay')) return ctx.craftBestDay >= t.val;
+    if (req.startsWith('mazeClears')) return ctx.mazeClears >= t.val;
+    if (req.startsWith('mazeHardClears')) return ctx.mazeHardClears >= t.val;
+    if (req.startsWith('karutaWins')) return ctx.karutaWins >= t.val;
+    if (req.startsWith('karutaMastered')) return ctx.karutaMastered >= t.val;
 
     // 汎用 stats 数値比較（loginDays / totalKill / totalCorrect / maxCombo / totalPlay）
     const match = req.match(/^[a-zA-Z]+/);
