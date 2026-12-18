@@ -17,22 +17,22 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.3.0">
-    <link rel="stylesheet" href="css/layout.css?v=13.3.0">
-    <link rel="stylesheet" href="css/components.css?v=13.3.0">
-    <link rel="stylesheet" href="css/quests.css?v=13.3.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.3.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.3.0">
-    <link rel="stylesheet" href="css/studyel.css?v=13.3.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.3.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.3.0">
-    <link rel="stylesheet" href="css/paint.css?v=13.3.0">
-    <link rel="stylesheet" href="css/defense.css?v=13.3.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.3.0">
-    <link rel="stylesheet" href="css/pocket.css?v=13.3.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.3.0">
-    <link rel="stylesheet" href="css/themes.css?v=13.3.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.3.0">
+    <link rel="stylesheet" href="css/base.css?v=13.3.1">
+    <link rel="stylesheet" href="css/layout.css?v=13.3.1">
+    <link rel="stylesheet" href="css/components.css?v=13.3.1">
+    <link rel="stylesheet" href="css/quests.css?v=13.3.1">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.3.1">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.3.1">
+    <link rel="stylesheet" href="css/studyel.css?v=13.3.1">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.3.1">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.3.1">
+    <link rel="stylesheet" href="css/paint.css?v=13.3.1">
+    <link rel="stylesheet" href="css/defense.css?v=13.3.1">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.3.1">
+    <link rel="stylesheet" href="css/pocket.css?v=13.3.1">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.3.1">
+    <link rel="stylesheet" href="css/themes.css?v=13.3.1">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.3.1">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止・マルチテーマ対応）
         try {
@@ -51,7 +51,7 @@
             });
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.3.0"></script>
+    <script src="js/lib/jsQR.min.js?v=13.3.1"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -80,7 +80,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.3.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.3.1</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1453,7 +1453,13 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.3.0（最新：称号倍増74種・2頭身全身アバター＆くつ追加・背景テーマショップ・限定販売＆コード配布・ボスHP 2万/5万・計算報酬増量・特大の書）</h4>
+            <h4>Ver 13.3.1（最新：新キャラ追加直後のギフト受取・図鑑反映＆レアリティ自動修復対応）</h4>
+            <ul>
+                <li>🎁 <b>新キャラ追加直後のギフトコード受取時の自動マスター同期</b>: スプレッドシートに新キャラ／新持ち物を追加した直後（静的ミラー定期同期前）にギフトコードで受け取った際、画像が足跡マーク（🐾）になったり図鑑に表示されない不具合を修正。未登録ID検知時に自動で最新マスターを再取得し、即座に画像・レアリティ・図鑑へ反映します。</li>
+                <li>🛡️ <b>所持キャラのレアリティ劣化防止＆自動修復</b>: 未同期状態で獲得したキャラが誤って仮レアリティ（R）で保存される不具合を修正し、既に仮レアリティで保存されてしまったキャラも起動時・クラウド復元時に本来のレアリティ（UR等）へ自動修復します。</li>
+                <li>🔄 <b>起動時自動補完＆マスター強制同期ボタン追加</b>: 起動時に所持済みだが静的ミラーに未掲載のキャラIDを検知した場合は自動で最新マスターを補完。さらに本モーダルに「✨ キャラ・マスターを今すぐ強制同期」ボタンを追加し、一括強制同期でもマスターを同時更新するように改善しました。</li>
+            </ul>
+            <h4>Ver 13.3.0（称号倍増74種・2頭身全身アバター＆くつ追加・背景テーマショップ・限定販売＆コード配布・ボスHP 2万/5万・計算報酬増量・特大の書）</h4>
             <ul>
                 <li>🏅 <b>称号を74種へ倍増＆スタディエル・アドベンチャー称号追加</b>: 既存37種に加え、スタディエル関連10種・アドベンチャー5モード10種・上位実績＆カスタマイズ称号など37種を追加し、カテゴリ絞り込みタブ＆達成サマリーバーを導入しました。</li>
                 <li>🎨 <b>2頭身ミニ全身アバター化＆新パーツ54種（全105種）＋「くつ」カテゴリ新設</b>: うさぎ・ねこ・くま・パンダ・はねみみ顔、個性豊かな目8種、サッカーユニフォーム「26」・長袖ワンピース・半袖セット、まる/オーバルメガネ、ながぐつ・ローファー・スニーカー等を大幅追加（既存購入パーツ・旧QR完全互換）。</li>
@@ -1727,8 +1733,11 @@
         </div>
         <div id="cache-status-container"></div>
         <div class="mt-15" style="display: flex; flex-direction: column; gap: 8px;">
+            <button id="btn-sync-master" class="menu-btn btn-green" style="font-weight: bold; font-size: 14px; padding: 11px;" onclick="syncMasterDataNow()">
+                ✨ キャラ・マスターを今すぐ強制同期
+            </button>
             <button id="btn-sync-all-grades" class="menu-btn btn-gold" style="font-weight: bold; font-size: 15px; padding: 12px;" onclick="syncAllGradesNow()">
-                🚀 全学年を一括強制同期（小1〜高3）
+                🚀 マスター＆全学年を一括強制同期（小1〜高3）
             </button>
             <div style="display: flex; gap: 8px;">
                 <button id="btn-manual-sync" class="menu-btn btn-blue" style="flex: 1; font-size: 13px;" onclick="manualReloadCache()">
@@ -1888,7 +1897,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.3.0"></script>
+<script type="module" src="js/main.js?v=13.3.1"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

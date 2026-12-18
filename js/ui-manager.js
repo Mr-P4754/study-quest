@@ -8,8 +8,9 @@ import {
     playData,
     runtimeState,
     GUIDE_DATA,
+    RARITY_ORDER,
     saveGame
-} from './state.js?v=13.3.0';
+} from './state.js?v=13.3.1';
 
 import {
     getDisplayName,
@@ -19,17 +20,18 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.3.0';
+} from './utils.js?v=13.3.1';
 
 import {
     cloudSync,
     normalizeGiftCode,
     redeemGiftCodeApi,
+    refreshMasterFromGas,
     parseTransferQrPayload,
     downloadData,
     promptPendingSyncConflictIfReady
-} from './api.js?v=13.3.0';
-import { generateAvatarSvg, AVATAR_PARTS_CATALOG, AVATAR_PARTS_DEF } from './avatar-engine.js?v=13.3.0';
+} from './api.js?v=13.3.1';
+import { generateAvatarSvg, AVATAR_PARTS_CATALOG, AVATAR_PARTS_DEF } from './avatar-engine.js?v=13.3.1';
 import {
     THEME_CATALOG,
     THEME_CLASS_LIST,
@@ -37,9 +39,9 @@ import {
     isThemeUnlocked,
     resolveValidThemeId,
     buildThemePreviewHtml
-} from './theme-catalog.js?v=13.3.0';
-import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.3.0';
-import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.3.0';
+} from './theme-catalog.js?v=13.3.1';
+import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.3.1';
+import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.3.1';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',
@@ -167,21 +169,45 @@ export async function filterSubjects() {
 /**
  * 現在のキャッシュ取得状況をバージョンモーダル内に描画
  */
+function buildMasterStatusSummaryHtml() {
+    const charCount = Array.isArray(rawData.characters) ? rawData.characters.length : 0;
+    const heldCount = Array.isArray(rawData.heldItems) ? rawData.heldItems.length : 0;
+    const updatedAt = rawData.masterUpdatedAt ? escapeGiftHtml(String(rawData.masterUpdatedAt)) : '未記録';
+    const srcLabelMap = { gas: 'GAS最新', static: '静的ミラー', cache: 'オフライン' };
+    const srcLabel = srcLabelMap[rawData.masterSource] || '読込済';
+    const srcBg = rawData.masterSource === 'gas' ? '#dbeafe' : '#f1f5f9';
+    const srcColor = rawData.masterSource === 'gas' ? '#1d4ed8' : '#475569';
+    return `
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 14px; margin-top: 10px; text-align: left;">
+            <div style="font-weight: bold; font-size: 12px; color: #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <span>🧬 マスターデータ（キャラ・持ち物等）</span>
+                <span style="background: ${srcBg}; color: ${srcColor}; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold;">${srcLabel}</span>
+            </div>
+            <div style="font-size: 11px; color: #475569; margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <span>キャラ <b>${charCount}</b>体 / 持ち物 <b>${heldCount}</b>種</span>
+                <span style="color: #64748b; font-size: 10px;">更新: ${updatedAt}</span>
+            </div>
+        </div>
+    `;
+}
+
 export async function renderQuestionCacheStatus() {
     const container = document.getElementById('cache-status-container');
     if (!container) return;
 
+    const masterHtml = buildMasterStatusSummaryHtml();
+
     if (typeof window.getQuestionCacheStatus !== 'function') {
-        container.innerHTML = '<div class="text-xs text-gray">キャッシュ情報を取得できません。</div>';
+        container.innerHTML = masterHtml + '<div class="text-xs text-gray">キャッシュ情報を取得できません。</div>';
         return;
     }
 
-    container.innerHTML = '<div class="text-xs text-gray" style="padding: 6px 0;">⏳ キャッシュ状態を確認中...</div>';
+    container.innerHTML = masterHtml + '<div class="text-xs text-gray" style="padding: 6px 0;">⏳ キャッシュ状態を確認中...</div>';
     const list = await window.getQuestionCacheStatus();
 
     if (!list || list.length === 0) {
-        container.innerHTML = `
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-top: 12px; text-align: left;">
+        container.innerHTML = masterHtml + `
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-top: 8px; text-align: left;">
                 <div style="font-weight: bold; font-size: 12px; color: #64748b; margin-bottom: 4px;">📦 問題キャッシュ（IndexedDB）状態</div>
                 <div style="font-size: 11px; color: #f59e0b;">⚠️ キャッシュ未保存（「全学年を一括強制同期」を押すと全問即時保存されます）</div>
             </div>
@@ -231,8 +257,8 @@ export async function renderQuestionCacheStatus() {
         </div>`;
     }).join('');
 
-    container.innerHTML = `
-        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin-top: 12px; text-align: left;">
+    container.innerHTML = masterHtml + `
+        <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin-top: 8px; text-align: left;">
             <div style="font-weight: bold; font-size: 12px; color: #334155; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                 <span>📦 保存済みキャッシュ一覧（合計 ${totalQ.toLocaleString()}問）</span>
                 <span style="background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold;">${sortedItems.length}学年 保存済</span>
@@ -245,11 +271,49 @@ export async function renderQuestionCacheStatus() {
 }
 
 /**
- * 全学年の一括強制同期（小1〜高3）
+ * マスターデータ（新キャラ・持ち物・ショップ・ギフト等）を GAS から即時強制同期
+ */
+export async function syncMasterDataNow() {
+    if (typeof window.showConfirm === 'function') {
+        const ok = await window.showConfirm("✨ キャラ・持ち物・ショップ等の最新マスターデータをサーバーから今すぐ強制同期しますか？\n\n・Google ドライブ上の最新マスターJSONを直結取得\n・追加直後の新キャラや図鑑・限定販売を即座に反映\n（※所持キャラやXPなどのセーブデータには影響しません）");
+        if (!ok) return;
+    }
+
+    const btnMaster = document.getElementById('btn-sync-master');
+    const originalText = btnMaster ? btnMaster.innerHTML : '✨ キャラ・マスターを今すぐ強制同期';
+    if (btnMaster) {
+        btnMaster.disabled = true;
+        btnMaster.style.opacity = '0.7';
+        btnMaster.innerHTML = '⏳ 最新マスターを取得中...';
+    }
+
+    try {
+        const res = await refreshMasterFromGas({ force: true, reason: 'manual_master_sync' });
+        if (!res || !res.success) {
+            throw new Error(res?.error || '最新マスターデータの取得に失敗しました。');
+        }
+        await renderQuestionCacheStatus();
+        const repairedNote = (Array.isArray(res.repairedRarityIds) && res.repairedRarityIds.length > 0)
+            ? `\n・レアリティ自動修復: ${res.repairedRarityIds.length}体`
+            : '';
+        await showAlert(`🎉 最新マスターデータの同期が完了しました！\n\n・キャラクター: ${res.characterCount} 体\n・持ち物: ${res.heldItemCount} 種\n・更新日時: ${res.updatedAt || '不明'}${repairedNote}\n\n図鑑・ショップへ即座に反映されました！`);
+    } catch (e) {
+        await showAlert("マスター同期エラー: " + (e.message || e));
+    } finally {
+        if (btnMaster) {
+            btnMaster.innerHTML = originalText;
+            btnMaster.disabled = false;
+            btnMaster.style.opacity = '1';
+        }
+    }
+}
+
+/**
+ * 全学年＋マスターの一括強制同期（小1〜高3＋キャラ等）
  */
 export async function syncAllGradesNow() {
     if (typeof window.showConfirm === 'function') {
-        const ok = await window.showConfirm("🚀 全学年（小1〜高3）の問題データを一括強制同期しますか？\n\n・Google ドライブ上の最新JSONをすべて直結取得\n・IndexedDBキャッシュを全学年一新\n・中1や小3の最新問題も一発で同期されます\n（※キャラクターやセーブデータには影響しません）");
+        const ok = await window.showConfirm("🚀 最新マスター（新キャラ等）と全学年（小1〜高3）の問題データを一括強制同期しますか？\n\n・Google ドライブ上の最新JSONをすべて直結取得\n・新キャラ図鑑とIndexedDB問題キャッシュを全学年一新\n（※所持キャラやXPなどのセーブデータには影響しません）");
         if (!ok) return;
     }
 
@@ -264,6 +328,11 @@ export async function syncAllGradesNow() {
         if (typeof window.forceSyncAllGrades !== 'function') {
             throw new Error('同期エンジンが利用できません。');
         }
+
+        if (btnAll) {
+            btnAll.innerHTML = '⏳ 最新マスター（キャラ等）を取得中...';
+        }
+        const masterRes = await refreshMasterFromGas({ force: true, reason: 'sync_all_grades' });
 
         let syncedCount = 0;
         let totalQuestions = 0;
@@ -290,7 +359,11 @@ export async function syncAllGradesNow() {
             window.filterSubjects();
         }
 
-        await showAlert(`🎉 全学年の一括強制同期が完了しました！\n\n・同期成功: ${syncedCount}/${results.length} 学年\n・通常問題: 合計 ${totalQuestions.toLocaleString()} 問\n・タイピング: 合計 ${totalTyping.toLocaleString()} 問\n\n全学年が最新の状態で即座にプレイ可能です！`);
+        const masterLine = (masterRes && masterRes.success)
+            ? `・マスター: キャラ ${masterRes.characterCount} 体（更新: ${masterRes.updatedAt || '不明'}）\n`
+            : '・マスター: 同期スキップ（通信エラー）\n';
+
+        await showAlert(`🎉 一括強制同期が完了しました！\n\n${masterLine}・問題同期成功: ${syncedCount}/${results.length} 学年\n・通常問題: 合計 ${totalQuestions.toLocaleString()} 問\n・タイピング: 合計 ${totalTyping.toLocaleString()} 問\n\n最新データで即座にプレイ可能です！`);
     } catch (e) {
         await showAlert("一括同期エラー: " + (e.message || e));
     } finally {
@@ -1358,7 +1431,8 @@ export function applyGiftCodeReward(reward) {
         const charaObj = (rawData.characterMap && rawData.characterMap[rId])
             || (rawData.characters || []).find(c => String(c.id) === rId);
         const targetId = charaObj ? String(charaObj.id) : rId;
-        const rarity = charaObj ? charaObj.rarity : 'R';
+        const rarity = charaObj ? charaObj.rarity : '';
+        const displayRarity = rarity || 'NEW';
         const charaName = charaObj ? charaObj.name : `キャラクター (ID: ${rId})`;
 
         if (!gameState.charaInventory) gameState.charaInventory = {};
@@ -1367,12 +1441,21 @@ export function applyGiftCodeReward(reward) {
                 level: 1,
                 count: qty,
                 exp: 0,
-                currentRarity: rarity,
+                ...(rarity ? { currentRarity: rarity } : {}),
                 heldItem: null
             };
         } else {
             if (typeof gameState.charaInventory[targetId].level !== 'number' || gameState.charaInventory[targetId].level < 1) {
                 gameState.charaInventory[targetId].level = 1;
+            }
+            if (rarity) {
+                const masterIdx = RARITY_ORDER.indexOf(rarity);
+                const curIdx = gameState.charaInventory[targetId].currentRarity
+                    ? RARITY_ORDER.indexOf(gameState.charaInventory[targetId].currentRarity)
+                    : -1;
+                if (masterIdx >= 0 && curIdx < masterIdx) {
+                    gameState.charaInventory[targetId].currentRarity = rarity;
+                }
             }
             gameState.charaInventory[targetId].count = (Number(gameState.charaInventory[targetId].count) || 0) + qty;
         }
@@ -1383,7 +1466,7 @@ export function applyGiftCodeReward(reward) {
 
         visualHtml = `
             ${imgHtml}
-            <div class="gift-code-reward-main">[${escapeGiftHtml(rarity)}] ${escapeGiftHtml(charaName)} ×${qty}</div>
+            <div class="gift-code-reward-main">[${escapeGiftHtml(displayRarity)}] ${escapeGiftHtml(charaName)} ×${qty}</div>
         `;
 
         if (bonusExp > 0) {
@@ -1394,7 +1477,7 @@ export function applyGiftCodeReward(reward) {
         const qty = Math.max(1, amount || 1);
         const heldObj = (rawData.heldItems || []).find(h => String(h.id) === rId);
         const targetId = heldObj ? String(heldObj.id) : rId;
-        const rarity = heldObj ? heldObj.rarity : 'R';
+        const rarity = heldObj ? heldObj.rarity : 'NEW';
         const itemName = heldObj ? heldObj.name : `持ち物 (ID: ${rId})`;
 
         if (!gameState.heldItemInventory) gameState.heldItemInventory = {};
@@ -1592,6 +1675,19 @@ export async function submitGiftCode() {
             return;
         }
 
+        // 未同期の最新キャラ／持ち物IDを受け取った場合、報酬描画前にGASから最新マスターを1回自動再取得
+        const rewardType = String(res.reward.rewardType || '').toUpperCase();
+        const rewardId = String(res.reward.rewardId || '').trim();
+        if (rewardId && (rewardType === 'CHARA' || rewardType === 'HELD_ITEM')) {
+            const isKnown = rewardType === 'CHARA'
+                ? Boolean((rawData.characterMap && rawData.characterMap[rewardId]) || (rawData.characters || []).some(c => String(c.id) === rewardId))
+                : (rawData.heldItems || []).some(h => String(h.id) === rewardId);
+            if (!isKnown) {
+                if (submitBtn) submitBtn.innerText = '🔄 最新キャラデータを同期中...';
+                await refreshMasterFromGas({ force: true, timeoutMs: 12000, reason: 'gift_code_unknown_id' }).catch(() => {});
+            }
+        }
+
         // 受取済みリストへ登録 ＆ 報酬付与
         if (!gameState.claimedGiftCodes.includes(code)) {
             gameState.claimedGiftCodes.push(code);
@@ -1606,6 +1702,8 @@ export async function submitGiftCode() {
         if (typeof window !== 'undefined') {
             if (typeof window.updateAllXpDisplays === 'function') window.updateAllXpDisplays();
             if (typeof window.checkTitles === 'function') window.checkTitles();
+            if (typeof window.renderZukan === 'function') window.renderZukan();
+            if (typeof window.renderHeldItemZukan === 'function') window.renderHeldItemZukan();
         }
 
         inputEl.value = '';

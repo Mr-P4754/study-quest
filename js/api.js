@@ -4,27 +4,28 @@
 
 import {
     API_URL, SAVE_API_URL, STATIC_DATA_BASE_URL, GRADE_STATIC_FILE_MAP,
+    RARITY_ORDER,
     rawData, gameState, dailyMissions, runtimeState, saveGame,
     getSaveRevision, setSaveRevision,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=13.3.0';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.3.0';
-import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.3.0';
-import { resolveValidThemeId } from './theme-catalog.js?v=13.3.0';
+} from './state.js?v=13.3.1';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.3.1';
+import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.3.1';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.3.1';
 import {
     parseDateTime,
     getCachedGradeData,
     saveCachedGradeData,
     clearQuestionCache,
     getQuestionCacheStatus
-} from './api/question-cache-db.js?v=13.3.0';
+} from './api/question-cache-db.js?v=13.3.1';
 import {
     createSavePayload,
     validateSaveData,
     CloudSyncQueue,
     cloudSync
-} from './api/cloud-sync-queue.js?v=13.3.0';
+} from './api/cloud-sync-queue.js?v=13.3.1';
 
 // Facade 後方互換 re-export (REQ-MOD02)
 export {
@@ -516,6 +517,9 @@ export async function downloadData(overrideParams = null) {
             setSaveRevision(typeof json.revision === 'number' ? json.revision : 0);
             cloudSync.clearConflictState();
 
+            // クラウド復元データに未同期時仮レアリティ（例: 本来URがR保存）があればマスター基準で自動修復
+            repairInventoryRaritiesFromMaster({ saveIfRepaired: false });
+
             // セーブ実行（安全ガード通過＆二重バックアップ退避）
             saveGame();
 
@@ -958,6 +962,185 @@ export function startIdleGradePrefetch() {
     }
 }
 
+// GASマスター再取得のセッション制御（40人一斉起動時のGASスパイク防止＆多重実行抑止）
+let _masterRefreshPromise = null;
+let _gasMasterSyncedThisSession = false;
+
+export function resetMasterRefreshState() {
+    _masterRefreshPromise = null;
+    _gasMasterSyncedThisSession = false;
+}
+
+/**
+ * 所持インベントリ内のキャラレアリティがマスター定義を下回っている場合（未同期時の仮保存等）に自動修復
+ * @param {{ saveIfRepaired?: boolean }} [options]
+ * @returns {string[]} 修復したキャラクターID配列
+ */
+export function repairInventoryRaritiesFromMaster(options = {}) {
+    const saveIfRepaired = Boolean(options && options.saveIfRepaired);
+    const invMap = gameState && gameState.charaInventory;
+    if (!invMap || typeof invMap !== 'object') return [];
+    if (!Array.isArray(rawData.characters) || rawData.characters.length === 0) return [];
+
+    const repairedIds = [];
+    Object.keys(invMap).forEach(charId => {
+        const inv = invMap[charId];
+        if (!inv || typeof inv !== 'object') return;
+        const strId = String(charId || '').trim();
+        if (!strId || inv.isStudyel || strId.startsWith('studyel_')) return;
+
+        const master = (rawData.characterMap && rawData.characterMap[strId])
+            || rawData.characters.find(c => String(c.id) === strId);
+        if (!master || master.isStudyel || !master.rarity) return;
+
+        const masterIdx = RARITY_ORDER.indexOf(master.rarity);
+        if (masterIdx < 0) return;
+
+        const curIdx = inv.currentRarity ? RARITY_ORDER.indexOf(inv.currentRarity) : -1;
+        if (!inv.currentRarity || curIdx < masterIdx) {
+            inv.currentRarity = master.rarity;
+            repairedIds.push(strId);
+        }
+    });
+
+    if (repairedIds.length > 0) {
+        console.log('[SQ-Master] 所持キャラのレアリティ不整合をマスター基準で自動修復しました:', repairedIds);
+        if (saveIfRepaired) {
+            try {
+                saveGame();
+            } catch (e) {
+                console.warn('[SQ-Master] レアリティ修復後の保存スキップ:', e);
+            }
+        }
+    }
+
+    return repairedIds;
+}
+
+/**
+ * プレイヤーの所持インベントリ（キャラ・持ち物）のうち、現在の rawData マスターに未掲載の通常IDを検出
+ * @returns {{ characters: string[], heldItems: string[] }}
+ */
+export function findMissingOwnedMasterIds() {
+    const missingChars = [];
+    const missingHeld = [];
+
+    const charInv = gameState && gameState.charaInventory;
+    if (charInv && typeof charInv === 'object') {
+        const charList = Array.isArray(rawData.characters) ? rawData.characters : [];
+        Object.keys(charInv).forEach(id => {
+            const strId = String(id || '').trim();
+            if (!strId) return;
+            const entry = charInv[id];
+            if (!entry || entry.isStudyel || strId.startsWith('studyel_')) return;
+            const exists = Boolean(
+                (rawData.characterMap && rawData.characterMap[strId])
+                || charList.some(c => String(c.id) === strId)
+            );
+            if (!exists) missingChars.push(strId);
+        });
+    }
+
+    const heldInv = gameState && gameState.heldItemInventory;
+    if (heldInv && typeof heldInv === 'object') {
+        const heldList = Array.isArray(rawData.heldItems) ? rawData.heldItems : [];
+        Object.keys(heldInv).forEach(id => {
+            const strId = String(id || '').trim();
+            if (!strId) return;
+            const exists = heldList.some(h => String(h.id) === strId);
+            if (!exists) missingHeld.push(strId);
+        });
+    }
+
+    return { characters: missingChars, heldItems: missingHeld };
+}
+
+/**
+ * GAS 本番 API (?action=master) から最新マスターデータを取得して rawData へ即時反映
+ * - ギフトコードで未知の新キャラ/持ち物を獲得した直後
+ * - 起動時に静的JSONミラーに未掲載の所持IDを検知した時
+ * - 管理・手動「強制同期」実行時
+ * @param {{ force?: boolean, timeoutMs?: number, reason?: string }} [options]
+ */
+export async function refreshMasterFromGas(options = {}) {
+    const force = Boolean(options && options.force);
+    const timeoutMs = Math.max(3000, Number(options && options.timeoutMs) || 15000);
+    const reason = String((options && options.reason) || 'manual');
+
+    if (!force && _gasMasterSyncedThisSession) {
+        return {
+            success: true,
+            skipped: true,
+            source: rawData.masterSource || 'gas',
+            characterCount: Array.isArray(rawData.characters) ? rawData.characters.length : 0,
+            heldItemCount: Array.isArray(rawData.heldItems) ? rawData.heldItems.length : 0,
+            updatedAt: rawData.masterUpdatedAt || ''
+        };
+    }
+
+    if (_masterRefreshPromise) {
+        return _masterRefreshPromise;
+    }
+
+    const task = (async () => {
+        const search = (typeof window !== 'undefined' && window.location) ? String(window.location.search || '') : '';
+        const isDebug = search.includes('debug=true');
+        const url = isDebug
+            ? ('http://localhost:8000/sample_api.json?action=master&t=' + Date.now())
+            : (API_URL + '?action=master&t=' + Date.now());
+
+        const controller = new AbortController();
+        const timerId = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+            clearTimeout(timerId);
+            if (!res.ok) throw new Error(`HTTP通信エラー: ${res.status}`);
+            const json = await res.json();
+            if (!json || typeof json !== 'object' || json.error || !Array.isArray(json.characters)) {
+                throw new Error(json?.message || json?.error || 'マスターデータ形式が不正です');
+            }
+
+            const repairedIds = applyMasterPayload(json, { source: 'gas' });
+            _gasMasterSyncedThisSession = true;
+
+            if (typeof window !== 'undefined') {
+                try {
+                    if (typeof window.checkTitles === 'function') window.checkTitles();
+                    if (typeof window.checkAdminGifts === 'function') window.checkAdminGifts();
+                    if (typeof window.renderZukan === 'function') window.renderZukan();
+                    if (typeof window.renderHeldItemZukan === 'function') window.renderHeldItemZukan();
+                    if (typeof window.updateTitleInfo === 'function') window.updateTitleInfo();
+                } catch (uiErr) {
+                    console.warn('[SQ-Master] マスター更新後のUI再描画スキップ:', uiErr);
+                }
+            }
+
+            console.log(`[SQ-Master] GAS最新マスター同期完了 (${reason}): キャラ${rawData.characters.length}体 / 持ち物${rawData.heldItems.length}種 (更新: ${rawData.masterUpdatedAt || 'N/A'})`);
+            return {
+                success: true,
+                skipped: false,
+                source: 'gas',
+                characterCount: rawData.characters.length,
+                heldItemCount: rawData.heldItems.length,
+                repairedRarityIds: repairedIds,
+                updatedAt: rawData.masterUpdatedAt || ''
+            };
+        } catch (err) {
+            clearTimeout(timerId);
+            console.warn(`[SQ-Master] GAS最新マスター同期失敗 (${reason}):`, err?.message || err);
+            return {
+                success: false,
+                error: err?.message || String(err)
+            };
+        } finally {
+            _masterRefreshPromise = null;
+        }
+    })();
+
+    _masterRefreshPromise = task;
+    return task;
+}
+
 export async function fetchData() {
     try {
         const search = (typeof window !== 'undefined' && window.location) ? String(window.location.search || '') : '';
@@ -970,6 +1153,7 @@ export async function fetchData() {
         const isDebug = search.includes('debug=true');
         const forceGas = params.get('source') === 'gas';
         let data = null;
+        let masterSource = 'gas';
 
         // 1. 最優先: GitHub Pages 静的JSONミラー（./data/manifest.json + ./data/master.json, GAS負荷 0）
         if (!isDebug && !forceGas) {
@@ -983,6 +1167,7 @@ export async function fetchData() {
                         const staticMaster = await res.json();
                         if (staticMaster && typeof staticMaster === 'object' && Array.isArray(staticMaster.characters)) {
                             data = staticMaster;
+                            masterSource = 'static';
                             console.log('[SQ-Data] GitHub Pages 静的マスターJSONから高速ロードしました（GAS負荷 0）');
                         }
                     }
@@ -1001,6 +1186,8 @@ export async function fetchData() {
                 const res = await fetch(url);
                 if (!res.ok) throw new Error(`HTTP通信エラー: ${res.status}`);
                 data = await res.json();
+                masterSource = 'gas';
+                _gasMasterSyncedThisSession = true;
             } catch (fetchErr) {
                 console.warn('[SQ-Data] マスターデータ取得失敗（オフラインの可能性）:', fetchErr.message);
                 let cachedMasterRaw = null;
@@ -1010,11 +1197,76 @@ export async function fetchData() {
                 if (cachedMasterRaw) {
                     try {
                         data = JSON.parse(cachedMasterRaw);
+                        masterSource = 'cache';
                         console.log('[SQ-Data] オフライン用マスターキャッシュを展開しました。');
                     } catch (parseErr) {}
                 }
                 if (!data) throw fetchErr;
             }
+        }
+
+        applyMasterPayload(data, { source: masterSource });
+
+        // 静的ミラー読込後、所持インベントリに未掲載IDがある場合は1回だけGAS最新マスターへ自動補完（通常時は0リクエスト）
+        if (masterSource === 'static' && !isDebug) {
+            const missingOwned = findMissingOwnedMasterIds();
+            if (missingOwned.characters.length > 0 || missingOwned.heldItems.length > 0) {
+                console.log('[SQ-Data] 静的マスター未掲載の所持IDを検知したためGAS最新マスターへ自動補完します:', missingOwned);
+                await refreshMasterFromGas({ force: false, timeoutMs: 12000, reason: 'missing_owned_id' }).catch(() => {});
+            }
+        }
+
+        // 復習リスト（revengeList）の誤消去防止:
+        // ?action=master 取得直後はオンデマンド問題が未ロードのため、ここではフィルタしない。
+        // 全12学年ロード完了後のみ cleanupMissingRevengeIds() を安全実行する。
+
+        // 旧形式統合データで全学年問題が入っている場合はその学年を登録
+        if (rawData.questions && rawData.questions.length > 0) {
+            rawData.questions.forEach(q => {
+                if (q.grade) rawData.loadedGrades.add(q.grade.toString().trim());
+            });
+            cleanupMissingRevengeIds();
+        }
+
+        document.getElementById('loading-screen')?.classList.add('hidden');
+        document.getElementById('title-screen')?.classList.remove('hidden');
+
+        if (typeof window.checkTitles === 'function') window.checkTitles();
+        if (typeof window.checkAdminGifts === 'function') window.checkAdminGifts();
+
+        // 初期学年のバックグラウンド先行ロード（前回学年、ConfigのactiveGrade、または小4）
+        const defaultGrade = (rawData.config && rawData.config.activeGrade) || (gameState && gameState.lastGrade) || '小4';
+        ensureGradeLoaded(defaultGrade)
+            .then(() => {
+                // 初期学年ロード完了後、残りの全学年をバックグラウンドで先読み開始
+                startIdleGradePrefetch();
+            })
+            .catch(err => {
+                console.warn('[SQ-Data] 初期学年先読みエラー:', err);
+                startIdleGradePrefetch();
+            });
+
+        console.log(`[SQ-Data] マスター読込完了: キャラ${rawData.characters.length}体 / ボス${rawData.bosses.length}体 (取得元: ${rawData.masterSource || masterSource} / 更新: ${rawData.masterUpdatedAt || 'N/A'})`);
+    } catch(e) {
+        console.error('[SQ-Data] データフェッチ失敗:', e);
+        const errBox = document.getElementById('error-message');
+        if (errBox) {
+            errBox.innerText = e.message;
+            errBox.style.display = 'block';
+        }
+    }
+}
+
+/**
+ * 取得済みマスターJSONをパースして rawData へ展開し、ローカルキャッシュ保存＆レアリティ修復を実行
+ * @param {Object} data
+ * @param {{ source?: string }} [options]
+ * @returns {string[]} レアリティ自動修復対象となったキャラID配列
+ */
+export function applyMasterPayload(data, options = {}) {
+        if (!data || typeof data !== 'object') return [];
+        if (options && options.source) {
+            rawData.masterSource = options.source;
         }
 
         // オンライン取得成功時にマスターデータを安全にローカルキャッシュ（オフライン起動保証）
@@ -1254,47 +1506,12 @@ export async function fetchData() {
         // スタディエル復元（UR成体および動的ID chara_... の冪等登録）
         if (typeof window !== 'undefined' && typeof window.StudyelEngine?.restoreCharacters === 'function') {
             window.StudyelEngine.restoreCharacters();
+            // 復元されたスタディエル成体も characterMap へ確実に反映
+            normalizeCharacterDictionary();
         }
 
-        // 復習リスト（revengeList）の誤消去防止:
-        // ?action=master 取得直後はオンデマンド問題が未ロードのため、ここではフィルタしない。
-        // 全12学年ロード完了後のみ cleanupMissingRevengeIds() を安全実行する。
-
-        // 旧形式統合データで全学年問題が入っている場合はその学年を登録
-        if (rawData.questions && rawData.questions.length > 0) {
-            rawData.questions.forEach(q => {
-                if (q.grade) rawData.loadedGrades.add(q.grade.toString().trim());
-            });
-            cleanupMissingRevengeIds();
-        }
-
-        document.getElementById('loading-screen')?.classList.add('hidden');
-        document.getElementById('title-screen')?.classList.remove('hidden');
-
-        if (typeof window.checkTitles === 'function') window.checkTitles();
-        if (typeof window.checkAdminGifts === 'function') window.checkAdminGifts();
-
-        // 初期学年のバックグラウンド先行ロード（前回学年、ConfigのactiveGrade、または小4）
-        const defaultGrade = (rawData.config && rawData.config.activeGrade) || (gameState && gameState.lastGrade) || '小4';
-        ensureGradeLoaded(defaultGrade)
-            .then(() => {
-                // 初期学年ロード完了後、残りの全学年をバックグラウンドで先読み開始
-                startIdleGradePrefetch();
-            })
-            .catch(err => {
-                console.warn('[SQ-Data] 初期学年先読みエラー:', err);
-                startIdleGradePrefetch();
-            });
-
-        console.log(`[SQ-Data] マスター読込完了: キャラ${rawData.characters.length}体 / ボス${rawData.bosses.length}体 (更新: ${data.updatedAt || 'N/A'})`);
-    } catch(e) {
-        console.error('[SQ-Data] データフェッチ失敗:', e);
-        const errBox = document.getElementById('error-message');
-        if (errBox) {
-            errBox.innerText = e.message;
-            errBox.style.display = 'block';
-        }
-    }
+        // 未同期ギフト獲得等で仮レアリティ保存された所持キャラをマスター基準で自動修復
+        return repairInventoryRaritiesFromMaster({ saveIfRepaired: true });
 }
 
 /**
@@ -1304,12 +1521,15 @@ function normalizeCharacterDictionary() {
     if (!Array.isArray(rawData.characters)) return;
     const aliasMap = {};
     rawData.characters.forEach(c => {
-        const strId = (c.id || c.ID || '').toString();
+        const strId = (c.id || c.ID || '').toString().trim();
         if (strId) {
             aliasMap[strId] = c;
-            const numId = parseInt(strId, 10);
-            if (!isNaN(numId)) {
-                aliasMap[('000' + numId).slice(-3)] = c; // "001", "002"...
+            if (/^\d+$/.test(strId)) {
+                const numId = parseInt(strId, 10);
+                aliasMap[String(numId)] = c;
+                if (numId >= 0 && numId < 1000) {
+                    aliasMap[String(numId).padStart(3, '0')] = c; // "001", "002"...
+                }
             }
         }
     });

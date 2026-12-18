@@ -18,10 +18,10 @@ import {
     MISSION_COMPLETE_REQUIRED,
     saveGame,
     scheduleSaveGame
-} from '../state.js?v=13.3.0';
+} from '../state.js?v=13.3.1';
 
-import { cloudSync } from '../api.js?v=13.3.0';
-import { extractStudyelFormKey } from '../studyel-engine.js?v=13.3.0';
+import { cloudSync } from '../api.js?v=13.3.1';
+import { extractStudyelFormKey } from '../studyel-engine.js?v=13.3.1';
 
 import {
     showAlert,
@@ -29,7 +29,7 @@ import {
     returnToCurrentCategory,
     closeAllCategoryModals,
     updateCategoryBadges
-} from '../ui-manager.js?v=13.3.0';
+} from '../ui-manager.js?v=13.3.1';
 
 let currentTitleCategory = 'all';
 

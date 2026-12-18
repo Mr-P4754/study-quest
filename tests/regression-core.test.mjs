@@ -4,7 +4,7 @@
 // Ver 12.2.1 監査修正23要件 ＋ Ver 12.3.0 新機能（ローカルQR・デイリー7/9・SW遅延キャッシュ）回帰テスト
 // ============================================================================
 
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -1765,6 +1765,258 @@ describe('Ver 13.3.0: 称号74種・ボスHP2万/5万・2頭身全身アバタ�
         assert.equal(questExploreMod.calcRogueDtScale(NaN), 1.0, 'NaNは1.0へ安全フォールバック');
     });
 });
+
+describe('Ver 13.3.1: 新キャラ追加直後のギフト受取・図鑑反映・レアリティ自動修復＆強制マスター同期 (Fix A〜D)', () => {
+    let origFetch;
+    let origShowConfirm;
+    let origShowAlert;
+    let origGetCacheStatus;
+    let origRenderZukan;
+
+    beforeEach(() => {
+        origFetch = globalThis.fetch;
+        origShowConfirm = window.showConfirm;
+        origShowAlert = window.showAlert;
+        origGetCacheStatus = window.getQuestionCacheStatus;
+        origRenderZukan = window.renderZukan;
+
+        resetDomMock();
+        localStorage.clear();
+        apiMod.resetStaticManifestCache();
+        apiMod.resetMasterRefreshState();
+
+        stateMod.rawData.characters = [
+            { id: '1', ID: '1', name: '基本キャラ', '名前': '基本キャラ', rarity: 'N', 'レア': 'N', type: 'ATK', value: 1.2, imageUrl: 'https://lh3.googleusercontent.com/d/BASE_IMG_1' }
+        ];
+        stateMod.rawData.characterMap = { '1': stateMod.rawData.characters[0], '001': stateMod.rawData.characters[0] };
+        stateMod.rawData.heldItems = [];
+        stateMod.rawData.bosses = [];
+        stateMod.rawData.randomBosses = [];
+        stateMod.rawData.shopItems = [];
+        stateMod.rawData.gifts = [];
+        stateMod.rawData.limitedShop = [];
+        stateMod.rawData.masterUpdatedAt = '2026/12/12 08:06:32';
+        stateMod.rawData.masterSource = 'static';
+
+        stateMod.gameState.charaInventory = {
+            '1': { level: 1, count: 1, exp: 0, currentRarity: 'N', heldItem: null }
+        };
+        stateMod.gameState.heldItemInventory = {};
+        stateMod.gameState.claimedGiftCodes = [];
+        stateMod.gameState.xp = 0;
+        window.renderZukan = gachaMod.renderZukan;
+    });
+
+    afterEach(() => {
+        globalThis.fetch = origFetch;
+        window.showConfirm = origShowConfirm;
+        window.showAlert = origShowAlert;
+        window.getQuestionCacheStatus = origGetCacheStatus;
+        window.renderZukan = origRenderZukan;
+        apiMod.resetStaticManifestCache();
+        apiMod.resetMasterRefreshState();
+    });
+
+    it('[Fix A] 未同期キャラをギフト獲得してもRで汚染されず、マスター適用時に既存のR誤保存URキャラが自動修復されること', () => {
+        // 1. マスター未掲載の217を直接適用しても currentRarity:'R' を書き込まず [NEW] 表示に留める
+        const fallbackHtml = uiMod.applyGiftCodeReward({
+            rewardType: 'CHARA',
+            rewardId: '217',
+            amount: 1,
+            title: '新キャラテスト'
+        });
+        assert.equal(stateMod.gameState.charaInventory['217'].count, 1);
+        assert.equal(stateMod.gameState.charaInventory['217'].currentRarity, undefined, '未同期時に仮Rを保存しないこと');
+        assert.ok(fallbackHtml.includes('[NEW]'));
+
+        // 2. 既に旧バージョンで誤って 'R' 保存されてしまった217と、N→UR進化済みの1を用意
+        stateMod.gameState.charaInventory['217'].currentRarity = 'R';
+        stateMod.gameState.charaInventory['1'].currentRarity = 'UR';
+
+        const repaired = apiMod.applyMasterPayload({
+            updatedAt: '2026/12/18 17:05:05',
+            characters: [
+                { ID: '1', '名前': '基本キャラ', 'レア': 'N', 'タイプ': 'ATK', '補正値': 1.2, '画像URL': 'https://drive.google.com/file/d/BASE_IMG_1/view?usp=drive_link' },
+                { ID: '217', '名前': '魔法少女T', 'レア': 'UR', 'タイプ': 'ATK', '補正値': 2.25, '画像URL': 'https://drive.google.com/file/d/1Ch5MnjhyBp2ECQKdAV8yIl_aOw576oYm/view?usp=drive_link' }
+            ]
+        }, { source: 'gas' });
+
+        assert.deepEqual(repaired, ['217'], '誤保存された217のみが自動修復されること');
+        assert.equal(stateMod.gameState.charaInventory['217'].currentRarity, 'UR', '本来URのキャラがURへ自動修復されること');
+        assert.equal(stateMod.gameState.charaInventory['1'].currentRarity, 'UR', '進化済みキャラは降格されないこと');
+
+        // 3. 図鑑に実画像＋UR＋キャラ名で正常描画されること
+        const grid = makeEl('zukan-grid');
+        gachaMod.renderZukan();
+        const html = grid.children.map(el => el.innerHTML).join('\n');
+        assert.ok(html.includes('魔法少女T'));
+        assert.ok(html.includes('rarity-UR'));
+        assert.ok(html.includes('https://lh3.googleusercontent.com/d/1Ch5MnjhyBp2ECQKdAV8yIl_aOw576oYm=s160-k-rw-lo-l80'));
+    });
+
+    it('[Fix B] submitGiftCode が未知キャラID受取時に自動でGAS最新マスターを再取得し、足跡にならず実画像・UR・図鑑へ即時反映すること', async () => {
+        const inputEl = makeEl('gift-code-input');
+        const submitBtn = makeEl('btn-submit-gift-code');
+        const resultCard = makeEl('gift-code-result-card');
+        const zukanGrid = makeEl('zukan-grid');
+        makeEl('gift-code-feedback');
+        makeEl('gift-code-char-count');
+
+        let gasMasterCalls = 0;
+        globalThis.fetch = async (url, init) => {
+            const u = String(url);
+            if (init && init.method === 'POST') {
+                const body = JSON.parse(init.body);
+                if (body.code === 'SAMPLE07') {
+                    return {
+                        ok: true,
+                        status: 200,
+                        json: async () => ({
+                            status: 'success',
+                            reward: { title: '新キャラ配布', rewardType: 'CHARA', rewardId: '217', amount: 1, bonusExp: 0 }
+                        })
+                    };
+                }
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({
+                        status: 'success',
+                        reward: { title: '既存キャラ配布', rewardType: 'CHARA', rewardId: '1', amount: 1, bonusExp: 0 }
+                    })
+                };
+            }
+            if (u.includes('action=master')) {
+                gasMasterCalls++;
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({
+                        updatedAt: '2026/12/18 17:05:05',
+                        characters: [
+                            { ID: '1', '名前': '基本キャラ', 'レア': 'N', 'タイプ': 'ATK', '補正値': 1.2, '画像URL': 'https://drive.google.com/file/d/BASE_IMG_1/view?usp=drive_link' },
+                            { ID: '217', '名前': '魔法少女T', 'レア': 'UR', 'タイプ': 'ATK', '補正値': 2.25, '画像URL': 'https://drive.google.com/file/d/1Ch5MnjhyBp2ECQKdAV8yIl_aOw576oYm/view?usp=drive_link' }
+                        ]
+                    })
+                };
+            }
+            throw new Error('Unexpected fetch: ' + u);
+        };
+
+        // 1. 既知ID(1) の場合は GAS マスター再取得を走らせない（不要通信0）
+        inputEl.value = 'KNOWN001';
+        await uiMod.submitGiftCode();
+        assert.equal(gasMasterCalls, 0, '既知キャラID受取時はGASマスター再取得しないこと');
+
+        // 2. 未知ID(217) の場合は GAS マスターを自動再取得し、実画像・UR・図鑑へ即時反映
+        inputEl.value = 'SAMPLE07';
+        await uiMod.submitGiftCode();
+        assert.equal(gasMasterCalls, 1, '未知キャラID受取時にGAS最新マスターを1回自動再取得すること');
+        assert.ok(resultCard.innerHTML.includes('https://lh3.googleusercontent.com/d/1Ch5MnjhyBp2ECQKdAV8yIl_aOw576oYm=s0-rw-lo-l75'), 'ギフト結果に実画像が表示されること');
+        assert.ok(resultCard.innerHTML.includes('[UR] 魔法少女T ×1'), 'ギフト結果に正規レアリティとキャラ名が表示されること');
+        assert.equal(resultCard.innerHTML.includes('gift-code-reward-icon">🐾'), false, '足跡アイコンフォールバックにならないこと');
+        assert.equal(stateMod.gameState.charaInventory['217'].currentRarity, 'UR');
+        assert.equal(submitBtn.disabled, false);
+
+        const zukanHtml = zukanGrid.children.map(el => el.innerHTML).join('\n');
+        assert.ok(zukanHtml.includes('魔法少女T'), '受取直後に図鑑へ新キャラが即時反映されていること');
+    });
+
+    it('[Fix C] fetchData は通常起動時はGAS負荷0を維持し、静的ミラー未掲載の所持ID検知時のみ1回自動GAS補完すること', async () => {
+        let gasMasterCalls = 0;
+        globalThis.fetch = async (url) => {
+            const u = String(url);
+            if (u.includes('manifest.json')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({
+                        schemaVersion: 1,
+                        masterFile: 'master.json',
+                        masterUpdatedAt: '2026/12/12 08:06:32',
+                        grades: {}
+                    })
+                };
+            }
+            if (u.includes('master.json')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({
+                        updatedAt: '2026/12/12 08:06:32',
+                        characters: [
+                            { ID: '1', '名前': '基本キャラ', 'レア': 'N', 'タイプ': 'ATK', '補正値': 1.2, '画像URL': 'https://drive.google.com/file/d/BASE_IMG_1/view?usp=drive_link' }
+                        ]
+                    })
+                };
+            }
+            if (u.includes('action=master')) {
+                gasMasterCalls++;
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({
+                        updatedAt: '2026/12/18 17:05:05',
+                        characters: [
+                            { ID: '1', '名前': '基本キャラ', 'レア': 'N', 'タイプ': 'ATK', '補正値': 1.2, '画像URL': 'https://drive.google.com/file/d/BASE_IMG_1/view?usp=drive_link' },
+                            { ID: '217', '名前': '魔法少女T', 'レア': 'UR', 'タイプ': 'ATK', '補正値': 2.25, '画像URL': 'https://drive.google.com/file/d/1Ch5MnjhyBp2ECQKdAV8yIl_aOw576oYm/view?usp=drive_link' }
+                        ]
+                    })
+                };
+            }
+            return { ok: false, status: 404, json: async () => ({}) };
+        };
+
+        // 1. 通常ユーザー（所持ID=1のみ、すべて静的ミラー内）→ GAS負荷 0
+        await apiMod.fetchData();
+        assert.equal(gasMasterCalls, 0, '未掲載所持IDが無い場合はGASへ通信しないこと');
+        assert.equal(stateMod.rawData.masterSource, 'static');
+
+        // 2. 新キャラ217（誤ってR保存済）を所持しているユーザー → 自動でGASへ1回だけ補完＆UR修復
+        apiMod.resetStaticManifestCache();
+        apiMod.resetMasterRefreshState();
+        stateMod.gameState.charaInventory['217'] = { level: 1, count: 1, exp: 0, currentRarity: 'R', heldItem: null };
+        await apiMod.fetchData();
+        assert.equal(gasMasterCalls, 1, '未掲載所持ID検知時にGAS最新マスターへ1回自動補完すること');
+        assert.equal(stateMod.rawData.masterSource, 'gas');
+        assert.ok(stateMod.rawData.characterMap['217'], '補完後に217がマスター辞書へ登録されること');
+        assert.equal(stateMod.gameState.charaInventory['217'].currentRarity, 'UR', '起動時補完と同時にURへ自動修復されること');
+    });
+
+    it('[Fix D] syncMasterDataNow により手動で最新マスターをGAS強制同期し、キャッシュ状態表示が更新されること', async () => {
+        const container = makeEl('cache-status-container');
+        makeEl('btn-sync-master');
+        window.showConfirm = async () => true;
+        window.showAlert = async () => true;
+        window.getQuestionCacheStatus = async () => [];
+
+        globalThis.fetch = async (url) => {
+            if (String(url).includes('action=master')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    json: async () => ({
+                        updatedAt: '2026/12/18 17:05:05',
+                        characters: [
+                            { ID: '1', '名前': '基本キャラ', 'レア': 'N', 'タイプ': 'ATK', '補正値': 1.2 },
+                            { ID: '217', '名前': '魔法少女T', 'レア': 'UR', 'タイプ': 'ATK', '補正値': 2.25 }
+                        ],
+                        heldItems: [{ ID: 'h1', 'アイテム名': 'テスト道具', 'レア': 'SR', 'タイプ': 'ATK', '効果値': 1.1 }]
+                    })
+                };
+            }
+            throw new Error('Unexpected fetch');
+        };
+
+        await uiMod.syncMasterDataNow();
+        assert.ok(stateMod.rawData.characterMap['217']);
+        assert.equal(stateMod.rawData.masterUpdatedAt, '2026/12/18 17:05:05');
+        assert.ok(container.innerHTML.includes('GAS最新'));
+        assert.ok(container.innerHTML.includes('2026/12/18 17:05:05'));
+        assert.ok(container.innerHTML.includes('<b>2</b>体'));
+    });
+});
+
 
 
 

@@ -13,7 +13,7 @@ import {
     FARM_DEFAULT_SLOTS,
     FARM_MAX_SLOTS,
     HELD_ITEM_PITY_MAX
-} from '../state.js?v=13.3.0';
+} from '../state.js?v=13.3.1';
 
 /**
  * クラウドセーブ用送信ペイロードの生成ヘルパー
