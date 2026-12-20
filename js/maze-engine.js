@@ -3,7 +3,7 @@
 // Ver 13.4.0: 『🗺️ めいろクエスト』メインエンジン
 // ・学年・教科・単元指定（quiz-adapter.js 共通API連動）
 // ・学習問題量拡充（カギ2問突破・ゴール最終試練・学びの石碑・補給クイズ）
-// ・2頭身アバター＆オトモ描画・タップ自動移動・スワイプ・十字パッド・QRゴースト対決
+// ・2頭身アバター＆オトモ描画・タップ自動移動・スワイプ・十字パッド・探索同一番人キャラ戦闘
 // ============================================================================
 
 import {
@@ -14,8 +14,8 @@ import {
     saveGame,
     getDefaultMazeState,
     normalizeMazeState
-} from './state.js?v=13.4.2';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.2';
+} from './state.js?v=13.4.3';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.3';
 
 import {
     playSE,
@@ -25,7 +25,7 @@ import {
     isValidImgUrl,
     getOptimizedImgUrl,
     renderSafeImg
-} from './utils.js?v=13.4.2';
+} from './utils.js?v=13.4.3';
 
 import {
     updateUI,
@@ -33,21 +33,21 @@ import {
     getCharaStats,
     applyBattleStartHeldItemBuffs,
     showCutIn
-} from './battle-core.js?v=13.4.2';
+} from './battle-core.js?v=13.4.3';
 
 import {
     getRogueEnemyChar,
     getOtomoPassive
-} from './quest-explore.js?v=13.4.2';
+} from './quest-explore.js?v=13.4.3';
 
 import {
     closeAllCategoryModals,
     returnToCurrentCategory,
     showAlert,
     showConfirm
-} from './ui-manager.js?v=13.4.2';
+} from './ui-manager.js?v=13.4.3';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.2';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.4.3';
 
 import {
     loadQuestionPool,
@@ -61,20 +61,13 @@ import {
     getCharaMaster,
     getCharaPrimaryAttr,
     getAttrEmoji
-} from './quiz-adapter.js?v=13.4.2';
-
-import {
-    openQrShareModal,
-    registerShareHandler,
-    packAvatarCode,
-    unpackAvatarCode
-} from './qr-share-core.js?v=13.4.2';
+} from './quiz-adapter.js?v=13.4.3';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.2';
+} from './adventure-tutorial.js?v=13.4.3';
 
 import {
     MAZE_TILE,
@@ -85,7 +78,7 @@ import {
     bfsMazeDistances,
     reconstructMazePath,
     generateMazeWorld
-} from './adventure/maze-defs.js?v=13.4.2';
+} from './adventure/maze-defs.js?v=13.4.3';
 
 let _initialized = false;
 let _domMounted = false;
@@ -98,7 +91,6 @@ const mzState = {
     grade: '',
     subject: 'ALL',
     unit: 'ALL',
-    friendGhost: null, // { seed, courseId, clearSec, steps, avatar, msg }
 
     active: false,
     paused: false,
@@ -201,46 +193,6 @@ function preloadPlayerAvatarImage() {
 }
 
 // ============================================================================
-// QR ゴースト共有（?sq_share=maze:1:...）
-// ============================================================================
-
-function buildMazeQrPayload() {
-    const summary = mzState.lastClearSummary;
-    const world = mzState.world;
-    return {
-        v: 1,
-        c: summary?.courseId || world?.courseId || mzState.courseId || 'normal',
-        s: summary?.seed || world?.seed || getDailyMazeSeed(),
-        t: summary ? Math.round(summary.clearSec * 10) / 10 : 0,
-        st: summary ? summary.steps : 0,
-        a: packAvatarCode()
-    };
-}
-
-function applyIncomingMazeShare(decoded) {
-    if (!decoded || !decoded.data) {
-        showAlert('⚠️ 迷路QRデータの読み込みに失敗しました。');
-        return false;
-    }
-    const d = decoded.data;
-    const courseId = MAZE_COURSES[d.c] ? d.c : 'normal';
-    const seed = Math.abs(parseInt(d.s, 10) || 123456);
-    const { avatar, msg } = unpackAvatarCode(d.a);
-    mzState.friendGhost = {
-        courseId,
-        seed,
-        clearSec: Number(d.t) > 0 ? Number(d.t) : null,
-        steps: parseInt(d.st, 10) || 0,
-        avatar,
-        msg: msg || 'この迷路、何秒でクリアできる？'
-    };
-    mzState.courseId = courseId;
-    playSE('win');
-    openMazeSetup();
-    return true;
-}
-
-// ============================================================================
 // 遅延DOMマウント（strict `mz-` IDプレフィックス）
 // ============================================================================
 
@@ -262,15 +214,6 @@ function ensureDomMounted() {
                     <button type="button" id="mz-setup-help-btn" class="mz-help-pill" title="あそびかた">❓</button>
                     <button type="button" id="mz-setup-close-x" class="modal-close-icon" aria-label="閉じる">✕</button>
                 </div>
-            </div>
-
-            <div id="mz-friend-banner" class="adv-friend-banner hidden">
-                <div id="mz-friend-avatar" style="width:40px;height:40px;flex-shrink:0;"></div>
-                <div style="flex:1;min-width:0;">
-                    <div style="font-weight:800;color:#059669;">🤝 フレンド迷路に挑戦中！</div>
-                    <div id="mz-friend-desc" style="font-size:0.74rem;"></div>
-                </div>
-                <button type="button" id="mz-friend-clear-btn" class="adv-icon-btn" style="min-height:30px;font-size:0.72rem;">解除</button>
             </div>
 
             <div class="mz-section-label">
@@ -317,8 +260,7 @@ function ensureDomMounted() {
 
             <button type="button" id="mz-start-btn" class="mz-start-cta">🗺️ 迷宮へ出発する！</button>
 
-            <div class="mz-sub-actions">
-                <button type="button" id="mz-qr-btn" class="menu-btn btn-orange">📷 QR対戦</button>
+            <div class="mz-close-row">
                 <button type="button" id="mz-setup-close-btn" class="menu-btn btn-gray">閉じる</button>
             </div>
         </div>
@@ -346,7 +288,6 @@ function ensureDomMounted() {
 
         <div class="mz-banner">
             <span id="mz-banner-msg">🗝️ カギを集めて 🏁 ゴールを目指そう！</span>
-            <span id="mz-ghost-pill" class="mz-ghost-pill hidden"></span>
         </div>
 
         <main class="mz-body">
@@ -442,9 +383,7 @@ function ensureDomMounted() {
                 <div class="mz-result-cell">クイズ正解<b id="mz-res-quiz">0 / 0</b></div>
                 <div class="mz-result-cell">合計獲得XP<b id="mz-res-xp" style="color:#d97706;">+0 XP</b></div>
             </div>
-            <div id="mz-res-ghost-msg" style="font-size:0.8rem;font-weight:700;color:#059669;margin-bottom:8px;"></div>
             <div class="adv-btn-row">
-                <button type="button" id="mz-res-share-btn" class="menu-btn btn-orange">📷 この迷路の挑戦状QRを作る</button>
                 <button type="button" id="mz-res-again-btn" class="menu-btn btn-blue">✨ 新しい迷路へ挑戦</button>
                 <button type="button" id="mz-res-close-btn" class="menu-btn btn-gray">メニューへもどる</button>
             </div>
@@ -460,19 +399,11 @@ function bindDomEvents() {
     document.getElementById('mz-setup-close-btn')?.addEventListener('click', closeMazeSetup);
     document.getElementById('mz-setup-help-btn')?.addEventListener('click', () => openAdventureTutorial('maze'));
 
-    document.getElementById('mz-friend-clear-btn')?.addEventListener('click', () => {
-        mzState.friendGhost = null;
-        renderSetupState();
-    });
-
     document.querySelectorAll('#mz-course-grid .mz-course-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const cId = btn.dataset.course;
             if (!MAZE_COURSES[cId]) return;
             mzState.courseId = cId;
-            if (mzState.friendGhost && mzState.friendGhost.courseId !== cId) {
-                mzState.friendGhost = null;
-            }
             playSE('count');
             renderSetupState();
         });
@@ -501,15 +432,6 @@ function bindDomEvents() {
     });
 
     document.getElementById('mz-start-btn')?.addEventListener('click', () => startMazePlay());
-    document.getElementById('mz-qr-btn')?.addEventListener('click', () => {
-        openQrShareModal({
-            mode: 'maze',
-            title: '🗺️ めいろクエスト 挑戦状QR',
-            subtitle: '同じ迷路シードをQRコードで友達に送ろう！',
-            payload: buildMazeQrPayload(),
-            onScanSuccess: (decoded) => applyIncomingMazeShare(decoded)
-        });
-    });
 
     document.getElementById('mz-btn-mute')?.addEventListener('click', () => {
         toggleMute();
@@ -550,18 +472,8 @@ function bindDomEvents() {
         handleCanvasTapToMove(gx, gy);
     });
 
-    document.getElementById('mz-res-share-btn')?.addEventListener('click', () => {
-        openQrShareModal({
-            mode: 'maze',
-            title: '🗺️ クリア迷路の挑戦状QR',
-            subtitle: 'この迷路と自分のタイムを友達に送って勝負しよう！',
-            payload: buildMazeQrPayload(),
-            onScanSuccess: (decoded) => applyIncomingMazeShare(decoded)
-        });
-    });
     document.getElementById('mz-res-again-btn')?.addEventListener('click', () => {
         document.getElementById('mz-result-overlay')?.classList.add('hidden');
-        mzState.friendGhost = null;
         startMazePlay();
     });
     document.getElementById('mz-res-close-btn')?.addEventListener('click', () => {
@@ -618,22 +530,6 @@ function renderSetupState() {
     document.querySelectorAll('#mz-course-grid .mz-course-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.course === mzState.courseId);
     });
-
-    const friendBanner = document.getElementById('mz-friend-banner');
-    if (friendBanner) {
-        if (mzState.friendGhost) {
-            friendBanner.classList.remove('hidden');
-            const avEl = document.getElementById('mz-friend-avatar');
-            const descEl = document.getElementById('mz-friend-desc');
-            if (avEl) avEl.innerHTML = generateAvatarSvg(mzState.friendGhost.avatar, 40);
-            if (descEl) {
-                const tStr = mzState.friendGhost.clearSec ? `目標 ${mzState.friendGhost.clearSec.toFixed(1)}秒 / ${mzState.friendGhost.steps}歩` : `シード #${mzState.friendGhost.seed}`;
-                descEl.textContent = `${tStr}「${mzState.friendGhost.msg}」`;
-            }
-        } else {
-            friendBanner.classList.add('hidden');
-        }
-    }
 }
 
 function assignMazeGuardianCharacters(world, courseId) {
@@ -730,10 +626,8 @@ async function startMazePlay() {
     clearAllMzTimers();
     preloadPlayerAvatarImage();
 
-    const courseId = mzState.friendGhost ? mzState.friendGhost.courseId : mzState.courseId;
-    const seed = mzState.friendGhost
-        ? mzState.friendGhost.seed
-        : (courseId === 'daily' ? getDailyMazeSeed() : Math.floor(Math.random() * 899999 + 100000));
+    const courseId = mzState.courseId;
+    const seed = courseId === 'daily' ? getDailyMazeSeed() : Math.floor(Math.random() * 899999 + 100000);
 
     const world = generateMazeWorld(courseId, seed);
     assignMazeGuardianCharacters(world, courseId);
@@ -777,16 +671,6 @@ async function startMazePlay() {
     document.getElementById('mz-result-overlay')?.classList.add('hidden');
     document.getElementById('mz-quiz-overlay')?.classList.add('hidden');
     document.getElementById('mz-screen')?.classList.remove('hidden');
-
-    const ghostPill = document.getElementById('mz-ghost-pill');
-    if (ghostPill) {
-        if (mzState.friendGhost && mzState.friendGhost.clearSec) {
-            ghostPill.textContent = `🤝 目標 ${mzState.friendGhost.clearSec.toFixed(1)}秒`;
-            ghostPill.classList.remove('hidden');
-        } else {
-            ghostPill.classList.add('hidden');
-        }
-    }
 
     updateMazeMuteIcon();
     setBanner(`🗝️ カギを ${world.keys.length}個 集めて 🏁 ゴールを目指そう！（${mzState.grade}・${mzState.subject === 'ALL' ? '全教科' : mzState.subject}）`);
@@ -1622,7 +1506,6 @@ function finishMazeClear() {
     const elSteps = document.getElementById('mz-res-steps');
     const elQuiz = document.getElementById('mz-res-quiz');
     const elXp = document.getElementById('mz-res-xp');
-    const elGhost = document.getElementById('mz-res-ghost-msg');
 
     if (elRank) elRank.textContent = rank;
     if (elSub) elSub.textContent = `${cfg.label} 突破！（📕+${redPages} 📘+${bluePages}）`;
@@ -1630,16 +1513,6 @@ function finishMazeClear() {
     if (elSteps) elSteps.textContent = `${mzState.steps}歩`;
     if (elQuiz) elQuiz.textContent = `${mzState.quizCorrect} / ${mzState.quizTotal} (${acc}%)`;
     if (elXp) elXp.textContent = `+${totalXp.toLocaleString()} XP`;
-    if (elGhost) {
-        if (mzState.friendGhost && mzState.friendGhost.clearSec) {
-            const beat = clearSec <= mzState.friendGhost.clearSec;
-            elGhost.textContent = beat
-                ? `🏆 フレンド記録（${mzState.friendGhost.clearSec.toFixed(1)}秒）を上回った！`
-                : `🤝 フレンド記録（${mzState.friendGhost.clearSec.toFixed(1)}秒）まであと ${(clearSec - mzState.friendGhost.clearSec).toFixed(1)}秒！`;
-        } else {
-            elGhost.textContent = `シード #${w.seed}（QRで友達と同じ迷路を勝負できるよ！）`;
-        }
-    }
 
     updateMazeHud();
     scheduleMzTimeout(() => {
@@ -1910,7 +1783,6 @@ function mazeLoop(now) {
 export function initMazeEngine() {
     if (_initialized) return;
     _initialized = true;
-    registerShareHandler('maze', (decoded) => applyIncomingMazeShare(decoded));
 }
 
 export const MazeEngine = {

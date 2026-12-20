@@ -5,7 +5,7 @@
 // ・読み札・取り札は歴史的仮名遣い表記（ひらがな/漢字・縦書き/横書き切替）
 // ・上の句と下の句の間に正確な2秒間合い（字幕＆Web Speech API音声双方）
 // ・既存アドベンチャー共通タイム残量バー（.adv-timer-track / .adv-timer-fill）を流用
-// ・スタディエル（文系）・キャラファーム・タイクーンBC・国語成績表・QRゴースト連動
+// ・スタディエル（文系）・キャラファーム・タイクーンBC・国語成績表連動
 // ============================================================================
 
 import {
@@ -14,43 +14,34 @@ import {
     saveGame,
     getDefaultKarutaState,
     normalizeKarutaState
-} from './state.js?v=13.4.2';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.2';
+} from './state.js?v=13.4.3';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.3';
 
 import {
     playSE,
     stopBGM
-} from './utils.js?v=13.4.2';
+} from './utils.js?v=13.4.3';
 
 import {
     closeAllCategoryModals,
     returnToCurrentCategory,
-    showAlert,
     showConfirm
-} from './ui-manager.js?v=13.4.2';
-
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.2';
+} from './ui-manager.js?v=13.4.3';
 
 import {
     recordAnswerResult,
     finalizeAdventurePlay
-} from './quiz-adapter.js?v=13.4.2';
-
-import {
-    openQrShareModal,
-    registerShareHandler,
-    packAvatarCode,
-    unpackAvatarCode
-} from './qr-share-core.js?v=13.4.2';
+} from './quiz-adapter.js?v=13.4.3';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.2';
+} from './adventure-tutorial.js?v=13.4.3';
 
 import {
     KARUTA_KAMI_SHIMO_GAP_MS,
+    KARUTA_BOARD_SIZE,
     KARUTA_COLOR_META,
     KARUTA_CPU_LEVELS,
     KARUTA_SPEED_MS,
@@ -62,9 +53,9 @@ import {
     computeKarutaKimarijiMap,
     getPoemMasteryLevel,
     bumpPoemMastery
-} from './adventure/karuta-defs.js?v=13.4.2';
+} from './adventure/karuta-defs.js?v=13.4.3';
 
-import { createMazeRng } from './adventure/maze-defs.js?v=13.4.2';
+import { createMazeRng } from './adventure/maze-defs.js?v=13.4.3';
 
 let _initialized = false;
 let _domMounted = false;
@@ -74,7 +65,6 @@ const krState = {
     setId: 'blue',
     cpuLevel: 'easy',
     rounds: 10,
-    friendGhost: null,   // { setId, seed, score, avgMs, avatar, msg }
 
     active: false,
     playing: false,
@@ -102,6 +92,7 @@ const krState = {
     lastRevealedKami: '',
     lastRevealedShimo: '',
     inGapPause: false,
+    shimoReadingDone: false,
     gapAccumMs: 0,
     remainMs: 0,
     totalLimitMs: 0,
@@ -111,6 +102,7 @@ const krState = {
     speechStartTimer: null,
     speechEndTimer: null,
     shimoStartTimer: null,
+    shimoEndTimer: null,
     onVoiceCancelledDuringRound: null,
 
     typeTimer: null,
@@ -165,6 +157,10 @@ function stopKarutaSpeech() {
     if (krState.shimoStartTimer !== null) {
         clearTimeout(krState.shimoStartTimer);
         krState.shimoStartTimer = null;
+    }
+    if (krState.shimoEndTimer !== null) {
+        clearTimeout(krState.shimoEndTimer);
+        krState.shimoEndTimer = null;
     }
     try {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -238,6 +234,7 @@ function clearAllKarutaTimers() {
     }
     krState.onVoiceCancelledDuringRound = null;
     krState.inGapPause = false;
+    krState.shimoReadingDone = false;
     stopKarutaSpeech();
 }
 
@@ -257,45 +254,6 @@ function countMasteredPoems(masteryStr) {
         if (masteryStr[i] !== '0') c++;
     }
     return c;
-}
-
-// ============================================================================
-// QR ゴースト共有 (?sq_share=karuta:1:...)
-// ============================================================================
-
-function buildKarutaQrPayload() {
-    const sum = krState.lastResultSummary;
-    return {
-        v: 1,
-        st: sum?.setId || krState.setId || 'blue',
-        s: sum?.seed || krState.seed || 123456,
-        sc: sum ? sum.playerScore : 0,
-        av: sum ? sum.avgMs : 0,
-        a: packAvatarCode()
-    };
-}
-
-function applyIncomingKarutaShare(decoded) {
-    if (!decoded || !decoded.data) {
-        showAlert('⚠️ かるたQRデータの読み込みに失敗しました。');
-        return false;
-    }
-    const d = decoded.data;
-    const validSet = KARUTA_CARD_SETS.some(s => s.id === d.st) ? d.st : 'blue';
-    const seed = Math.abs(parseInt(d.s, 10) || 123456);
-    const { avatar, msg } = unpackAvatarCode(d.a);
-    krState.friendGhost = {
-        setId: validSet,
-        seed,
-        score: Math.max(0, parseInt(d.sc, 10) || 0),
-        avgMs: Math.max(0, parseInt(d.av, 10) || 0),
-        avatar,
-        msg: msg || '百人一首で早取り勝負しよう！'
-    };
-    krState.setId = validSet;
-    playSE('win');
-    openKarutaSetup();
-    return true;
 }
 
 // ============================================================================
@@ -323,15 +281,6 @@ function ensureDomMounted() {
                 </div>
             </div>
 
-            <div id="kr-friend-banner" class="adv-friend-banner hidden">
-                <div id="kr-friend-avatar" style="width:40px;height:40px;flex-shrink:0;"></div>
-                <div style="flex:1;min-width:0;">
-                    <div style="font-weight:800;color:#059669;">🤝 フレンドかるたに挑戦中！</div>
-                    <div id="kr-friend-desc" style="font-size:0.74rem;"></div>
-                </div>
-                <button type="button" id="kr-friend-clear-btn" class="adv-icon-btn" style="min-height:30px;font-size:0.72rem;">解除</button>
-            </div>
-
             <div class="kr-mode-tabs">
                 <button type="button" class="kr-mode-tab active" data-kr-mode="versus">⚔️ CPU対戦</button>
                 <button type="button" class="kr-mode-tab" data-kr-mode="timeattack">⏱️ タイムアタック</button>
@@ -346,9 +295,9 @@ function ensureDomMounted() {
                     <div id="kr-cpu-row" class="adv-form-row">
                         <label for="kr-cpu-select">🤖 つよさ</label>
                         <select id="kr-cpu-select" class="adv-select">
-                            <option value="easy">🌱 みならい(6枚)</option>
-                            <option value="normal">🔥 だんい(9枚)</option>
-                            <option value="hard">⚡ めいじん(12枚)</option>
+                            <option value="easy">🌱 みならい(長め)</option>
+                            <option value="normal">🔥 だんい(ふつう)</option>
+                            <option value="hard">⚡ めいじん(短め)</option>
                         </select>
                     </div>
                     <div class="adv-form-row">
@@ -386,8 +335,7 @@ function ensureDomMounted() {
 
             <button type="button" id="kr-start-btn" class="kr-start-cta">🎴 スタート！</button>
 
-            <div class="kr-sub-actions">
-                <button type="button" id="kr-qr-btn" class="menu-btn btn-orange">📷 QR対戦</button>
+            <div class="kr-close-row">
                 <button type="button" id="kr-setup-close-btn" class="menu-btn btn-gray">閉じる</button>
             </div>
         </div>
@@ -450,9 +398,8 @@ function ensureDomMounted() {
                 <div class="mz-result-cell">初習得（図鑑）<b id="kr-res-new" style="color:#16a34a;">+0首</b></div>
                 <div class="mz-result-cell">合計獲得XP<b id="kr-res-xp" style="color:#d97706;">+0 XP</b></div>
             </div>
-            <div id="kr-res-ghost" style="font-size:0.8rem;font-weight:700;color:#059669;margin-bottom:8px;"></div>
+            <div id="kr-res-note" style="font-size:0.8rem;font-weight:700;color:#059669;margin-bottom:8px;">📖 獲得した札は全100首図鑑に記録されたよ！</div>
             <div class="adv-btn-row">
-                <button type="button" id="kr-res-share-btn" class="menu-btn btn-orange">📷 かるた挑戦状QRを作る</button>
                 <button type="button" id="kr-res-again-btn" class="menu-btn btn-green">🔁 もう一勝負！</button>
                 <button type="button" id="kr-res-zukan-btn" class="menu-btn btn-blue">📖 図鑑で復習する</button>
                 <button type="button" id="kr-res-close-btn" class="menu-btn btn-gray">メニューへもどる</button>
@@ -537,11 +484,6 @@ function bindKarutaDomEvents() {
         openKarutaZukan();
     });
 
-    document.getElementById('kr-friend-clear-btn')?.addEventListener('click', () => {
-        krState.friendGhost = null;
-        renderKarutaSetup();
-    });
-
     document.querySelectorAll('[data-kr-mode]').forEach(btn => {
         btn.addEventListener('click', () => {
             const m = btn.dataset.krMode;
@@ -552,11 +494,7 @@ function bindKarutaDomEvents() {
     });
 
     document.getElementById('kr-set-select')?.addEventListener('change', (e) => {
-        const nextSet = e.target.value;
-        krState.setId = nextSet;
-        if (krState.friendGhost && krState.friendGhost.setId !== nextSet) {
-            krState.friendGhost = null;
-        }
+        krState.setId = e.target.value;
         playSE('count');
         renderKarutaSetup();
     });
@@ -597,15 +535,6 @@ function bindKarutaDomEvents() {
     document.getElementById('kr-btn-voice-toggle')?.addEventListener('click', () => togglePref('voice'));
 
     document.getElementById('kr-start-btn')?.addEventListener('click', () => startKarutaMatch());
-    document.getElementById('kr-qr-btn')?.addEventListener('click', () => {
-        openQrShareModal({
-            mode: 'karuta',
-            title: '🎴 カルタクエスト 挑戦状QR',
-            subtitle: '同じ札セット・出題順で友達と早取り対決しよう！',
-            payload: buildKarutaQrPayload(),
-            onScanSuccess: (decoded) => applyIncomingKarutaShare(decoded)
-        });
-    });
 
     document.getElementById('kr-btn-exit')?.addEventListener('click', confirmExitKaruta);
     document.getElementById('kr-btn-replay')?.addEventListener('click', () => {
@@ -617,18 +546,8 @@ function bindKarutaDomEvents() {
         }
     });
 
-    document.getElementById('kr-res-share-btn')?.addEventListener('click', () => {
-        openQrShareModal({
-            mode: 'karuta',
-            title: '🎴 かるた結果の挑戦状QR',
-            subtitle: 'この札セットと自分の平均タイムを友達に送ろう！',
-            payload: buildKarutaQrPayload(),
-            onScanSuccess: (decoded) => applyIncomingKarutaShare(decoded)
-        });
-    });
     document.getElementById('kr-res-again-btn')?.addEventListener('click', () => {
         document.getElementById('kr-result-overlay')?.classList.add('hidden');
-        krState.friendGhost = null;
         startKarutaMatch();
     });
     document.getElementById('kr-res-zukan-btn')?.addEventListener('click', () => {
@@ -717,22 +636,6 @@ function renderKarutaSetup() {
     if (advSum) {
         advSum.textContent = `${prefs.voice ? '音声ON' : '音声OFF'}・${prefs.vertical ? '縦' : '横'}・${prefs.kana ? '仮名' : '漢字'}`;
     }
-
-    const fb = document.getElementById('kr-friend-banner');
-    if (fb) {
-        if (krState.friendGhost) {
-            fb.classList.remove('hidden');
-            const avEl = document.getElementById('kr-friend-avatar');
-            const dEl = document.getElementById('kr-friend-desc');
-            if (avEl) avEl.innerHTML = generateAvatarSvg(krState.friendGhost.avatar, 40);
-            if (dEl) {
-                const avgTxt = krState.friendGhost.avgMs > 0 ? ` / 平均 ${(krState.friendGhost.avgMs / 1000).toFixed(2)}秒` : '';
-                dEl.textContent = `目標 ${krState.friendGhost.score}枚${avgTxt}「${krState.friendGhost.msg}」`;
-            }
-        } else {
-            fb.classList.add('hidden');
-        }
-    }
 }
 
 // ============================================================================
@@ -762,8 +665,8 @@ async function startKarutaMatch() {
     runtimeState.bgmSuppressed = true;
     stopBGM();
 
-    const setId = krState.friendGhost ? krState.friendGhost.setId : krState.setId;
-    const seed = krState.friendGhost ? krState.friendGhost.seed : Math.floor(Math.random() * 899999 + 100000);
+    const setId = krState.setId;
+    const seed = Math.floor(Math.random() * 899999 + 100000);
     const rng = createMazeRng(seed);
 
     const pool = getKarutaPoemsBySet(setId);
@@ -854,7 +757,7 @@ function startNextKarutaRound() {
     const poem = krState.deckQueue[krState.roundIndex];
     const prefs = getPrefs();
     const cpuCfg = KARUTA_CPU_LEVELS[krState.cpuLevel] || KARUTA_CPU_LEVELS.easy;
-    const boardSize = krState.mode === 'timeattack' ? 9 : cpuCfg.boardSize;
+    const boardSize = cpuCfg.boardSize || KARUTA_BOARD_SIZE;
 
     const roundRng = createMazeRng(krState.seed + (krState.roundIndex + 1) * 7919);
     const decoys = shuffleWithRng(krState.activePool.filter(p => p.id !== poem.id), roundRng).slice(0, boardSize - 1);
@@ -871,6 +774,7 @@ function startNextKarutaRound() {
     krState.lastRevealedKami = '';
     krState.lastRevealedShimo = '';
     krState.inGapPause = false;
+    krState.shimoReadingDone = false;
     krState.gapAccumMs = 0;
 
     const km = krState.activeKimariji.get(poem.id) || { len: 1, text: '' };
@@ -901,15 +805,32 @@ function startNextKarutaRound() {
     let nonSpaceShown = 0;
     let kamiTextDone = false;
     let kamiSpeechDone = !voiceSyncActive;
+    let shimoTextDone = false;
+    let shimoSpeechDone = !voiceSyncActive;
     let gapStarted = false;
     let shimoRevealStarted = false;
     const roundToken = krState.speechToken;
 
-    // タイム残量バー（既存 .adv-timer-track / .adv-timer-fill 流用・2秒間合い中は減算を一時停止）
-    const kmTimeMs = km.len * kamiStepMs;
+    const updateShimoDoneFlag = () => {
+        krState.shimoReadingDone = Boolean(shimoTextDone && (!voiceSyncActive || shimoSpeechDone));
+    };
+
+    // タイム残量バー（全難易度9枚統一・残時間で難易度を調整・2秒間合い中は減算を一時停止）
+    // ・みならい(easy): 下の句すべてを読み終わったあとも十分に探せる長めの残時間（＋読み終わり保証）
+    // ・だんい(normal): 下の句を読み終わる前後で勝負する標準バランス
+    // ・めいじん(hard): 上の句＋2秒間合い＋下の句の出だしで早取り勝負
+    const estKamiMs = voiceSyncActive
+        ? Math.max(targetKamiMs, Math.round((poem.kamiSpeech.length * 195) / rate))
+        : Math.max(kamiStr.length * kamiStepMs, 2200);
+    const estShimoMs = voiceSyncActive
+        ? Math.max(targetShimoMs, Math.round((poem.shimoSpeech.length * 195) / rate))
+        : Math.max(shimoStr.length * shimoStepMs, 1600);
+    const jitterMs = Math.round(roundRng() * (cpuCfg.jitterMs || 0));
     const totalLimitMs = krState.mode === 'versus'
-        ? Math.max(4500, kmTimeMs + cpuCfg.afterKmMs + Math.round(roundRng() * cpuCfg.jitterMs))
-        : 12000;
+        ? (cpuCfg.afterShimoMs != null
+            ? Math.max(5500, estKamiMs + estShimoMs + cpuCfg.afterShimoMs + jitterMs)
+            : Math.max(4200, estKamiMs + (cpuCfg.afterKamiMs || 1100) + jitterMs))
+        : Math.max(14000, estKamiMs + estShimoMs + 6000);
     krState.totalLimitMs = totalLimitMs;
     krState.remainMs = totalLimitMs;
 
@@ -943,12 +864,23 @@ function startNextKarutaRound() {
                 if (!krState.playing || !krState.currentPoem || krState.roundResolved) return;
                 if (shimoIdx < shimoStr.length) {
                     krState.lastRevealedShimo += shimoStr[shimoIdx++];
+                    if (shimoIdx >= shimoStr.length) {
+                        shimoTextDone = true;
+                        clearInterval(krState.typeTimer);
+                        krState.typeTimer = null;
+                        updateShimoDoneFlag();
+                    }
                     renderYomiDisplay();
                 } else {
+                    shimoTextDone = true;
                     clearInterval(krState.typeTimer);
                     krState.typeTimer = null;
+                    updateShimoDoneFlag();
                 }
             }, shimoStepMs);
+        } else {
+            shimoTextDone = true;
+            updateShimoDoneFlag();
         }
     };
 
@@ -961,19 +893,38 @@ function startNextKarutaRound() {
                 u2.rate = rate;
                 u2.pitch = 1.0;
                 krState.activeUtterance = u2;
+                const onU2Finished = () => {
+                    if (krState.shimoEndTimer !== null) {
+                        clearTimeout(krState.shimoEndTimer);
+                        krState.shimoEndTimer = null;
+                    }
+                    if (krState.speechToken !== roundToken) return;
+                    shimoSpeechDone = true;
+                    updateShimoDoneFlag();
+                };
+                const armShimoEndWatchdog = () => {
+                    if (krState.shimoEndTimer !== null) return;
+                    const maxShimoSpeechMs = Math.max(4000, Math.round((poem.shimoSpeech.length * 280) / rate) + 1800);
+                    krState.shimoEndTimer = setTimeout(onU2Finished, maxShimoSpeechMs);
+                };
                 // TTSエンジンの発話立ち上がり完了(onstart)と字幕開始を同時発火させる
                 u2.onstart = () => {
                     if (krState.speechToken !== roundToken) return;
+                    armShimoEndWatchdog();
                     beginShimoSubtitle();
                 };
+                u2.onend = onU2Finished;
                 u2.onerror = () => {
                     if (krState.speechToken !== roundToken) return;
+                    shimoSpeechDone = true;
                     beginShimoSubtitle();
+                    updateShimoDoneFlag();
                 };
                 // onstart を発火しないブラウザ向けの安全フォールバック（400ms上限）
                 krState.shimoStartTimer = setTimeout(() => {
                     krState.shimoStartTimer = null;
                     if (krState.speechToken !== roundToken) return;
+                    armShimoEndWatchdog();
                     beginShimoSubtitle();
                 }, 400);
                 window.speechSynthesis.speak(u2);
@@ -982,7 +933,9 @@ function startNextKarutaRound() {
                 voiceSyncActive = false;
             }
         }
+        shimoSpeechDone = true;
         beginShimoSubtitle();
+        updateShimoDoneFlag();
     };
 
     const enterTwoSecondGap = () => {
@@ -1012,6 +965,8 @@ function startNextKarutaRound() {
     krState.onVoiceCancelledDuringRound = () => {
         voiceSyncActive = false;
         kamiSpeechDone = true;
+        shimoSpeechDone = true;
+        updateShimoDoneFlag();
         if (!gapStarted && kamiTextDone) {
             enterTwoSecondGap();
         } else if (gapStarted && !shimoRevealStarted && krState.gapTimer === null) {
@@ -1082,6 +1037,8 @@ function startNextKarutaRound() {
                 if (krState.speechToken !== roundToken) return;
                 voiceSyncActive = false;
                 kamiSpeechDone = true;
+                shimoSpeechDone = true;
+                updateShimoDoneFlag();
                 if (kamiTextDone) enterTwoSecondGap();
             };
 
@@ -1091,6 +1048,8 @@ function startNextKarutaRound() {
                 if (krState.speechToken !== roundToken || u1Started) return;
                 voiceSyncActive = false;
                 kamiSpeechDone = true;
+                shimoSpeechDone = true;
+                updateShimoDoneFlag();
                 if (kamiTextDone) enterTwoSecondGap();
             }, 900);
 
@@ -1098,6 +1057,7 @@ function startNextKarutaRound() {
         } catch (e) {
             voiceSyncActive = false;
             kamiSpeechDone = true;
+            shimoSpeechDone = true;
         }
     }
 
@@ -1119,7 +1079,11 @@ function startNextKarutaRound() {
             return;
         }
 
-        krState.remainMs = Math.max(0, krState.remainMs - dtMs);
+        // みならい等(minAfterShimoMs > 0)では下の句を読み終えるまで残時間が下限を下回らないよう保護
+        const minFloorMs = (krState.mode === 'versus' && cpuCfg.minAfterShimoMs > 0 && !krState.shimoReadingDone)
+            ? cpuCfg.minAfterShimoMs
+            : 0;
+        krState.remainMs = Math.max(minFloorMs, krState.remainMs - dtMs);
         const pct = Math.max(0, (krState.remainMs / totalLimitMs) * 100);
         if (timerFill) {
             timerFill.style.width = `${pct}%`;
@@ -1358,23 +1322,11 @@ function finishKarutaMatch() {
     const elCb = document.getElementById('kr-res-combo');
     const elNew = document.getElementById('kr-res-new');
     const elXp = document.getElementById('kr-res-xp');
-    const elGhost = document.getElementById('kr-res-ghost');
 
     if (elAvg) elAvg.textContent = avgMs > 0 ? `${(avgMs / 1000).toFixed(2)}秒` : '--';
     if (elCb) elCb.textContent = `${krState.bestCombo}連続 / ${krState.misses}回`;
     if (elNew) elNew.textContent = `+${krState.newMastered}首`;
     if (elXp) elXp.textContent = `+${totalXp.toLocaleString()} XP`;
-    if (elGhost) {
-        if (krState.friendGhost) {
-            const beat = krState.playerScore > krState.friendGhost.score
-                || (krState.playerScore === krState.friendGhost.score && avgMs > 0 && (krState.friendGhost.avgMs === 0 || avgMs <= krState.friendGhost.avgMs));
-            elGhost.textContent = beat
-                ? `🏆 フレンド記録（${krState.friendGhost.score}枚）に勝利した！`
-                : `🤝 フレンド記録（${krState.friendGhost.score}枚）にあと一歩！`;
-        } else {
-            elGhost.textContent = '📖 獲得した札は全100首図鑑に記録されたよ！';
-        }
-    }
 
     document.getElementById('kr-result-overlay')?.classList.remove('hidden');
 }
@@ -1525,7 +1477,6 @@ function closePoemDetailModal() {
 export function initKarutaEngine() {
     if (_initialized) return;
     _initialized = true;
-    registerShareHandler('karuta', (decoded) => applyIncomingKarutaShare(decoded));
 }
 
 export const KarutaEngine = {

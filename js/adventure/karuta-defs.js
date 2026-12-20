@@ -17,10 +17,12 @@ export const KARUTA_COLOR_META = Object.freeze({
     orange: { id: 'orange', code: 'E', label: '🟠 E オレンジ札 (20首)', short: 'E オレンジ', hex: '#c2410c', borderClass: 'kr-fuda-orange' }
 });
 
+export const KARUTA_BOARD_SIZE = 9;
+
 export const KARUTA_CPU_LEVELS = Object.freeze({
-    easy:   { id: 'easy',   label: '🌱 みならい', sub: '6枚・ゆっくり', boardSize: 6,  baseLimitMs: 9200, afterKmMs: 5600, jitterMs: 1200, missLockMs: 1200, xpPerCard: 85 },
-    normal: { id: 'normal', label: '🔥 だんい',   sub: '9枚・ふつう',   boardSize: 9,  baseLimitMs: 7400, afterKmMs: 3600, jitterMs: 950,  missLockMs: 1500, xpPerCard: 125 },
-    hard:   { id: 'hard',   label: '⚡ めいじん', sub: '12枚・はやい',  boardSize: 12, baseLimitMs: 5800, afterKmMs: 2200, jitterMs: 750,  missLockMs: 1600, xpPerCard: 165 }
+    easy:   { id: 'easy',   label: '🌱 みならい', sub: '残時間長め・下の句後も余裕', boardSize: KARUTA_BOARD_SIZE, baseLimitMs: 12000, afterShimoMs: 5000, afterKamiMs: 0,    minAfterShimoMs: 2500, jitterMs: 1000, missLockMs: 1100, xpPerCard: 85 },
+    normal: { id: 'normal', label: '🔥 だんい',   sub: '残時間ふつう・下の句勝負',   boardSize: KARUTA_BOARD_SIZE, baseLimitMs: 8800,  afterShimoMs: 1800, afterKamiMs: 0,    minAfterShimoMs: 0,    jitterMs: 900,  missLockMs: 1400, xpPerCard: 125 },
+    hard:   { id: 'hard',   label: '⚡ めいじん', sub: '残時間短め・早取り勝負',     boardSize: KARUTA_BOARD_SIZE, baseLimitMs: 5200,  afterShimoMs: null, afterKamiMs: 1100, minAfterShimoMs: 0,    jitterMs: 800,  missLockMs: 1600, xpPerCard: 165 }
 });
 
 export const KARUTA_SPEED_MS = Object.freeze({

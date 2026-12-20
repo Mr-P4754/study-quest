@@ -9,7 +9,7 @@ import {
     rogueData,
     runtimeState,
     saveGame
-} from './state.js?v=13.4.2';
+} from './state.js?v=13.4.3';
 
 import {
     generateCalcQuestion,
@@ -17,7 +17,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.4.2';
+} from './utils.js?v=13.4.3';
 
 import {
     showCutIn,
@@ -29,27 +29,27 @@ import {
     addSP,
     updateSpUI,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=13.4.2';
+} from './battle-core.js?v=13.4.3';
 
 import {
     updateMissionProgress
-} from './gacha-shop.js?v=13.4.2';
+} from './gacha-shop.js?v=13.4.3';
 
 import {
     showAlert,
     updateTitleInfo,
     openOathMenu,
     openReliefMenu
-} from './ui-manager.js?v=13.4.2';
+} from './ui-manager.js?v=13.4.3';
 
-import { addFarmExp } from './farm-engine.js?v=13.4.2';
-import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=13.4.2';
+import { addFarmExp } from './farm-engine.js?v=13.4.3';
+import { hydrateAllCachedGrades, areAllGradesLoaded } from './api.js?v=13.4.3';
 import {
     hasQuestionImage,
     showQuizImage,
     hideQuizImage,
     preloadQuizImages
-} from './quiz-image-overlay.js?v=13.4.2';
+} from './quiz-image-overlay.js?v=13.4.3';
 
 let _questionRenderToken = 0;
 

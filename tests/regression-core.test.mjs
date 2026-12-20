@@ -2214,11 +2214,11 @@ describe('Ver 13.4.1: めいろ＆カルタ UXスッキリ化・番人キャラ�
         } catch (e) {}
     });
 
-    it('[REQ-1341-01] 両モード開始前設定モーダルがスッキリ化され、不要枠撤去・セレクト化・折りたたみ・2列ボタンになっていること', () => {
+    it('[REQ-1341-01] 両モード開始前設定モーダルがスッキリ化され、不要枠撤去・セレクト化・折りたたみになっていること', () => {
         const mazeSrc = fs.readFileSync(path.join(ROOT, 'js/maze-engine.js'), 'utf-8');
         assert.equal(mazeSrc.includes('mz-stat-clears'), false, 'めいろ設定から3連統計バーが撤去されていること');
         assert.equal(mazeSrc.includes('mz-otomo-strip'), false, 'めいろ設定から大型オトモ枠が撤去されていること');
-        assert.ok(mazeSrc.includes('mz-sub-actions'), 'めいろ設定に2列サブボタンがあること');
+        assert.ok(mazeSrc.includes('mz-close-row'), 'めいろ設定の閉じるボタン行があること');
         assert.ok(mazeSrc.includes('mz-grade-select') && mazeSrc.includes('mz-subject-select') && mazeSrc.includes('mz-unit-select'));
 
         const krSrc = fs.readFileSync(path.join(ROOT, 'js/karuta-engine.js'), 'utf-8');
@@ -2227,7 +2227,7 @@ describe('Ver 13.4.1: めいろ＆カルタ UXスッキリ化・番人キャラ�
         assert.ok(krSrc.includes('id="kr-set-select"'), 'カルタ札セットが1行ドロップダウンになっていること');
         assert.ok(krSrc.includes('id="kr-advanced-details"'), '詳細設定が折りたたみdetailsになっていること');
         assert.ok(krSrc.includes('id="kr-open-zukan-btn"'), '図鑑ボタンがヘッダーへ独立配置されていること');
-        assert.ok(krSrc.includes('kr-sub-actions'), 'カルタ設定に2列サブボタンがあること');
+        assert.ok(krSrc.includes('kr-close-row'), 'カルタ設定の閉じるボタン行があること');
     });
 
     it('[REQ-1341-02] めいろ番人戦が探索クエスト同一ロジック（HP算出・先制-15%・勝利時仲間加入・敗北時安全押し戻し・rogueData非干渉）で動作すること', () => {
@@ -2531,7 +2531,110 @@ describe('Ver 13.4.1: めいろ＆カルタ UXスッキリ化・番人キャラ�
             globalThis.SpeechSynthesisUtterance = origUtt;
         }
     });
+
+    it('[REQ-1343-01] めいろ＆カルタクエストからQR対戦UI・ハンドラ・チュートリアル記述が撤去され、他モードのQR共有は維持されること', () => {
+        const mazeSrc = fs.readFileSync(path.join(ROOT, 'js/maze-engine.js'), 'utf-8');
+        const krSrc = fs.readFileSync(path.join(ROOT, 'js/karuta-engine.js'), 'utf-8');
+        const tutSrc = fs.readFileSync(path.join(ROOT, 'js/adventure-tutorial.js'), 'utf-8');
+        const stateSrc = fs.readFileSync(path.join(ROOT, 'js/state.js'), 'utf-8');
+        const paintSrc = fs.readFileSync(path.join(ROOT, 'js/paint-engine.js'), 'utf-8');
+
+        for (const token of ['openQrShareModal', 'registerShareHandler', 'qr-share-core', 'friendGhost', 'mz-qr-btn', 'mz-res-share-btn', 'mz-friend-banner', 'mz-ghost-pill']) {
+            assert.equal(mazeSrc.includes(token), false, `js/maze-engine.js に ${token} が残っていないこと`);
+        }
+        for (const token of ['openQrShareModal', 'registerShareHandler', 'qr-share-core', 'friendGhost', 'kr-qr-btn', 'kr-res-share-btn', 'kr-friend-banner', 'kr-res-ghost']) {
+            assert.equal(krSrc.includes(token), false, `js/karuta-engine.js に ${token} が残っていないこと`);
+        }
+
+        // チュートリアル＆プレイガイドのめいろ・カルタ節にQR対戦言及が残っていないこと
+        const mazeTutBlock = tutSrc.slice(tutSrc.indexOf('    maze: {'), tutSrc.indexOf('    karuta: {'));
+        const karutaTutBlock = tutSrc.slice(tutSrc.indexOf('    karuta: {'), tutSrc.indexOf('    karuta: {') + 3500);
+        assert.equal(mazeTutBlock.includes('QR'), false, 'めいろチュートリアルにQR記載がないこと');
+        assert.equal(karutaTutBlock.includes('QR'), false, 'カルタチュートリアルにQR記載がないこと');
+
+        const mazeGuideBlock = stateSrc.slice(stateSrc.indexOf("'maze': {"), stateSrc.indexOf("'karuta': {"));
+        const karutaGuideBlock = stateSrc.slice(stateSrc.indexOf("'karuta': {"), stateSrc.indexOf('// Reactive Game State Variables'));
+        assert.equal(mazeGuideBlock.includes('QR'), false, 'めいろガイドにQR記載がないこと');
+        assert.equal(karutaGuideBlock.includes('QR'), false, 'カルタガイドにQR記載がないこと');
+
+        // 他モード（例：ペイント）のQR共有はそのまま維持されていること
+        assert.ok(paintSrc.includes('openQrShareModal') && paintSrc.includes('registerShareHandler'), '他モードのQR共有機能は影響を受けていないこと');
+    });
+
+    it('[REQ-1343-02] カルタ全難易度で画面表示枚数が9枚統一され、残時間で難易度調整（みならいは下の句読み終わりまで＋余裕を保証）されること', async () => {
+        const origSpeech = globalThis.window.speechSynthesis;
+        const origUtt = globalThis.SpeechSynthesisUtterance;
+        globalThis.SpeechSynthesisUtterance = class TimingMockUtt {
+            constructor(text) { this.text = text; }
+        };
+        globalThis.window.speechSynthesis = {
+            cancel() {},
+            speak() {}
+        };
+
+        try {
+            // 1. 定義上も全3難易度(みならい・だんい・めいじん)がすべて9枚に統一されていること
+            assert.equal(karutaDefsMod.KARUTA_BOARD_SIZE, 9);
+            assert.equal(karutaDefsMod.KARUTA_CPU_LEVELS.easy.boardSize, 9);
+            assert.equal(karutaDefsMod.KARUTA_CPU_LEVELS.normal.boardSize, 9);
+            assert.equal(karutaDefsMod.KARUTA_CPU_LEVELS.hard.boardSize, 9);
+            assert.ok(karutaDefsMod.KARUTA_CPU_LEVELS.easy.minAfterShimoMs >= 2000, 'みならいに下の句読み終わり保証下限が設定されていること');
+
+            makeEl('kr-setup-overlay').classList.add('hidden');
+            makeEl('kr-screen').classList.add('hidden');
+            makeEl('kr-zukan-overlay').classList.add('hidden');
+            makeEl('kr-cards-grid');
+            makeEl('kr-timer-fill');
+            makeEl('kr-timer-sec');
+            makeEl('kr-yomi-kami');
+            makeEl('kr-yomi-shimo');
+
+            stateMod.gameState.tutorialSeen = stateMod.normalizeTutorialSeenState({
+                karuta: { slides: true, tour: true }
+            });
+            stateMod.gameState.karuta = stateMod.getDefaultKarutaState();
+            stateMod.gameState.karuta.prefs.voice = true;
+            stateMod.gameState.karuta.prefs.speed = 'normal';
+
+            const krState = karutaEngineMod.KarutaEngine.getState();
+            const limits = {};
+            for (const lv of ['easy', 'normal', 'hard']) {
+                krState.mode = 'versus';
+                krState.cpuLevel = lv;
+                await karutaEngineMod.KarutaEngine.startMatch();
+                assert.equal(krState.boardCards.length, 9, `${lv} モードでも画面表示枚数が9枚統一であること`);
+                limits[lv] = krState.totalLimitMs;
+                karutaEngineMod.KarutaEngine.exitPlay(false);
+            }
+
+            // 2. 残時間が みならい > だんい > めいじん の順に難易度調整され、みならいは下の句後まで十分な長さを確保すること
+            assert.ok(limits.easy >= 10500, `みならい(easy)の制限時間が十分長いこと (${limits.easy}ms)`);
+            assert.ok(limits.easy > limits.normal + 1500, `みならい(${limits.easy}ms) > だんい(${limits.normal}ms) であること`);
+            assert.ok(limits.normal > limits.hard + 1500, `だんい(${limits.normal}ms) > めいじん(${limits.hard}ms) であること`);
+
+            // 3. みならい(easy)では下の句読み上げ完了(shimoReadingDone=false)前に残時間が底をついても下限で保持され、タイムアウトしないこと
+            krState.mode = 'versus';
+            krState.cpuLevel = 'easy';
+            await karutaEngineMod.KarutaEngine.startMatch();
+            krState.shimoReadingDone = false;
+            krState.remainMs = 2600;
+            await new Promise(r => setTimeout(r, 220));
+            assert.equal(krState.roundResolved, false, 'みならいでは下の句読み終わり前にタイムアウトしないこと');
+            assert.ok(krState.remainMs >= karutaDefsMod.KARUTA_CPU_LEVELS.easy.minAfterShimoMs, '下の句完了前は保護下限を下回らないこと');
+
+            // 下の句完了フラグが立ったあとは通常通りカウントダウンが進むこと
+            krState.shimoReadingDone = true;
+            const beforeAfterDone = krState.remainMs;
+            await new Promise(r => setTimeout(r, 140));
+            assert.ok(krState.remainMs < beforeAfterDone, '下の句読み終わり後は残時間が減少すること');
+        } finally {
+            karutaEngineMod.KarutaEngine.exitPlay(false);
+            globalThis.window.speechSynthesis = origSpeech;
+            globalThis.SpeechSynthesisUtterance = origUtt;
+        }
+    });
 });
+
 
 
 

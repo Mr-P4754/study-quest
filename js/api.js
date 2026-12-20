@@ -9,23 +9,23 @@ import {
     getSaveRevision, setSaveRevision,
     FARM_DEFAULT_SLOTS, FARM_MAX_SLOTS, HELD_ITEM_PITY_MAX,
     normalizePaintState, normalizeDefenseState, normalizeTycoonState, normalizePocketState, normalizeSurvivalCraftState, normalizeMazeState, normalizeKarutaState, normalizeTutorialSeenState, normalizeOnboardingState
-} from './state.js?v=13.4.2';
-import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.4.2';
-import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.4.2';
-import { resolveValidThemeId } from './theme-catalog.js?v=13.4.2';
+} from './state.js?v=13.4.3';
+import { isGradeMatch, ALL_GRADES, convertDriveUrl } from './utils.js?v=13.4.3';
+import { toHalfWidth, toFullWidth } from './core/dom-utils.js?v=13.4.3';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.4.3';
 import {
     parseDateTime,
     getCachedGradeData,
     saveCachedGradeData,
     clearQuestionCache,
     getQuestionCacheStatus
-} from './api/question-cache-db.js?v=13.4.2';
+} from './api/question-cache-db.js?v=13.4.3';
 import {
     createSavePayload,
     validateSaveData,
     CloudSyncQueue,
     cloudSync
-} from './api/cloud-sync-queue.js?v=13.4.2';
+} from './api/cloud-sync-queue.js?v=13.4.3';
 
 // Facade 後方互換 re-export (REQ-MOD02)
 export {

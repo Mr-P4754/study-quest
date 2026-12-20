@@ -5,9 +5,9 @@
 // Layer 2: 実画面スポットライト・コーチツアー（各モード4ステップ）
 // ==========================================
 
-import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=13.4.2';
-import { playSE } from './utils.js?v=13.4.2';
-import { GuideModule } from './ui-manager.js?v=13.4.2';
+import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=13.4.3';
+import { playSE } from './utils.js?v=13.4.3';
+import { GuideModule } from './ui-manager.js?v=13.4.3';
 
 // ==========================================
 // モード別 チュートリアルコンテンツ定義（小学3年生にわかる漢字＋やさしい表現）
@@ -668,7 +668,7 @@ const TUTORIAL_MODES = {
                 diagramHtml: `
                     <div class="at-row">
                         <div class="at-box accent-blue" style="flex:1;">👆 <b>見えている道</b>を タップすると スッと自動移動！</div>
-                        <div class="at-box accent-purple" style="flex:1;">📷 <b>QR共有</b>で 同じめいろで 友達とタイム対決！</div>
+                        <div class="at-box accent-purple" style="flex:1;">📅 <b>今日のデイリー</b>で 毎日ちがう迷宮にチャレンジ！</div>
                     </div>
                 `,
                 points: [
@@ -757,7 +757,7 @@ const TUTORIAL_MODES = {
                 `,
                 points: [
                     '取った札は <span class="adv-tut-em-gold">全100首図鑑</span> に記録されて、歌の意味や作者もいつでもじっくり確認できるよ！',
-                    'QRコードで 友達と同じ札セットの <span class="adv-tut-em">ゴースト対決</span> もできるよ！'
+                    '五色20首ずつ くりかえし遊んで ぜんぶの札を <span class="adv-tut-em">マスター</span> しよう！'
                 ]
             }
         ],

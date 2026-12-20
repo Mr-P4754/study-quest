@@ -41,9 +41,9 @@ import {
     saveGame,
     scheduleSaveGame,
     flushScheduledSave
-} from './state.js?v=13.4.2';
+} from './state.js?v=13.4.3';
 
-import * as StudyelEngine from './studyel-engine.js?v=13.4.2';
+import * as StudyelEngine from './studyel-engine.js?v=13.4.3';
 window.StudyelEngine = StudyelEngine;
 
 import {
@@ -62,7 +62,7 @@ import {
     playMmlBGM,
     BGM_MML,
     resolveBgmUrl
-} from './utils.js?v=13.4.2';
+} from './utils.js?v=13.4.3';
 
 import {
     uploadData,
@@ -82,7 +82,7 @@ import {
     forceSyncAllGrades,
     ensureGradeLoaded,
     cloudSync
-} from './api.js?v=13.4.2';
+} from './api.js?v=13.4.3';
 
 import {
     showCutIn,
@@ -103,7 +103,7 @@ import {
     triggerActiveSkill,
     showSkillCutIn,
     applyBattleStartHeldItemBuffs
-} from './battle-core.js?v=13.4.2';
+} from './battle-core.js?v=13.4.3';
 
 import {
     startNormalGameCheck,
@@ -138,7 +138,7 @@ import {
     toggleRelief,
     startOathGame,
     startReliefGame
-} from './quest-normal.js?v=13.4.2';
+} from './quest-normal.js?v=13.4.3';
 
 import {
     addRogueLog,
@@ -165,7 +165,7 @@ import {
     startRogueLoop,
     stopRogueLoop,
     resumeRogueLoop
-} from './quest-explore.js?v=13.4.2';
+} from './quest-explore.js?v=13.4.3';
 
 import {
     openGacha,
@@ -254,7 +254,7 @@ import {
     buyFarmSlotPermit,
     changeHeldItemZukanSort,
     changeHeldItemSelectSort
-} from './gacha-shop.js?v=13.4.2';
+} from './gacha-shop.js?v=13.4.3';
 
 import {
     initTitle,
@@ -320,7 +320,7 @@ import {
     openSettingsModal,
     closeSettingsModal,
     switchSpecialTab
-} from './ui-manager.js?v=13.4.2';
+} from './ui-manager.js?v=13.4.3';
 
 import {
     openFarmMenu,
@@ -333,7 +333,7 @@ import {
     openFarmHelp,
     closeFarmHelp,
     addFarmExp
-} from './farm-engine.js?v=13.4.2';
+} from './farm-engine.js?v=13.4.3';
 
 import {
     openTeamBattleSetup,
@@ -384,7 +384,7 @@ import {
     stopTbQrScanner,
     setScannedData,
     clearScannedData
-} from './special-quest-engine.js?v=13.4.2';
+} from './special-quest-engine.js?v=13.4.3';
 
 import {
     openAvatarEditor,
@@ -396,7 +396,7 @@ import {
     saveAvatarSettings,
     generateAvatarSvg,
     isAvatarPartUnlocked
-} from './avatar-engine.js?v=13.4.2';
+} from './avatar-engine.js?v=13.4.3';
 
 import {
     openQrShareModal,
@@ -408,21 +408,21 @@ import {
     stopQrShareCamera,
     submitManualShareCode,
     dispatchIncomingShareUrl
-} from './qr-share-core.js?v=13.4.2';
+} from './qr-share-core.js?v=13.4.3';
 
 import {
     openPaintSetup,
     closePaintSetup,
     initPaintEngine,
     PaintEngine
-} from './paint-engine.js?v=13.4.2';
+} from './paint-engine.js?v=13.4.3';
 
 import {
     openDefenseSetup,
     closeDefenseSetup,
     initDefenseEngine,
     DefenseEngine
-} from './defense-engine.js?v=13.4.2';
+} from './defense-engine.js?v=13.4.3';
 
 import {
     openTycoonBase,
@@ -431,35 +431,35 @@ import {
     calcTycoonBasePerQuiz,
     initTycoonEngine,
     TycoonEngine
-} from './tycoon-engine.js?v=13.4.2';
+} from './tycoon-engine.js?v=13.4.3';
 
 import {
     openPocketSetup,
     closePocketSetup,
     initPocketEngine,
     PocketEngine
-} from './pocket-engine.js?v=13.4.2';
+} from './pocket-engine.js?v=13.4.3';
 
 import {
     openCraftSurvivalSetup,
     closeCraftSurvivalSetup,
     initCraftSurvivalEngine,
     CraftSurvivalEngine
-} from './craft-survival-engine.js?v=13.4.2';
+} from './craft-survival-engine.js?v=13.4.3';
 
 import {
     openMazeSetup,
     closeMazeSetup,
     initMazeEngine,
     MazeEngine
-} from './maze-engine.js?v=13.4.2';
+} from './maze-engine.js?v=13.4.3';
 
 import {
     openKarutaSetup,
     closeKarutaSetup,
     initKarutaEngine,
     KarutaEngine
-} from './karuta-engine.js?v=13.4.2';
+} from './karuta-engine.js?v=13.4.3';
 
 import {
     openAdventureTutorial,
@@ -468,7 +468,7 @@ import {
     stopAdventureSpotlightTour,
     resetAdventureTutorials,
     AdventureTutorial
-} from './adventure-tutorial.js?v=13.4.2';
+} from './adventure-tutorial.js?v=13.4.3';
 
 import {
     OnboardingEngine,
@@ -476,7 +476,7 @@ import {
     closeMyGradeModal,
     quickStartRecommendedNormal,
     reopenOnboardingCard
-} from './onboarding.js?v=13.4.2';
+} from './onboarding.js?v=13.4.3';
 
 // ==========================================
 // インライン onclick / 動的UI互換用 window 一括バインド
