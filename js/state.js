@@ -2,7 +2,7 @@
 // js/state.js (マスター定数・ゲーム状態管理)
 // ==========================================
 
-import { resolveValidThemeId } from './theme-catalog.js?v=13.4.1';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.4.2';
 
 export const API_URL = 'https://script.google.com/macros/s/AKfycbz555Zht6Z6ULzHLqtYugytj0zIzfZgPCAB0C0UG-HENlhJw4EEQmsjELTby9yiDw0XtQ/exec';
 // セーブAPIエンドポイント（規模B対応: Cloudflare Workers + D1 本番稼働エンドポイント）

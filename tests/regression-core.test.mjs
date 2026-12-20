@@ -2457,6 +2457,80 @@ describe('Ver 13.4.1: めいろ＆カルタ UXスッキリ化・番人キャラ�
             globalThis.SpeechSynthesisUtterance = origUtt;
         }
     });
+
+    it('[REQ-1342-01] カルタ音声読み上げと下の句表示が単一2秒間合い＆u2.onstartで完全同期し、下の句表示が音声より先走らないこと', async () => {
+        const origSpeech = globalThis.window.speechSynthesis;
+        const origUtt = globalThis.SpeechSynthesisUtterance;
+        const spokenUtterances = [];
+
+        globalThis.SpeechSynthesisUtterance = class SyncMockUtt {
+            constructor(text) {
+                this.text = text;
+                this.onstart = null;
+                this.onend = null;
+                this.onerror = null;
+            }
+        };
+        globalThis.window.speechSynthesis = {
+            cancel() {},
+            speak(u) { spokenUtterances.push(u); }
+        };
+
+        try {
+            makeEl('kr-setup-overlay').classList.add('hidden');
+            makeEl('kr-screen').classList.add('hidden');
+            makeEl('kr-zukan-overlay').classList.add('hidden');
+            makeEl('kr-cards-grid');
+            makeEl('kr-timer-fill');
+            makeEl('kr-timer-sec');
+            makeEl('kr-yomi-kami');
+            const shimoEl = makeEl('kr-yomi-shimo');
+
+            stateMod.gameState.tutorialSeen = stateMod.normalizeTutorialSeenState({
+                karuta: { slides: true, tour: true }
+            });
+            stateMod.gameState.karuta = stateMod.getDefaultKarutaState();
+            stateMod.gameState.karuta.prefs.voice = true;
+            stateMod.gameState.karuta.prefs.speed = 'fast';
+
+            await karutaEngineMod.KarutaEngine.startMatch();
+            const krState = karutaEngineMod.KarutaEngine.getState();
+
+            // 1. u1 (上の句音声) が登録・発話開始
+            assert.equal(spokenUtterances.length, 1);
+            const u1 = spokenUtterances[0];
+            assert.equal(krState.activeUtterance, u1, 'GC防止のためactiveUtteranceに保持されること');
+            u1.onstart?.();
+
+            // u1.onend より前には2秒間合い・下の句表示へ先走らないこと
+            assert.equal(krState.inGapPause, false);
+            assert.equal(krState.lastRevealedShimo, '');
+
+            // 2. u1.onend 発火 → 上の句全文確定＆単一2秒間合い突入
+            u1.onend?.();
+            assert.equal(krState.inGapPause, true, 'u1.onend直後に2秒間合いへ入ること');
+            assert.equal(krState.lastRevealedShimo, '', '2秒間合い中は下の句が表示されないこと');
+            assert.equal(shimoEl.textContent, '……');
+            assert.equal(spokenUtterances.length, 1, '2秒間合い中はまだu2を呼ばないこと');
+
+            // 3. 2,000ms間合い経過 → u2 (下の句音声) がspeakされるが、u2.onstartまでは字幕も待機
+            await new Promise(r => setTimeout(r, karutaDefsMod.KARUTA_KAMI_SHIMO_GAP_MS + 80));
+            assert.equal(spokenUtterances.length, 2, '2秒間合い後にu2(下の句)が発話呼び出しされること');
+            const u2 = spokenUtterances[1];
+            assert.equal(krState.lastRevealedShimo, '', 'u2.onstart前(TTS立ち上がり中)は下の句字幕が先走らないこと');
+            assert.equal(krState.inGapPause, true, 'u2.onstart前まではタイマーも一時停止を維持すること');
+
+            // 4. u2.onstart 発火 → 音声開始と同時刻に下の句字幕1文字目が表示＆タイマー再開！
+            u2.onstart?.();
+            assert.equal(krState.inGapPause, false, 'u2.onstartと同時にタイマーが再開すること');
+            assert.ok(krState.lastRevealedShimo.length >= 1, 'u2.onstartと同時に下の句表示が始まること');
+            assert.equal(shimoEl.textContent, krState.lastRevealedShimo);
+        } finally {
+            karutaEngineMod.KarutaEngine.exitPlay(false);
+            globalThis.window.speechSynthesis = origSpeech;
+            globalThis.SpeechSynthesisUtterance = origUtt;
+        }
+    });
 });
 
 

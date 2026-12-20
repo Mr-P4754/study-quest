@@ -3,10 +3,10 @@
 // Ver 3.5 完全無欠・最終確定版
 // ============================================================
 
-import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState, STUDYEL_COMBO_DAMAGE_CAP } from './state.js?v=13.4.1';
-import { playSE } from './utils.js?v=13.4.1';
-import { showCutIn } from './battle-core.js?v=13.4.1';
-import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.4.1';
+import { gameState, rawData, saveGame, scheduleSaveGame, playData, rogueData, getDefaultStudyelState, STUDYEL_COMBO_DAMAGE_CAP } from './state.js?v=13.4.2';
+import { playSE } from './utils.js?v=13.4.2';
+import { showCutIn } from './battle-core.js?v=13.4.2';
+import { GuideModule, showAlert, showConfirm } from './ui-manager.js?v=13.4.2';
 export { getDefaultStudyelState };
 
 // ------------------------------------------------------------

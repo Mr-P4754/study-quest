@@ -14,40 +14,40 @@ import {
     saveGame,
     getDefaultKarutaState,
     normalizeKarutaState
-} from './state.js?v=13.4.1';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.1';
+} from './state.js?v=13.4.2';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.2';
 
 import {
     playSE,
     stopBGM
-} from './utils.js?v=13.4.1';
+} from './utils.js?v=13.4.2';
 
 import {
     closeAllCategoryModals,
     returnToCurrentCategory,
     showAlert,
     showConfirm
-} from './ui-manager.js?v=13.4.1';
+} from './ui-manager.js?v=13.4.2';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.1';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.4.2';
 
 import {
     recordAnswerResult,
     finalizeAdventurePlay
-} from './quiz-adapter.js?v=13.4.1';
+} from './quiz-adapter.js?v=13.4.2';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=13.4.1';
+} from './qr-share-core.js?v=13.4.2';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.1';
+} from './adventure-tutorial.js?v=13.4.2';
 
 import {
     KARUTA_KAMI_SHIMO_GAP_MS,
@@ -62,9 +62,9 @@ import {
     computeKarutaKimarijiMap,
     getPoemMasteryLevel,
     bumpPoemMastery
-} from './adventure/karuta-defs.js?v=13.4.1';
+} from './adventure/karuta-defs.js?v=13.4.2';
 
-import { createMazeRng } from './adventure/maze-defs.js?v=13.4.1';
+import { createMazeRng } from './adventure/maze-defs.js?v=13.4.2';
 
 let _initialized = false;
 let _domMounted = false;
@@ -106,9 +106,15 @@ const krState = {
     remainMs: 0,
     totalLimitMs: 0,
     speechToken: 0,
+    activeUtterance: null,
     speechGapTimer: null,
+    speechStartTimer: null,
+    speechEndTimer: null,
+    shimoStartTimer: null,
+    onVoiceCancelledDuringRound: null,
 
     typeTimer: null,
+    gapTimer: null,
     remainTimer: null,
     nextRoundTimer: null,
     toastTimer: null,
@@ -131,11 +137,34 @@ function getPrefs() {
     return ensureKarutaState().prefs;
 }
 
+function isKarutaSpeechSupported() {
+    return typeof window !== 'undefined'
+        && 'speechSynthesis' in window
+        && typeof SpeechSynthesisUtterance !== 'undefined';
+}
+
+function getKarutaSpeechRate(speed) {
+    return speed === 'slow' ? 0.84 : (speed === 'fast' ? 1.15 : 0.96);
+}
+
 function stopKarutaSpeech() {
     krState.speechToken++;
+    krState.activeUtterance = null;
     if (krState.speechGapTimer !== null) {
         clearTimeout(krState.speechGapTimer);
         krState.speechGapTimer = null;
+    }
+    if (krState.speechStartTimer !== null) {
+        clearTimeout(krState.speechStartTimer);
+        krState.speechStartTimer = null;
+    }
+    if (krState.speechEndTimer !== null) {
+        clearTimeout(krState.speechEndTimer);
+        krState.speechEndTimer = null;
+    }
+    if (krState.shimoStartTimer !== null) {
+        clearTimeout(krState.shimoStartTimer);
+        krState.shimoStartTimer = null;
     }
     try {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -145,26 +174,26 @@ function stopKarutaSpeech() {
 }
 
 /**
- * Web Speech API 読み上げ（上の句終了後、正確に KARUTA_KAMI_SHIMO_GAP_MS = 2,000ms 空けて下の句を読み上げ）
+ * Web Speech API 単体読み上げ（図鑑詳細・もう一回読むボタン用）
+ * 上の句終了後、正確に KARUTA_KAMI_SHIMO_GAP_MS = 2,000ms 空けて下の句を読み上げ
  * ※BGM全体ミュート(runtimeState.isMuted)とは独立し、カルタの読み上げ設定(prefs.voice)のみで制御
  */
 function speakPoemWithTwoSecondGap(poem, force = false) {
     if (!poem) return;
     const prefs = getPrefs();
     if (!force && !prefs.voice) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        return;
-    }
+    if (!isKarutaSpeechSupported()) return;
 
     stopKarutaSpeech();
     const myToken = krState.speechToken;
-    const rate = prefs.speed === 'slow' ? 0.84 : (prefs.speed === 'fast' ? 1.15 : 0.96);
+    const rate = getKarutaSpeechRate(prefs.speed);
 
     try {
         const u1 = new SpeechSynthesisUtterance(poem.kamiSpeech.replace(/\s+/g, '、'));
         u1.lang = 'ja-JP';
         u1.rate = rate;
         u1.pitch = 1.0;
+        krState.activeUtterance = u1;
 
         u1.onend = () => {
             if (krState.speechToken !== myToken) return;
@@ -176,6 +205,7 @@ function speakPoemWithTwoSecondGap(poem, force = false) {
                     u2.lang = 'ja-JP';
                     u2.rate = rate;
                     u2.pitch = 1.0;
+                    krState.activeUtterance = u2;
                     window.speechSynthesis.speak(u2);
                 } catch (e) {}
             }, KARUTA_KAMI_SHIMO_GAP_MS);
@@ -190,6 +220,10 @@ function clearAllKarutaTimers() {
         clearInterval(krState.typeTimer);
         krState.typeTimer = null;
     }
+    if (krState.gapTimer !== null) {
+        clearTimeout(krState.gapTimer);
+        krState.gapTimer = null;
+    }
     if (krState.remainTimer !== null) {
         clearInterval(krState.remainTimer);
         krState.remainTimer = null;
@@ -202,6 +236,7 @@ function clearAllKarutaTimers() {
         clearTimeout(krState.toastTimer);
         krState.toastTimer = null;
     }
+    krState.onVoiceCancelledDuringRound = null;
     krState.inGapPause = false;
     stopKarutaSpeech();
 }
@@ -540,7 +575,12 @@ function bindKarutaDomEvents() {
     const togglePref = (key) => {
         const prefs = getPrefs();
         prefs[key] = !prefs[key];
-        if (key === 'voice' && !prefs.voice) stopKarutaSpeech();
+        if (key === 'voice' && !prefs.voice) {
+            stopKarutaSpeech();
+            if (typeof krState.onVoiceCancelledDuringRound === 'function') {
+                krState.onVoiceCancelledDuringRound();
+            }
+        }
         saveGame();
         renderKarutaSetup();
         updateKarutaVoiceIcon();
@@ -569,7 +609,12 @@ function bindKarutaDomEvents() {
 
     document.getElementById('kr-btn-exit')?.addEventListener('click', confirmExitKaruta);
     document.getElementById('kr-btn-replay')?.addEventListener('click', () => {
-        if (krState.currentPoem) speakPoemWithTwoSecondGap(krState.currentPoem, true);
+        if (krState.currentPoem) {
+            if (typeof krState.onVoiceCancelledDuringRound === 'function') {
+                krState.onVoiceCancelledDuringRound();
+            }
+            speakPoemWithTwoSecondGap(krState.currentPoem, true);
+        }
     });
 
     document.getElementById('kr-res-share-btn')?.addEventListener('click', () => {
@@ -834,20 +879,34 @@ function startNextKarutaRound() {
     renderYomiDisplay();
     updateKarutaHud();
 
-    // 音声読み上げ（上の句 → 正確に2秒間合い → 下の句）
-    speakPoemWithTwoSecondGap(poem, false);
-
-    // 字幕タイプライター（歴史的仮名遣い：上の句 → 正確に2,000ms間合い → 下の句）
+    // 字幕＆音声の完全同期ステートマシン（歴史的仮名遣い：上の句 → 単一2,000ms間合い → 下の句同時開始）
     const kamiStr = prefs.kana ? poem.kamiKana : poem.kami;
     const shimoStr = prefs.kana ? poem.shimoKana : poem.shimo;
     const stepMs = KARUTA_SPEED_MS[prefs.speed] || 150;
+    const rate = getKarutaSpeechRate(prefs.speed);
+    let voiceSyncActive = Boolean(prefs.voice && isKarutaSpeechSupported());
+
+    // 音声ON時はTTSの自然な詠み速度（読点ポーズ込み）に合わせて字幕ペースも調整
+    const targetKamiMs = prefs.speed === 'slow' ? 4200 : (prefs.speed === 'fast' ? 2900 : 3600);
+    const targetShimoMs = prefs.speed === 'slow' ? 3000 : (prefs.speed === 'fast' ? 2000 : 2500);
+    const kamiStepMs = voiceSyncActive
+        ? Math.max(stepMs, Math.min(320, Math.round(targetKamiMs / Math.max(1, kamiStr.length))))
+        : stepMs;
+    const shimoStepMs = voiceSyncActive
+        ? Math.max(stepMs, Math.min(280, Math.round(targetShimoMs / Math.max(1, shimoStr.length))))
+        : stepMs;
+
     let kamiIdx = 0;
     let shimoIdx = 0;
     let nonSpaceShown = 0;
-    let gapStartedAt = 0;
+    let kamiTextDone = false;
+    let kamiSpeechDone = !voiceSyncActive;
+    let gapStarted = false;
+    let shimoRevealStarted = false;
+    const roundToken = krState.speechToken;
 
     // タイム残量バー（既存 .adv-timer-track / .adv-timer-fill 流用・2秒間合い中は減算を一時停止）
-    const kmTimeMs = km.len * stepMs;
+    const kmTimeMs = km.len * kamiStepMs;
     const totalLimitMs = krState.mode === 'versus'
         ? Math.max(4500, kmTimeMs + cpuCfg.afterKmMs + Math.round(roundRng() * cpuCfg.jitterMs))
         : 12000;
@@ -862,6 +921,105 @@ function startNextKarutaRound() {
     }
     if (timerSec) timerSec.textContent = `${(krState.remainMs / 1000).toFixed(1)}秒`;
 
+    const beginShimoSubtitle = () => {
+        if (shimoRevealStarted || !krState.playing || !krState.currentPoem || krState.roundResolved) return;
+        shimoRevealStarted = true;
+        if (krState.shimoStartTimer !== null) {
+            clearTimeout(krState.shimoStartTimer);
+            krState.shimoStartTimer = null;
+        }
+        if (krState.typeTimer !== null) {
+            clearInterval(krState.typeTimer);
+            krState.typeTimer = null;
+        }
+        // 下の句の発話開始と同時刻にタイマー再開＆1文字目を即時表示
+        krState.inGapPause = false;
+        if (shimoIdx < shimoStr.length) {
+            krState.lastRevealedShimo += shimoStr[shimoIdx++];
+            renderYomiDisplay();
+        }
+        if (shimoIdx < shimoStr.length) {
+            krState.typeTimer = setInterval(() => {
+                if (!krState.playing || !krState.currentPoem || krState.roundResolved) return;
+                if (shimoIdx < shimoStr.length) {
+                    krState.lastRevealedShimo += shimoStr[shimoIdx++];
+                    renderYomiDisplay();
+                } else {
+                    clearInterval(krState.typeTimer);
+                    krState.typeTimer = null;
+                }
+            }, shimoStepMs);
+        }
+    };
+
+    const beginShimoPhase = () => {
+        if (!krState.playing || !krState.currentPoem || krState.roundResolved) return;
+        if (voiceSyncActive && getPrefs().voice && isKarutaSpeechSupported()) {
+            try {
+                const u2 = new SpeechSynthesisUtterance(poem.shimoSpeech.replace(/\s+/g, '、'));
+                u2.lang = 'ja-JP';
+                u2.rate = rate;
+                u2.pitch = 1.0;
+                krState.activeUtterance = u2;
+                // TTSエンジンの発話立ち上がり完了(onstart)と字幕開始を同時発火させる
+                u2.onstart = () => {
+                    if (krState.speechToken !== roundToken) return;
+                    beginShimoSubtitle();
+                };
+                u2.onerror = () => {
+                    if (krState.speechToken !== roundToken) return;
+                    beginShimoSubtitle();
+                };
+                // onstart を発火しないブラウザ向けの安全フォールバック（400ms上限）
+                krState.shimoStartTimer = setTimeout(() => {
+                    krState.shimoStartTimer = null;
+                    if (krState.speechToken !== roundToken) return;
+                    beginShimoSubtitle();
+                }, 400);
+                window.speechSynthesis.speak(u2);
+                return;
+            } catch (e) {
+                voiceSyncActive = false;
+            }
+        }
+        beginShimoSubtitle();
+    };
+
+    const enterTwoSecondGap = () => {
+        if (gapStarted || !krState.playing || !krState.currentPoem || krState.roundResolved) return;
+        gapStarted = true;
+        if (krState.typeTimer !== null) {
+            clearInterval(krState.typeTimer);
+            krState.typeTimer = null;
+        }
+        // 上の句全文を確実に表示済みにし、音声・字幕共通の2,000ms間合いへ突入
+        if (krState.lastRevealedKami !== kamiStr) {
+            krState.lastRevealedKami = kamiStr;
+            if (krState.kimarijiReachedAt === 0) {
+                krState.kimarijiReachedAt = performance.now();
+            }
+        }
+        krState.inGapPause = true;
+        renderYomiDisplay();
+
+        krState.gapTimer = setTimeout(() => {
+            krState.gapTimer = null;
+            beginShimoPhase();
+        }, KARUTA_KAMI_SHIMO_GAP_MS);
+    };
+
+    // ラウンド途中で音声OFFまたは手動再読上げが押された場合も字幕進行を止めない
+    krState.onVoiceCancelledDuringRound = () => {
+        voiceSyncActive = false;
+        kamiSpeechDone = true;
+        if (!gapStarted && kamiTextDone) {
+            enterTwoSecondGap();
+        } else if (gapStarted && !shimoRevealStarted && krState.gapTimer === null) {
+            beginShimoSubtitle();
+        }
+    };
+
+    // Phase 1-A: 上の句 字幕タイプライター
     krState.typeTimer = setInterval(() => {
         if (!krState.playing || !krState.currentPoem || krState.roundResolved) return;
         const now = performance.now();
@@ -873,23 +1031,75 @@ function startNextKarutaRound() {
                 krState.kimarijiReachedAt = now;
             }
             renderYomiDisplay();
-        } else if (gapStartedAt === 0) {
-            // 上の句読み終わり → 正確に 2,000ms (2秒間) 空ける（この間はタイマー残量も一時停止）
-            gapStartedAt = now;
-            krState.inGapPause = true;
-            renderYomiDisplay();
-        } else if (now - gapStartedAt < KARUTA_KAMI_SHIMO_GAP_MS) {
-            // 2秒間合い待機中
-        } else if (shimoIdx < shimoStr.length) {
-            krState.inGapPause = false;
-            krState.lastRevealedShimo += shimoStr[shimoIdx++];
-            renderYomiDisplay();
         } else {
-            krState.inGapPause = false;
+            kamiTextDone = true;
             clearInterval(krState.typeTimer);
             krState.typeTimer = null;
+            // 音声OFFまたは音声終了済みなら即2秒間合いへ（音声読み上げ中ならu1.onendまで待機し先走りを防止）
+            if (!voiceSyncActive || kamiSpeechDone) {
+                enterTwoSecondGap();
+            }
         }
-    }, stepMs);
+    }, kamiStepMs);
+
+    // Phase 1-B: 上の句 Web Speech API 読み上げ（終了を起点に単一2秒間合いを開始）
+    if (voiceSyncActive) {
+        try {
+            const u1 = new SpeechSynthesisUtterance(poem.kamiSpeech.replace(/\s+/g, '、'));
+            u1.lang = 'ja-JP';
+            u1.rate = rate;
+            u1.pitch = 1.0;
+            krState.activeUtterance = u1;
+
+            let u1Started = false;
+            const onU1Finished = () => {
+                if (krState.speechStartTimer !== null) {
+                    clearTimeout(krState.speechStartTimer);
+                    krState.speechStartTimer = null;
+                }
+                if (krState.speechEndTimer !== null) {
+                    clearTimeout(krState.speechEndTimer);
+                    krState.speechEndTimer = null;
+                }
+                if (krState.speechToken !== roundToken || !krState.playing || krState.roundResolved) return;
+                kamiSpeechDone = true;
+                enterTwoSecondGap();
+            };
+
+            u1.onstart = () => {
+                if (krState.speechToken !== roundToken) return;
+                u1Started = true;
+                if (krState.speechStartTimer !== null) {
+                    clearTimeout(krState.speechStartTimer);
+                    krState.speechStartTimer = null;
+                }
+                // OS/ブラウザ要因でonendが取りこぼされた場合の安全上限タイマー
+                const maxKamiSpeechMs = Math.max(4800, Math.round((poem.kamiSpeech.length * 260) / rate) + 1800);
+                krState.speechEndTimer = setTimeout(onU1Finished, maxKamiSpeechMs);
+            };
+            u1.onend = onU1Finished;
+            u1.onerror = () => {
+                if (krState.speechToken !== roundToken) return;
+                voiceSyncActive = false;
+                kamiSpeechDone = true;
+                if (kamiTextDone) enterTwoSecondGap();
+            };
+
+            // 900ms以内にonstartが発火しない（TTS未対応／自動再生ブロック等）場合は字幕基準へ自動フォールバック
+            krState.speechStartTimer = setTimeout(() => {
+                krState.speechStartTimer = null;
+                if (krState.speechToken !== roundToken || u1Started) return;
+                voiceSyncActive = false;
+                kamiSpeechDone = true;
+                if (kamiTextDone) enterTwoSecondGap();
+            }, 900);
+
+            window.speechSynthesis.speak(u1);
+        } catch (e) {
+            voiceSyncActive = false;
+            kamiSpeechDone = true;
+        }
+    }
 
     let lastTick = performance.now();
     krState.remainTimer = setInterval(() => {
@@ -898,7 +1108,7 @@ function startNextKarutaRound() {
         lastTick = now;
         if (!krState.playing || !krState.currentPoem || krState.roundResolved) return;
 
-        // 上の句→下の句の2秒間合い中はタイマーを減算しない（早取りタップ自体は引き続き可能）
+        // 上の句→下の句の2秒間合い中（および下の句TTS立ち上がり待機中）はタイマーを減算しない
         if (krState.inGapPause) {
             krState.gapAccumMs += dtMs;
             if (timerFill) {
