@@ -5,9 +5,9 @@
 // Layer 2: 実画面スポットライト・コーチツアー（各モード4ステップ）
 // ==========================================
 
-import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=13.4.0';
-import { playSE } from './utils.js?v=13.4.0';
-import { GuideModule } from './ui-manager.js?v=13.4.0';
+import { gameState, saveGame, normalizeTutorialSeenState } from './state.js?v=13.4.1';
+import { playSE } from './utils.js?v=13.4.1';
+import { GuideModule } from './ui-manager.js?v=13.4.1';
 
 // ==========================================
 // モード別 チュートリアルコンテンツ定義（小学3年生にわかる漢字＋やさしい表現）
@@ -641,12 +641,12 @@ const TUTORIAL_MODES = {
                         <div class="at-box accent-blue">🔒 <b>クイズ扉</b><br>ちかみち開通！</div>
                         <div class="at-box accent-purple">📘 <b>学びの石碑</b><br>ボーナスXP＆補給</div>
                         <div class="at-box accent-green">🎁 <b>お宝</b><br>アイテム＆XP</div>
-                        <div class="at-box accent-red">👾 <b>番人</b><br>クイズでげきたい！</div>
+                        <div class="at-box accent-red">👾 <b>番人</b><br>キャラとバトル＆仲間GET！</div>
                     </div>
                 `,
                 points: [
-                    'まちがえても XPやキャラは へらないよ！なんどでも チャレンジできる <span class="adv-tut-em-ok">あんしん設計</span>！',
-                    'はやく せいかいするほど <span class="adv-tut-em-gold">⚡FASTボーナス</span> でXPがアップ！'
+                    '番人にぶつかると <span class="adv-tut-em-warn">探索クエストと同じキャラバトル</span> がはじまるよ！勝つと仲間になることも！',
+                    'まちがえても 迷路はやり直しにならない <span class="adv-tut-em-ok">あんしん設計</span>！なんどでもチャレンジしよう！'
                 ]
             },
             {
@@ -660,7 +660,7 @@ const TUTORIAL_MODES = {
                 `,
                 points: [
                     '2問つづけて せいかいするか、<span class="adv-tut-em">「📝 勉強してアイテム補給」</span> でいつでもアイテムを増やせるよ！',
-                    'そうび中のオトモ属性（🔥💧⚡✨）で、めいろがさらに 有利になるよ！'
+                    'そうび中のオトモ属性（🔥💧⚡✨）で、番人戦の先制攻撃や 迷路アイテムが有利になるよ！'
                 ]
             },
             {
@@ -681,7 +681,7 @@ const TUTORIAL_MODES = {
             {
                 selector: '#mz-canvas',
                 title: '🗺️ めいろ盤面（タップ移動OK！）',
-                text: '見えている道をおすと そこまでスッと進むよ！🗝️カギ宝箱・🔒扉・📘石碑にふれて クイズをとこう！'
+                text: '見えている道をおすと そこまでスッと進むよ！🗝️カギ宝箱・🔒扉・📘石碑にふれて クイズをとこう！番人にぶつかるとキャラバトルになるよ！'
             },
             {
                 selector: '#mz-items-bar',
@@ -717,30 +717,29 @@ const TUTORIAL_MODES = {
                 `,
                 points: [
                     '学校でも使われる <span class="adv-tut-em-gold">五色百人一首（20首ずつ）</span> と 全100首ランダムで遊べるよ！',
-                    '読み札・取り札は本格的な <span class="adv-tut-em">歴史的仮名遣い</span>（ひらがな／漢字・縦書き／横書き切替OK）！'
+                    '読み札・取り札は本格的な <span class="adv-tut-em">歴史的仮名遣い</span>！設定画面から縦書き/横書き・仮名/漢字も変更できるよ！'
                 ]
             },
             {
-                title: '② 上の句を聞いて 決まり字で スパッと早取り！',
+                title: '② 上の句を聞いて スパッと早取り！（2秒間合いは時間ストップ）',
                 diagramHtml: `
                     <div class="at-row">
-                        <div class="at-box accent-gold" style="flex:1;">📣 <b>上の句</b><br>1文字ずつ読み上げ<br>（決まり字ハイライト）</div>
-                        <span class="at-arrow">⏱2秒</span>
+                        <div class="at-box accent-gold" style="flex:1;">📣 <b>上の句</b><br>音声＆字幕で詠み上げ</div>
+                        <span class="at-arrow">⏸2秒</span>
                         <div class="at-box accent-green" style="flex:1;">🎴 <b>下の句</b><br>和紙の取り札を<br>パシッとタップ！</div>
                     </div>
                 `,
                 points: [
-                    '上の句のあと <span class="adv-tut-em-gold">2秒の間合い</span> をあけて 下の句も読まれるから、初めてでもあんしん！',
+                    '上の句のあと <span class="adv-tut-em-gold">2秒の間合い</span>（その間はタイマーも一時停止！）をあけて 下の句も読まれるからあんしん！',
                     '分かったしゅんかんに <span class="adv-tut-em">読み上げ途中でも</span> タップして取れるよ！'
                 ]
             },
             {
-                title: '③ 3連続ゲットで キャラSP「✨ひらめき」発動！',
+                title: '③ 取った札は 🟠オレンジ（自分）／🔵ブルー（CPU）で一目瞭然！',
                 diagramHtml: `
                     <div class="at-row">
-                        <div class="at-box accent-gold" style="flex:1;"><span class="at-big-ico">🔥</span>3連続ゲット</div>
-                        <span class="at-arrow">➔</span>
-                        <div class="at-box accent-purple" style="flex:1;"><span class="at-big-ico">✨</span><b>SP発動！</b><br>ハズレ札が半減＆時間ストップ！</div>
+                        <div class="at-box accent-gold" style="flex:1;"><span class="at-big-ico">🟠</span><b>自分が取った！</b><br>半透明オレンジ</div>
+                        <div class="at-box accent-blue" style="flex:1;"><span class="at-big-ico">🔵</span><b>CPUが取った</b><br>半透明ブルー</div>
                     </div>
                 `,
                 points: [
@@ -757,31 +756,31 @@ const TUTORIAL_MODES = {
                     </div>
                 `,
                 points: [
-                    '取った札は <span class="adv-tut-em-gold">全100首図鑑</span> に記録されて、ブロンズ→シルバー→👑マスターへ成長！',
+                    '取った札は <span class="adv-tut-em-gold">全100首図鑑</span> に記録されて、歌の意味や作者もいつでもじっくり確認できるよ！',
                     'QRコードで 友達と同じ札セットの <span class="adv-tut-em">ゴースト対決</span> もできるよ！'
                 ]
             }
         ],
         spotlight: [
             {
-                selector: '#kr-yomi-box',
-                title: '📣 読み札エリア（上の句 → 2秒間合い → 下の句）',
-                text: '歴史的仮名遣いで1文字ずつ詠み上げられるよ！金色の「決まり字」を見たらすぐ札をねらおう！'
+                selector: '#kr-hdr-player',
+                title: '🟠 自分 ＆ 🔵 CPU の取った札数',
+                text: 'オレンジが自分の取った枚数、ブルーがCPUの取った枚数だよ！となりの数字で「いま何問目か」がすぐわかるよ！'
             },
             {
                 selector: '#kr-timer-wrap',
-                title: '⏱ タイム残量バー',
-                text: 'バーが0になる前に取り札をタップ！なくなるとCPUに先にとられちゃうよ！'
+                title: '⏱ 残時間バー（2秒間合い中は一時停止！）',
+                text: 'バーが0になる前に取り札をタップ！上の句と下の句のあいだの2秒間合いはタイマーが止まるからあせらなくて大丈夫！'
+            },
+            {
+                selector: '#kr-yomi-box',
+                title: '📣 読み札エリア（上の句 → 2秒間合い → 下の句）',
+                text: '歴史的仮名遣いで詠み上げられるよ！右上の🔊をおすともう一度音声で聴きなおせるよ！'
             },
             {
                 selector: '#kr-cards-grid',
                 title: '🎴 和紙の取り札（下の句）',
-                text: '上の句に合う下の句をタップ！上のトグルで 縦書き/横書き・ひらがな/漢字もいつでも変えられるよ！'
-            },
-            {
-                selector: '#kr-sp-btn',
-                title: '✨ キャラSPボタン',
-                text: '3連続で札をとると光るよ！押すとハズレ札が半分うすくなって、タイム残量も一時ストップ！'
+                text: '上の句に合う下の句をタップ！自分が取ると半透明オレンジ、CPUに取られると半透明ブルーに染まるよ！'
             }
         ]
     }

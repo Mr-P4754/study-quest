@@ -2,7 +2,7 @@
 // js/state.js (マスター定数・ゲーム状態管理)
 // ==========================================
 
-import { resolveValidThemeId } from './theme-catalog.js?v=13.4.0';
+import { resolveValidThemeId } from './theme-catalog.js?v=13.4.1';
 
 export const API_URL = 'https://script.google.com/macros/s/AKfycbz555Zht6Z6ULzHLqtYugytj0zIzfZgPCAB0C0UG-HENlhJw4EEQmsjELTby9yiDw0XtQ/exec';
 // セーブAPIエンドポイント（規模B対応: Cloudflare Workers + D1 本番稼働エンドポイント）
@@ -734,9 +734,10 @@ export const GUIDE_DATA = {
                 <p>・<b>学年・教科・単元</b>を自由に指定して、4つの迷宮（🌱かんたん 9×9 / 🔥ふつう 13×13 / ⚡くらやみ 17×17 / 📅今日のデイリー）に挑戦！<br>
                 ・自分の2頭身アバターと装備オトモキャラが迷路を歩きます。</p>
 
-                <h4>② クイズ連動ギミックとたっぷり学習</h4>
+                <h4>② クイズ連動ギミックと番人キャラバトル</h4>
                 <p>・<b>🗝️ カギ宝箱（2問突破）</b>: ゴール開錠に必要なカギを入手！<br>
-                ・<b>🔒 クイズ扉 / 📘 学びの石碑 / 🎁 お宝 / 👾 番人</b>: 迷路じゅうのギミックをクイズ正解で攻略！<br>
+                ・<b>🔒 クイズ扉 / 📘 学びの石碑 / 🎁 お宝</b>: 迷路じゅうのギミックをクイズ正解で攻略！<br>
+                ・<b>👾 巡回番人（探索同一キャラ戦闘）</b>: 番人に接触すると探索クエストと同じキャラバトルに突入！勝利すると一時XPに加えて<b>その番人キャラが仲間になる</b>ことも！（負けても直前のマスへ押し戻されるあんしん設計）<br>
                 ・<b>🏁 ゴール最終試練（2〜3問）</b>: カギをすべて集めたあと、最終クイズを突破すると完全クリア！<br>
                 ・<b>📝 アイテム補給クイズ</b>: 迷路中いつでも1問正解で 💣壁ブレイカー／🧭コンパス／🔦たいまつ を補給できます！</p>
 
@@ -752,18 +753,19 @@ export const GUIDE_DATA = {
             summary: '五色百人一首（20首×5色）＆全100首対応！歴史的仮名遣いの和紙札で早取り勝負！',
             quickCards: {
                 benefit: '学校でも人気の「五色百人一首（A青・Bピンク・C黄・D緑・Eオレンジ各20首）」で、無理なく楽しく百人一首が覚えられるよ！',
-                how: '上の句の読み上げ（字幕＋音声任意）を聞いて、対応する下の句の和紙取り札をCPUより早くタップしよう！',
-                tip: '読み上げ途中でも「決まり字」が分かったら即タップOK！正解するたびにスタディエル（文系）・ファーム・BCも育つよ！'
+                how: '上の句の読み上げ（音声＆字幕）を聞いて、対応する下の句の和紙取り札をCPUより早くタップしよう！',
+                tip: '上の句と下の句の2秒間合いはタイマーが一時停止！取った札は自分＝半透明オレンジ／CPU＝半透明ブルーで一目でわかるよ！'
             },
             contentHtml: `
                 <h4>① 五色20首＆歴史的仮名遣い</h4>
-                <p>・小倉百人一首の全100首を、五色百人一首準拠の<b>5色×20首（A青 / Bピンク / C黄 / D緑 / Eオレンジ）</b>と全100首ランダム・にがて札復習で遊べます。<br>
-                ・読み札・取り札は本格的な<b>歴史的仮名遣い</b>表記（ひらがな／漢字・縦書き／横書き切替対応）で、上の句と下の句のあいだに<b>2秒の間合い</b>が入ります。</p>
+                <p>・小倉百人一首の全100首を、五色百人一首準拠の<b>5色×20首（A青 / Bピンク / C黄 / D緑 / Eオレンジ）</b>と有名20首・全100首ランダムで遊べます。<br>
+                ・読み札・取り札は本格的な<b>歴史的仮名遣い</b>表記（ひらがな／漢字・縦書き／横書き切替対応）で、上の句と下の句のあいだの<b>2秒の間合い中は残時間バーも一時停止</b>します。<br>
+                ・カルタクエスト中は戦闘BGMが流れず、クリアな読み上げ音声に集中できます。</p>
 
-                <h4>② 3つのモード＆キャラSPスキル</h4>
-                <p>・<b>⚔️ 対戦かるた（VS CPU）</b>: 6枚/9枚/12枚の和紙札から早取り対決！3連続取得でキャラSP「✨ひらめき」発動！<br>
-                ・<b>⏱️ 早取りタイムアタック</b>: 反応速度の自己ベストに挑戦！<br>
-                ・<b>📖 五色百人一首図鑑</b>: 全100首の習得度・色内決まり字・作者・現代語訳を確認＆音声再生できます。</p>
+                <h4>② シンプル対戦＆全100首図鑑</h4>
+                <p>・<b>⚔️ CPU対戦</b>: 6枚/9枚/12枚の和紙札から早取り対決！自分が取ると<b>半透明オレンジ</b>、CPUが取ると<b>半透明ブルー</b>で直感的に分かります。<br>
+                ・<b>⏱️ タイムアタック</b>: 反応速度の自己ベストに挑戦！<br>
+                ・<b>📖 五色百人一首図鑑</b>: 全100首の習得度・色内決まり字・作者・現代語訳をいつでも自分のペースで確認＆音声再生できます。</p>
             `
         }
     }
@@ -811,6 +813,7 @@ export const playData = {
     currentQ: null,
     rogueQuestions: [],
     rogueEnemyCharId: null,
+    mazeBattle: null,
     handPreference: 'right'
 };
 
@@ -963,7 +966,7 @@ export function getDefaultKarutaState() {
             kana: true,
             vertical: true,
             kimarijiHint: true,
-            voice: false,
+            voice: true,
             speed: 'normal'
         }
     };
@@ -1119,6 +1122,7 @@ export const runtimeState = {
     countdownTimer: null,
     appModalResolve: null,
     isMuted: true,
+    bgmSuppressed: false,
     selectedMaterialIds: [],
     selectedBookType: null,
     selectedBookCount: 0,
@@ -1703,7 +1707,7 @@ export function normalizeKarutaState(raw) {
             kana: pSrc.kana !== undefined ? Boolean(pSrc.kana) : true,
             vertical: pSrc.vertical !== undefined ? Boolean(pSrc.vertical) : true,
             kimarijiHint: pSrc.kimarijiHint !== undefined ? Boolean(pSrc.kimarijiHint) : true,
-            voice: Boolean(pSrc.voice),
+            voice: pSrc.voice !== undefined ? Boolean(pSrc.voice) : true,
             speed
         }
     };

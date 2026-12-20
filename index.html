@@ -17,24 +17,24 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.4.0">
-    <link rel="stylesheet" href="css/layout.css?v=13.4.0">
-    <link rel="stylesheet" href="css/components.css?v=13.4.0">
-    <link rel="stylesheet" href="css/quests.css?v=13.4.0">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.4.0">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.4.0">
-    <link rel="stylesheet" href="css/studyel.css?v=13.4.0">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.4.0">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.4.0">
-    <link rel="stylesheet" href="css/paint.css?v=13.4.0">
-    <link rel="stylesheet" href="css/defense.css?v=13.4.0">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.4.0">
-    <link rel="stylesheet" href="css/pocket.css?v=13.4.0">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.4.0">
-    <link rel="stylesheet" href="css/maze.css?v=13.4.0">
-    <link rel="stylesheet" href="css/karuta.css?v=13.4.0">
-    <link rel="stylesheet" href="css/themes.css?v=13.4.0">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.4.0">
+    <link rel="stylesheet" href="css/base.css?v=13.4.1">
+    <link rel="stylesheet" href="css/layout.css?v=13.4.1">
+    <link rel="stylesheet" href="css/components.css?v=13.4.1">
+    <link rel="stylesheet" href="css/quests.css?v=13.4.1">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.4.1">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.4.1">
+    <link rel="stylesheet" href="css/studyel.css?v=13.4.1">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.4.1">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.4.1">
+    <link rel="stylesheet" href="css/paint.css?v=13.4.1">
+    <link rel="stylesheet" href="css/defense.css?v=13.4.1">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.4.1">
+    <link rel="stylesheet" href="css/pocket.css?v=13.4.1">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.4.1">
+    <link rel="stylesheet" href="css/maze.css?v=13.4.1">
+    <link rel="stylesheet" href="css/karuta.css?v=13.4.1">
+    <link rel="stylesheet" href="css/themes.css?v=13.4.1">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.4.1">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止・マルチテーマ対応）
         try {
@@ -53,7 +53,7 @@
             });
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.4.0"></script>
+    <script src="js/lib/jsQR.min.js?v=13.4.1"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -82,7 +82,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.4.0</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.4.1</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1463,7 +1463,14 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.4.0（最新：アドベンチャー新2モード『🗺️ めいろクエスト』『🎴 カルタクエスト』追加＆称号78種へ拡張）</h4>
+            <h4>Ver 13.4.1（最新：『🗺️ めいろクエスト』『🎴 カルタクエスト』UIスッキリ化・番人キャラ戦闘・音響＆タイマー改善）</h4>
+            <ul>
+                <li>✨ <b>開始前設定モーダルのスッキリ化</b>: めいろクエスト・カルタクエスト双方の開始前設定画面を整理し、札セットのドロップダウン化・詳細設定の折りたたみ・ボタン2列配置によりスマホ1画面に収まる見やすい構成へ改善しました。</li>
+                <li>⚔️ <b>めいろ番人の探索クエスト同一キャラ戦闘化</b>: 迷宮の巡回番人に接触すると、探索クエストと同一ロジックのキャラ戦闘へ突入！オトモ先制攻撃やパーティ補正・SP必殺技がそのまま使え、勝利すると番人キャラが仲間になります（敗北・撤退時は迷路へ安全復帰）。</li>
+                <li>⏸️ <b>カルタ2秒間合い中のタイマー一時停止＆戦闘BGM完全遮断</b>: 上の句と下の句の2秒間合い中は残時間バーの減算を一時停止し、カルタ中は戦闘BGMが一切鳴らないように修正。読み上げ音声も全体BGMミュートから独立し、初回からクリアな音声で遊べます（初期ON）。</li>
+                <li>🎴 <b>カルタプレイ画面のシンプル化＆色分け取得表示</b>: プレイ画面を残時間・何問目・読み札・取り札・お互いの札数中心のシンプル構成へ整理し、SPボタンや瞬間表示の意味バナーを廃止。取った札は <b>自分＝半透明オレンジ</b>／<b>CPU＝半透明ブルー</b> の色オーバーレイで一目で判別できるようにしました。</li>
+            </ul>
+            <h4>Ver 13.4.0（アドベンチャー新2モード『🗺️ めいろクエスト』『🎴 カルタクエスト』追加＆称号78種へ拡張）</h4>
             <ul>
                 <li>🗺️ <b>新アドベンチャー『めいろクエスト』登場</b>: 学年・教科・単元を自由に指定して4つの迷宮（かんたん 9×9 / ふつう 13×13 / くらやみ 17×17 / 今日のデイリー）に挑戦！2問突破のカギ宝箱・クイズ扉・学びの石碑・お宝・巡回番人・ゴール最終試練・常設アイテム補給クイズでたっぷり学べ、2頭身アバター移動やQRゴースト対決にも対応しました。</li>
                 <li>🎴 <b>新アドベンチャー『カルタクエスト（百人一首）』登場</b>: 小倉百人一首 全100首＆公式の五色分類（A青・Bピンク・C黄・D緑・Eオレンジ各20首）を完全収録！読み札・取り札は歴史的仮名遣い表記、上の句と下の句の2秒間合い読み上げ（字幕＋Web Speech API音声任意）、共通タイム残量バー、キャラSP、全100首図鑑＆QRゴースト対決を搭載し、スタディエル（文系）・ファーム・BCとも完全連動します。</li>
@@ -1913,7 +1920,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.4.0"></script>
+<script type="module" src="js/main.js?v=13.4.1"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

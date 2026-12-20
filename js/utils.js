@@ -11,7 +11,7 @@ import {
     rogueData,
     rawData,
     playData
-} from './state.js?v=13.4.0';
+} from './state.js?v=13.4.1';
 
 export const getRarityIndex = (r) => RARITY_ORDER.indexOf(r);
 
@@ -446,7 +446,10 @@ export function toggleMute() {
     if(runtimeState.isMuted) { 
         stopBGM(); 
     } else { 
-        playSE('hit'); playBGM(); 
+        playSE('hit');
+        if (!runtimeState.bgmSuppressed) {
+            playBGM();
+        }
     } 
 }
 
@@ -511,7 +514,10 @@ export function playSE(type) {
  * @param {string} [modeOrCustomUrl] モード名（'battle'|'boss'|'explore'|'teamBattle'）またはカスタムURL
  */
 export function playBGM(modeOrCustomUrl) {
-    if (runtimeState.isMuted) return; 
+    if (runtimeState.isMuted || runtimeState.bgmSuppressed) {
+        stopBGM();
+        return;
+    }
 
     // 直前のBGM（Audio / MML）を完全停止
     stopBGM();

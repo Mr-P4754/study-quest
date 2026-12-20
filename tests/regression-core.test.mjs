@@ -2193,6 +2193,273 @@ describe('Ver 13.4.0: アドベンチャー新2モード（🗺️めいろク�
     });
 });
 
+describe('Ver 13.4.1: めいろ＆カルタ UXスッキリ化・番人キャラ戦闘・2秒間合いタイマー停止・BGM完全遮断・色オーバーレイ (REQ-1341-01..06)', () => {
+    afterEach(() => {
+        if (stateMod.runtimeState.countdownTimer) {
+            clearInterval(stateMod.runtimeState.countdownTimer);
+            stateMod.runtimeState.countdownTimer = null;
+        }
+        if (stateMod.gameState.timer) {
+            clearInterval(stateMod.gameState.timer);
+            stateMod.gameState.timer = null;
+        }
+        stateMod.playData.mazeBattle = null;
+        stateMod.rogueData.active = false;
+        stateMod.runtimeState.bgmSuppressed = false;
+        stateMod.runtimeState.isMuted = true;
+        stateMod.runtimeState.isGameActive = false;
+        stateMod.runtimeState.isPaused = false;
+        try {
+            karutaEngineMod.KarutaEngine.exitPlay(false);
+        } catch (e) {}
+    });
+
+    it('[REQ-1341-01] 両モード開始前設定モーダルがスッキリ化され、不要枠撤去・セレクト化・折りたたみ・2列ボタンになっていること', () => {
+        const mazeSrc = fs.readFileSync(path.join(ROOT, 'js/maze-engine.js'), 'utf-8');
+        assert.equal(mazeSrc.includes('mz-stat-clears'), false, 'めいろ設定から3連統計バーが撤去されていること');
+        assert.equal(mazeSrc.includes('mz-otomo-strip'), false, 'めいろ設定から大型オトモ枠が撤去されていること');
+        assert.ok(mazeSrc.includes('mz-sub-actions'), 'めいろ設定に2列サブボタンがあること');
+        assert.ok(mazeSrc.includes('mz-grade-select') && mazeSrc.includes('mz-subject-select') && mazeSrc.includes('mz-unit-select'));
+
+        const krSrc = fs.readFileSync(path.join(ROOT, 'js/karuta-engine.js'), 'utf-8');
+        assert.equal(krSrc.includes('kr-stat-mastered'), false, 'カルタ設定から3連統計バーが撤去されていること');
+        assert.equal(krSrc.includes('id="kr-set-chips"'), false, 'カルタ設定から多段札セットチップが撤去されていること');
+        assert.ok(krSrc.includes('id="kr-set-select"'), 'カルタ札セットが1行ドロップダウンになっていること');
+        assert.ok(krSrc.includes('id="kr-advanced-details"'), '詳細設定が折りたたみdetailsになっていること');
+        assert.ok(krSrc.includes('id="kr-open-zukan-btn"'), '図鑑ボタンがヘッダーへ独立配置されていること');
+        assert.ok(krSrc.includes('kr-sub-actions'), 'カルタ設定に2列サブボタンがあること');
+    });
+
+    it('[REQ-1341-02] めいろ番人戦が探索クエスト同一ロジック（HP算出・先制-15%・勝利時仲間加入・敗北時安全押し戻し・rogueData非干渉）で動作すること', () => {
+        // 必要な戦闘DOM要素を用意
+        const mzScreen = makeEl('mz-screen');
+        const gameScreen = makeEl('game-screen');
+        gameScreen.classList.add('hidden');
+        const resultOverlay = makeEl('result-overlay');
+        resultOverlay.classList.add('hidden');
+        makeEl('ui-question');
+        makeEl('ui-choices');
+        makeEl('ui-enemy-name');
+        makeEl('ui-enemy-icon');
+        makeEl('ui-timer');
+        makeEl('ui-timer-text');
+        makeEl('ui-hp');
+        makeEl('ui-hp-text');
+        makeEl('ui-life');
+        makeEl('ui-score');
+        makeEl('ui-combo');
+        makeEl('res-title');
+        makeEl('res-icon');
+        makeEl('res-score');
+        makeEl('res-xp');
+        makeEl('res-xp-label');
+        makeEl('res-drop');
+        makeEl('res-details');
+
+        // ATKリーダー＋番人キャラを準備
+        stateMod.rawData.characters = [
+            { id: '1', name: 'リーダー剣士', rarity: 'N', type: 'ATK', value: 1.2 },
+            { id: '99', name: '迷宮ガーディアン', rarity: 'SR', type: 'ATK', value: 1.5, imageUrl: '' }
+        ];
+        stateMod.gameState.charaInventory = { '1': { level: 5, count: 1, exp: 0, currentRarity: 'N' } };
+        stateMod.gameState.equippedParty = ['1', null, null];
+        stateMod.rogueData.active = false;
+
+        const mzState = mazeEngineMod.MazeEngine.getState();
+        mzState.active = true;
+        mzState.paused = false;
+        mzState.inBattle = false;
+        mzState.cleared = false;
+        mzState.xp = 0;
+        mzState.quizTotal = 0;
+        mzState.quizCorrect = 0;
+        mzState.world = { courseId: 'normal', keys: [], goal: { x: 5, y: 5 }, enemies: [] };
+        mzState.pool = {
+            questions: [{ id: 'mq1', grade: '小4', subject: '算数', unit: 'わり算', q: '6÷2=?', choices: ['2', '3', '4', '5'], a: '3' }]
+        };
+        mzState.player = { x: 3, y: 3, rx: 3, ry: 3, dir: 'right', invincibleUntil: 0 };
+
+        // 1. 番人戦起動 → 探索同一のHP算出(1500)＆ATK先制(-15% -> 1275)＆rogueData非干渉
+        const enemy1 = { x: 3, y: 3, defeated: false, charData: stateMod.rawData.characters[1] };
+        const started = mazeEngineMod.MazeEngine.triggerGuardianBattle(enemy1, 2, 3);
+        assert.equal(started, true);
+        assert.equal(stateMod.rogueData.active, false, '探索クエストのrogueDataを汚染しないこと');
+        assert.equal(stateMod.playData.mazeBattle?.active, true);
+        assert.equal(stateMod.gameState.maxHP, 1500, 'HP算出が探索同一(1000 * value)であること');
+        assert.equal(stateMod.gameState.enemyHP, 1275, 'ATKオトモ先制攻撃(-15%)が適用されること');
+        assert.equal(stateMod.playData.questions[0].id, 'mq1', 'めいろ設定の出題範囲プールが使われること');
+        assert.equal(gameScreen.classList.contains('hidden'), false);
+        assert.equal(mzScreen.classList.contains('hidden'), true);
+
+        // カウントダウンタイマーをテスト用に即停止し、回答記録後に勝利終了
+        if (stateMod.runtimeState.countdownTimer) {
+            clearInterval(stateMod.runtimeState.countdownTimer);
+            stateMod.runtimeState.countdownTimer = null;
+        }
+        stateMod.playData.mazeBattle.answeredCount = 3;
+        stateMod.playData.mazeBattle.correctCount = 3;
+        battleMod.finishGame(true);
+
+        // 勝利で仲間加入（推進案）＆リザルト表示
+        assert.ok(stateMod.gameState.charaInventory['99'], '番人撃破で敵キャラが仲間インベントリへ加入すること');
+        assert.equal(stateMod.gameState.charaInventory['99'].currentRarity, 'SR');
+        assert.equal(stateMod.gameState.charaInventory['99'].count, 1);
+        assert.equal(resultOverlay.classList.contains('hidden'), false);
+
+        // リザルト閉じる → めいろ画面へ安全復帰
+        battleMod.handleResultClose();
+        assert.equal(stateMod.playData.mazeBattle, null);
+        assert.equal(enemy1.defeated, true);
+        assert.ok(mzState.xp > 0, '撃破XPがmzState.xpへ加算されること');
+        assert.equal(mzState.quizCorrect, 3);
+        assert.equal(mzState.inBattle, false);
+        assert.equal(mzScreen.classList.contains('hidden'), false);
+
+        // 2. 2体目の番人戦で敗北 → 迷宮強制終了にならず直前マスへ安全押し戻し＋無敵付与
+        const enemy2 = { x: 4, y: 3, defeated: false, charData: stateMod.rawData.characters[1] };
+        mzState.player.x = 4;
+        mzState.player.y = 3;
+        mazeEngineMod.MazeEngine.triggerGuardianBattle(enemy2, 3, 3);
+        if (stateMod.runtimeState.countdownTimer) {
+            clearInterval(stateMod.runtimeState.countdownTimer);
+            stateMod.runtimeState.countdownTimer = null;
+        }
+        battleMod.finishGame(false);
+        assert.equal(mzState.active, true, '敗北しても迷路探索が強制終了しないこと');
+        assert.equal(enemy2.defeated, false, '敗北した番人は残ること');
+        assert.equal(mzState.player.x, 3, '直前の安全マスXへ押し戻されること');
+        assert.equal(mzState.player.y, 3, '直前の安全マスYへ押し戻されること');
+        assert.ok(mzState.player.invincibleUntil > performance.now(), '押し戻し後に無敵時間が付与されること');
+        assert.equal(mzScreen.classList.contains('hidden'), false);
+        mzState.active = false;
+    });
+
+    it('[REQ-1341-03..06] カルタ2秒間合い中のタイマー停止・BGM完全遮断＆音声独立(初期ON)・シンプル画面・半透明オレンジ/ブルー取得オーバーレイが正常動作すること', async () => {
+        // 1. 読み上げ音声の初期値がONであること（明示OFF保存は尊重）
+        assert.equal(stateMod.getDefaultKarutaState().prefs.voice, true, 'カルタ音声の初期値がONであること');
+        assert.equal(stateMod.normalizeKarutaState({}).prefs.voice, true);
+        assert.equal(stateMod.normalizeKarutaState({ prefs: { voice: false } }).prefs.voice, false);
+
+        // 2. BGM抑止 & Web Speech API独立再生のモック検証
+        const origAudio = globalThis.Audio;
+        const origSpeech = globalThis.window.speechSynthesis;
+        const origUtt = globalThis.SpeechSynthesisUtterance;
+        let audioCreated = 0;
+        const spokenTexts = [];
+        globalThis.Audio = class MockAudio {
+            constructor() { audioCreated++; }
+            play() { return Promise.resolve(); }
+            pause() {}
+            load() {}
+        };
+        globalThis.SpeechSynthesisUtterance = class MockUtt {
+            constructor(text) { this.text = text; }
+        };
+        globalThis.window.speechSynthesis = {
+            cancel() {},
+            speak(u) { spokenTexts.push(u.text); }
+        };
+
+        try {
+            // チュートリアル既読扱い＆モックDOM要素を登録して実DOM更新を検証
+            const krSetup = makeEl('kr-setup-overlay');
+            krSetup.classList.add('hidden');
+            const krScreen = makeEl('kr-screen');
+            krScreen.classList.add('hidden');
+            const krZukan = makeEl('kr-zukan-overlay');
+            krZukan.classList.add('hidden');
+            const krGrid = makeEl('kr-cards-grid');
+            const krTimerFill = makeEl('kr-timer-fill');
+            const krTimerSec = makeEl('kr-timer-sec');
+            const krHdrP = makeEl('kr-hdr-player');
+            const krHdrC = makeEl('kr-hdr-cpu');
+            const krHdrProg = makeEl('kr-hdr-prog');
+
+            stateMod.gameState.tutorialSeen = stateMod.normalizeTutorialSeenState({
+                karuta: { slides: true, tour: true }
+            });
+            stateMod.gameState.karuta = stateMod.getDefaultKarutaState();
+            stateMod.runtimeState.isMuted = true;
+
+            await karutaEngineMod.openKarutaSetup();
+            assert.equal(stateMod.runtimeState.bgmSuppressed, true, 'カルタ設定表示中はBGMが抑止されること');
+
+            // 全体ミュート解除(toggleMute)や直接playBGMを呼んでも戦闘BGMが絶対に鳴らないこと
+            utilsMod.toggleMute();
+            utilsMod.playBGM('battle');
+            assert.equal(audioCreated, 0, 'カルタ中はtoggleMute/playBGMでもBGMが一切再生されないこと');
+
+            // 全体ミュートON(isMuted=true)に戻した状態で試合開始しても、読み上げ音声(prefs.voice=true)は独立して再生されること
+            stateMod.runtimeState.isMuted = true;
+            await karutaEngineMod.KarutaEngine.startMatch();
+            assert.ok(spokenTexts.length >= 1, '全体BGMがミュートでもカルタ読み上げ音声が独立再生されること');
+            assert.equal(audioCreated, 0, '試合開始後も戦闘BGMが鳴らないこと');
+
+            // 3. シンプル画面チェック（不要要素なし＆必要5要素あり）
+            const krSrc = fs.readFileSync(path.join(ROOT, 'js/karuta-engine.js'), 'utf-8');
+            assert.equal(krSrc.includes('id="kr-sp-btn"'), false, 'SPボタンが廃止されていること');
+            assert.equal(krSrc.includes('id="kr-meaning-banner"'), false, '意味バナーが廃止されていること');
+            assert.equal(krSrc.includes('id="kr-hdr-combo"'), false, 'コンボ表示がプレイ画面から撤去されていること');
+            assert.equal(krSrc.includes('id="kr-btn-mute"'), false, 'SEミュートボタンが撤去され音声ボタンへ一本化されていること');
+            assert.ok(krSrc.includes('id="kr-timer-wrap"') && krSrc.includes('id="kr-hdr-prog"') && krSrc.includes('id="kr-yomi-box"') && krSrc.includes('id="kr-cards-grid"') && krSrc.includes('id="kr-hdr-player"') && krSrc.includes('id="kr-hdr-cpu"'));
+
+            // 4. 2秒間合い(inGapPause=true)中は remainMs が一切減少しないこと＆タイマー一時停止クラスが付くこと
+            const krState = karutaEngineMod.KarutaEngine.getState();
+            krState.inGapPause = true;
+            const remainBeforeGap = krState.remainMs;
+            await new Promise(r => setTimeout(r, 140));
+            assert.equal(krState.remainMs, remainBeforeGap, '2秒間合い中はタイム残量(remainMs)が減算されないこと');
+            assert.ok(krState.gapAccumMs > 0, '間合い待機時間が累積記録されること');
+            assert.equal(krTimerFill.classList.contains('kr-timer-fill-paused'), true, '2秒間合い中はタイマーバーが一時停止スタイルになること');
+            assert.ok(krTimerSec.textContent.includes('⏸'), '2秒間合い中は秒数表示に一時停止アイコンが付くこと');
+
+            // 5. 2秒間合い中でも早取りタップ可能 ＆ 自分取得で半透明オレンジクラス(.is-taken-player)＋バッジ「自分」が付くこと
+            const correctIdx = krState.boardCards.findIndex(c => c.poem.id === krState.currentPoem.id);
+            assert.ok(correctIdx >= 0);
+            krGrid.children = [];
+            karutaEngineMod.KarutaEngine.handleCardTap(correctIdx, null);
+            assert.equal(krState.playerScore, 1, '2秒間合い中の早取りタップで得点できること');
+            assert.equal(krState.boardCards[correctIdx].status, 'player');
+            const playerCardEl = krGrid.children[correctIdx];
+            assert.ok(playerCardEl?.className.includes('is-taken-player'), '自分が取った札に is-taken-player が付くこと');
+            assert.ok(playerCardEl?.innerHTML.includes('kr-taken-badge is-player'), '自分が取った札にオレンジバッジが付くこと');
+            assert.equal(krHdrP.textContent, '🟠 自分 1');
+            assert.equal(krHdrProg.textContent, '1 / 10');
+
+            // 6. CPU取得（タイムアウト）で半透明ブルークラス(.is-taken-cpu)＋バッジ「CPU」が付くこと
+            if (krState.nextRoundTimer) {
+                clearTimeout(krState.nextRoundTimer);
+                krState.nextRoundTimer = null;
+            }
+            krState.roundResolved = false;
+            krState.boardCards[correctIdx].status = 'active';
+            krGrid.children = [];
+            karutaEngineMod.KarutaEngine.handleRoundTimeout();
+            assert.equal(krState.cpuScore, 1);
+            const cpuCardEl = krGrid.children[correctIdx];
+            assert.ok(cpuCardEl?.className.includes('is-taken-cpu'), 'CPUが取った札に is-taken-cpu が付くこと');
+            assert.ok(cpuCardEl?.innerHTML.includes('kr-taken-badge is-cpu'), 'CPUが取った札にブルーバッジが付くこと');
+            assert.equal(krHdrC.textContent, '🔵 CPU 1');
+
+            // 7. CSS色定義＆チュートリアルスポットライト整合性チェック
+            const krCss = fs.readFileSync(path.join(ROOT, 'css/karuta.css'), 'utf-8');
+            assert.ok(krCss.includes('rgba(249, 115, 22, 0.5)'), '自分取得の半透明オレンジ定義があること');
+            assert.ok(krCss.includes('rgba(59, 130, 246, 0.5)'), 'CPU取得の半透明ブルー定義があること');
+            const tutSrc = fs.readFileSync(path.join(ROOT, 'js/adventure-tutorial.js'), 'utf-8');
+            assert.equal(tutSrc.includes('#kr-sp-btn'), false, 'チュートリアルが廃止済み#kr-sp-btnを参照していないこと');
+
+            // 8. カルタ終了後にBGM抑止が解除されること
+            karutaEngineMod.KarutaEngine.exitPlay(false);
+            assert.equal(stateMod.runtimeState.bgmSuppressed, false, 'カルタ終了後にBGM抑止フラグが解除されること');
+        } finally {
+            globalThis.Audio = origAudio;
+            globalThis.window.speechSynthesis = origSpeech;
+            globalThis.SpeechSynthesisUtterance = origUtt;
+        }
+    });
+});
+
+
 
 
 

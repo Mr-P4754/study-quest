@@ -8,32 +8,51 @@
 
 import {
     gameState,
+    playData,
+    rawData,
     runtimeState,
     saveGame,
     getDefaultMazeState,
     normalizeMazeState
-} from './state.js?v=13.4.0';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.0';
+} from './state.js?v=13.4.1';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.1';
 
 import {
     playSE,
     playBGM,
     stopBGM,
-    toggleMute
-} from './utils.js?v=13.4.0';
+    toggleMute,
+    isValidImgUrl,
+    getOptimizedImgUrl,
+    renderSafeImg
+} from './utils.js?v=13.4.1';
+
+import {
+    updateUI,
+    startCountdown,
+    getCharaStats,
+    applyBattleStartHeldItemBuffs,
+    showCutIn
+} from './battle-core.js?v=13.4.1';
+
+import {
+    getRogueEnemyChar,
+    getOtomoPassive
+} from './quest-explore.js?v=13.4.1';
 
 import {
     closeAllCategoryModals,
     returnToCurrentCategory,
     showAlert,
     showConfirm
-} from './ui-manager.js?v=13.4.0';
+} from './ui-manager.js?v=13.4.1';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.0';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.4.1';
 
 import {
     loadQuestionPool,
     pickNextQuestion,
+    buildCalcFallbackQuestions,
     recordAnswerResult,
     finalizeAdventurePlay,
     populateGradeSelect,
@@ -41,22 +60,21 @@ import {
     populateUnitSelect,
     getCharaMaster,
     getCharaPrimaryAttr,
-    getAttrEmoji,
-    renderCharaVisualHtml
-} from './quiz-adapter.js?v=13.4.0';
+    getAttrEmoji
+} from './quiz-adapter.js?v=13.4.1';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=13.4.0';
+} from './qr-share-core.js?v=13.4.1';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.0';
+} from './adventure-tutorial.js?v=13.4.1';
 
 import {
     MAZE_TILE,
@@ -67,7 +85,7 @@ import {
     bfsMazeDistances,
     reconstructMazePath,
     generateMazeWorld
-} from './adventure/maze-defs.js?v=13.4.0';
+} from './adventure/maze-defs.js?v=13.4.1';
 
 let _initialized = false;
 let _domMounted = false;
@@ -84,6 +102,7 @@ const mzState = {
 
     active: false,
     paused: false,
+    inBattle: false,
     cleared: false,
     world: null,
     pool: null,
@@ -154,7 +173,7 @@ function resolveLeaderOtomo() {
     const master = getCharaMaster(charId) || { id: '1', name: 'えんぴつ君', type: 'ATK', icon: '✏️' };
     const attr = getCharaPrimaryAttr(charId, master);
     const passiveDescMap = {
-        ATK: '🔥 ATK：壁ブレイカー初期+1 ＆ 番人戦1問撃退',
+        ATK: '🔥 ATK：壁ブレイカー初期+1 ＆ 番人戦先制-15%',
         TIME: '💧 TIME：クイズ制限時間+3秒 ＆ 目標タイム緩和',
         EXP: '⚡ EXP：宝箱・クリア報酬XP +25%',
         ALL: '✨ ALL：視界+1マス ＆ コンパス初期+1'
@@ -240,19 +259,13 @@ function ensureDomMounted() {
             <div class="mz-setup-header">
                 <h2 class="mz-setup-title">🗺️ めいろクエスト</h2>
                 <div class="mz-setup-header-actions">
-                    <button type="button" id="mz-setup-help-btn" class="mz-help-pill">🎓 あそびかた</button>
+                    <button type="button" id="mz-setup-help-btn" class="mz-help-pill" title="あそびかた">❓</button>
                     <button type="button" id="mz-setup-close-x" class="modal-close-icon" aria-label="閉じる">✕</button>
                 </div>
             </div>
 
-            <div class="adv-stat-strip">
-                <div>総クリア<br><b id="mz-stat-clears">0回</b></div>
-                <div>クイズ正解<br><b id="mz-stat-solved">0問</b></div>
-                <div>くらやみ<br><b id="mz-stat-hard">0回</b></div>
-            </div>
-
             <div id="mz-friend-banner" class="adv-friend-banner hidden">
-                <div id="mz-friend-avatar" style="width:42px;height:42px;flex-shrink:0;"></div>
+                <div id="mz-friend-avatar" style="width:40px;height:40px;flex-shrink:0;"></div>
                 <div style="flex:1;min-width:0;">
                     <div style="font-weight:800;color:#059669;">🤝 フレンド迷路に挑戦中！</div>
                     <div id="mz-friend-desc" style="font-size:0.74rem;"></div>
@@ -260,58 +273,52 @@ function ensureDomMounted() {
                 <button type="button" id="mz-friend-clear-btn" class="adv-icon-btn" style="min-height:30px;font-size:0.72rem;">解除</button>
             </div>
 
-            <div id="mz-otomo-strip" class="mz-otomo-strip">
-                <div id="mz-otomo-icon" class="mz-otomo-icon">✏️</div>
-                <div style="min-width:0;">
-                    <div id="mz-otomo-name" style="font-weight:800;">オトモ：えんぴつ君</div>
-                    <div id="mz-otomo-passive" style="font-size:0.72rem;color:#0369a1;font-weight:700;"></div>
-                </div>
-            </div>
-
             <div class="mz-section-label">
-                <span>🧭 迷宮コースをえらぶ</span>
-                <span id="mz-course-quiz-hint" style="font-size:0.72rem;color:#2563eb;">約10〜17問</span>
+                <span>🧭 コース</span>
             </div>
             <div id="mz-course-grid" class="mz-course-grid">
                 <button type="button" class="mz-course-btn" data-course="easy">
-                    <span>🌱 かんたん迷宮</span>
-                    <span>9×9 / 霧なし / カギ2</span>
+                    <span>🌱 かんたん</span>
+                    <span>9×9・カギ2</span>
                 </button>
                 <button type="button" class="mz-course-btn active" data-course="normal">
-                    <span>🔥 ふつう迷宮</span>
-                    <span>13×13 / 霧あり / カギ3</span>
+                    <span>🔥 ふつう</span>
+                    <span>13×13・カギ3</span>
                 </button>
                 <button type="button" class="mz-course-btn" data-course="hard">
-                    <span>⚡ くらやみ大迷宮</span>
-                    <span>17×17 / 強霧 / カギ4</span>
+                    <span>⚡ くらやみ</span>
+                    <span>17×17・カギ4</span>
                 </button>
                 <button type="button" class="mz-course-btn" data-course="daily">
-                    <span>📅 今日のデイリー</span>
-                    <span>13×13 / 毎日同じ迷宮</span>
+                    <span>📅 デイリー</span>
+                    <span>今日の迷宮</span>
                 </button>
             </div>
 
+            <div class="mz-section-label">
+                <span>📚 出題範囲</span>
+            </div>
             <div class="adv-setup-grid">
                 <div class="mz-select-row-2">
                     <div class="adv-form-row">
-                        <label for="mz-grade-select">📚 学年</label>
+                        <label for="mz-grade-select">学年</label>
                         <select id="mz-grade-select" class="adv-select"></select>
                     </div>
                     <div class="adv-form-row">
-                        <label for="mz-subject-select">📖 教科</label>
+                        <label for="mz-subject-select">教科</label>
                         <select id="mz-subject-select" class="adv-select"></select>
                     </div>
                 </div>
                 <div class="adv-form-row">
-                    <label for="mz-unit-select">📝 単元</label>
+                    <label for="mz-unit-select">単元</label>
                     <select id="mz-unit-select" class="adv-select"></select>
                 </div>
             </div>
 
             <button type="button" id="mz-start-btn" class="mz-start-cta">🗺️ 迷宮へ出発する！</button>
 
-            <div class="adv-btn-row">
-                <button type="button" id="mz-qr-btn" class="menu-btn btn-orange">📷 フレンド迷路QR</button>
+            <div class="mz-sub-actions">
+                <button type="button" id="mz-qr-btn" class="menu-btn btn-orange">📷 QR対戦</button>
                 <button type="button" id="mz-setup-close-btn" class="menu-btn btn-gray">閉じる</button>
             </div>
         </div>
@@ -568,7 +575,7 @@ function bindDomEvents() {
 }
 
 function handleMazeKeydown(e) {
-    if (!mzState.active) return;
+    if (!mzState.active || mzState.inBattle) return;
     if (mzState.quizContext) {
         if (['1', '2', '3', '4'].includes(e.key)) {
             e.preventDefault();
@@ -607,32 +614,10 @@ function setBanner(msg) {
 }
 
 function renderSetupState() {
-    const st = ensureMazeState();
-    const totalClears = (st.clears.easy || 0) + (st.clears.normal || 0) + (st.clears.hard || 0) + (st.clears.daily || 0);
-    const elClears = document.getElementById('mz-stat-clears');
-    const elSolved = document.getElementById('mz-stat-solved');
-    const elHard = document.getElementById('mz-stat-hard');
-    if (elClears) elClears.textContent = `${totalClears}回`;
-    if (elSolved) elSolved.textContent = `${st.totalQuizzesSolved || 0}問`;
-    if (elHard) elHard.textContent = `${st.clears.hard || 0}回`;
-
-    const otomo = resolveLeaderOtomo();
-    const oIcon = document.getElementById('mz-otomo-icon');
-    const oName = document.getElementById('mz-otomo-name');
-    const oPass = document.getElementById('mz-otomo-passive');
-    if (oIcon) oIcon.innerHTML = renderCharaVisualHtml(otomo.charId, otomo.master, 38);
-    if (oName) oName.textContent = `オトモ：${otomo.master.name}（${otomo.icon} ${otomo.attr}）`;
-    if (oPass) oPass.textContent = otomo.passiveDesc;
-
+    ensureMazeState();
     document.querySelectorAll('#mz-course-grid .mz-course-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.course === mzState.courseId);
     });
-
-    const cfg = MAZE_COURSES[mzState.courseId] || MAZE_COURSES.normal;
-    const minQ = cfg.keys * cfg.keyQuizCount + cfg.goalQuizCount;
-    const maxQ = minQ + cfg.gates + cfg.chests + cfg.monuments + cfg.enemies * cfg.enemyQuizCount;
-    const hintEl = document.getElementById('mz-course-quiz-hint');
-    if (hintEl) hintEl.textContent = `学習量目安：${minQ}〜${maxQ}問＋補給`;
 
     const friendBanner = document.getElementById('mz-friend-banner');
     if (friendBanner) {
@@ -649,6 +634,34 @@ function renderSetupState() {
             friendBanner.classList.add('hidden');
         }
     }
+}
+
+function assignMazeGuardianCharacters(world, courseId) {
+    if (!world || !Array.isArray(world.enemies)) return;
+    const floorMap = { easy: 1, normal: 3, daily: 3, hard: 5 };
+    const floorEq = floorMap[courseId] || 1;
+    world.enemies.forEach((enemy) => {
+        const charData = getRogueEnemyChar(false, floorEq) || { id: '1', name: 'スライム', rarity: 'N', value: 1.0 };
+        enemy.charData = charData;
+        enemy._thumbImg = null;
+        if (typeof Image !== 'undefined' && isValidImgUrl(charData.imageUrl)) {
+            try {
+                const thumbUrl = getOptimizedImgUrl(charData.imageUrl, 'thumb');
+                const rawUrl = getOptimizedImgUrl(charData.imageUrl, 'raw');
+                const img = new Image();
+                img.referrerPolicy = 'no-referrer';
+                let retriedRaw = false;
+                img.onload = () => { enemy._thumbImg = img; };
+                img.onerror = () => {
+                    if (!retriedRaw && thumbUrl !== rawUrl) {
+                        retriedRaw = true;
+                        img.src = rawUrl;
+                    }
+                };
+                img.src = thumbUrl;
+            } catch (e) {}
+        }
+    });
 }
 
 // ============================================================================
@@ -723,12 +736,14 @@ async function startMazePlay() {
         : (courseId === 'daily' ? getDailyMazeSeed() : Math.floor(Math.random() * 899999 + 100000));
 
     const world = generateMazeWorld(courseId, seed);
+    assignMazeGuardianCharacters(world, courseId);
     const otomo = resolveLeaderOtomo();
 
     mzState.world = world;
     mzState.pool = pool;
     mzState.active = true;
     mzState.paused = false;
+    mzState.inBattle = false;
     mzState.cleared = false;
     mzState.explored = Array.from({ length: world.size }, () => Array(world.size).fill(!world.cfg.fog));
     mzState.player = { x: world.start.x, y: world.start.y, rx: world.start.x, ry: world.start.y, dir: 'down', invincibleUntil: 0 };
@@ -802,8 +817,10 @@ async function confirmExitMaze() {
 function exitMazeToSetup(openSetupAgain = true) {
     clearAllMzTimers();
     stopBGM();
+    playData.mazeBattle = null;
     mzState.active = false;
     mzState.paused = false;
+    mzState.inBattle = false;
     mzState.quizContext = null;
     document.getElementById('mz-screen')?.classList.add('hidden');
     document.getElementById('mz-quiz-overlay')?.classList.add('hidden');
@@ -1100,34 +1117,199 @@ function movePlayerTo(nx, ny) {
 }
 
 function checkEnemyCollision(fallbackX, fallbackY) {
-    if (!mzState.active || mzState.paused || mzState.cleared || performance.now() < mzState.player.invincibleUntil) return;
+    if (!mzState.active || mzState.paused || mzState.inBattle || mzState.cleared || performance.now() < mzState.player.invincibleUntil) return;
+    if (playData.mazeBattle && playData.mazeBattle.active) return;
     const w = mzState.world;
+    if (!w) return;
     const enemy = w.enemies.find(e => !e.defeated && e.x === mzState.player.x && e.y === mzState.player.y);
     if (!enemy) return;
 
+    triggerMazeGuardianBattle(enemy, fallbackX, fallbackY);
+}
+
+/**
+ * 探索クエスト (triggerRogueBattle) と同一ロジックの #game-screen キャラ戦闘を起動
+ */
+export function triggerMazeGuardianBattle(enemy, fallbackX, fallbackY, customEnemyChar = null) {
+    if (!enemy) return false;
+    const courseId = mzState.world?.courseId || mzState.courseId || 'normal';
+    const floorMap = { easy: 1, normal: 3, daily: 3, hard: 5 };
+    const scaleMap = { easy: 1.0, normal: 1.2, daily: 1.2, hard: 1.4 };
+    const floorEq = floorMap[courseId] || 1;
+    const courseScale = scaleMap[courseId] || 1.0;
+
+    const enemyChar = customEnemyChar || enemy.charData || getRogueEnemyChar(false, floorEq) || { id: '1', name: 'スライム', rarity: 'N', value: 1.0 };
+    enemy.charData = enemyChar;
+
     mzState.autoQueue = [];
-    const reqTotal = mzState.otomo.attr === 'ATK' ? 1 : w.cfg.enemyQuizCount;
-    const rem = Math.max(1, reqTotal - enemy.solvedCount);
-    openQuizChallenge({
-        badge: '👾 迷宮の番人とバトル！',
-        remaining: rem,
-        totalNeeded: reqTotal,
-        alreadySolved: enemy.solvedCount,
-        onStepCorrect: () => { enemy.solvedCount++; },
-        onComplete: (xpGain) => {
-            enemy.defeated = true;
-            const bonus = Math.round(xpGain * (mzState.otomo.attr === 'ATK' ? 1.6 : 1.35));
-            mzState.xp += bonus;
-            addParticles(enemy.x, enemy.y, '#ef4444', 20);
-            setBanner(`⚔️ 番人を撃退した！（+${bonus} XP）`);
-        },
-        onAbort: () => {
+    mzState.paused = true;
+    mzState.inBattle = true;
+    if (mzState.rafId !== null) {
+        cancelAnimationFrame(mzState.rafId);
+        mzState.rafId = null;
+    }
+
+    const calculatedHp = Math.floor(1000 * Number(enemyChar.value || 1.0));
+    const sourceQuestions = (mzState.pool && Array.isArray(mzState.pool.questions) && mzState.pool.questions.length > 0)
+        ? mzState.pool.questions
+        : buildCalcFallbackQuestions(20, mzState.grade || '小3');
+    const qList = [...sourceQuestions].sort(() => Math.random() - 0.5);
+
+    const rarityText = `[${enemyChar.rarity || 'N'}] `;
+    const bossName = `${rarityText}${enemyChar.name || '番人'}`;
+    const iconUrl = isValidImgUrl(enemyChar.imageUrl) ? enemyChar.imageUrl : '👾';
+
+    playData.mazeBattle = {
+        active: true,
+        enemy,
+        enemyChar,
+        fallbackX,
+        fallbackY,
+        courseScale,
+        answeredCount: 0,
+        correctCount: 0,
+        earnedXp: 0,
+        recruitedChar: null,
+        onComplete: (result) => resumeFromMazeBattle(enemy, fallbackX, fallbackY, result)
+    };
+    playData.rogueEnemyCharId = null;
+    playData.questions = qList;
+    playData.qIndex = 0;
+    playData.currentBoss = { name: bossName, hp: calculatedHp, icon: iconUrl };
+    playData.isRevenge = false;
+    playData.activeOaths = [];
+    playData.activeReliefs = [];
+    playData.isRandom = false;
+    playData.isTyping = false;
+    playData.isCalculation = false;
+    playData.isSurvival = false;
+    playData.context = null;
+
+    gameState.score = 0;
+    gameState.combo = 0;
+    gameState.lives = 3;
+    gameState.maxHP = calculatedHp;
+
+    // オトモ先制攻撃判定（探索クエストと完全同一：ATK または ALL 属性で敵HP -15%）
+    const passive = getOtomoPassive();
+    if (passive.hasAtk) {
+        gameState.enemyHP = Math.floor(calculatedHp * 0.85);
+        showCutIn('🔥 オトモの先制攻撃！敵HP -15%！', '#f97316');
+    } else {
+        gameState.enemyHP = calculatedHp;
+    }
+
+    const charaStats = getCharaStats();
+    gameState.maxTime = 10 * charaStats.time;
+    gameState.timeLeft = gameState.maxTime;
+
+    runtimeState.isGameActive = false;
+    runtimeState.isPaused = false;
+    applyBattleStartHeldItemBuffs();
+    playData.bonusExp = 0;
+    if (typeof window !== 'undefined' && typeof window.StudyelEngine?.resetBattleFlags === 'function') {
+        window.StudyelEngine.resetBattleFlags();
+    }
+    if (typeof window !== 'undefined' && typeof window.handleTypingInput === 'function') {
+        document.removeEventListener('keydown', window.handleTypingInput);
+    }
+
+    document.getElementById('mz-screen')?.classList.add('hidden');
+    document.getElementById('mz-quiz-overlay')?.classList.add('hidden');
+    document.getElementById('pause-overlay')?.classList.add('hidden');
+    const gameScreen = document.getElementById('game-screen');
+    if (gameScreen) {
+        gameScreen.classList.remove('hidden', 'mode-calc');
+    }
+
+    document.getElementById('calc-layout')?.classList.add('hidden');
+    document.getElementById('ui-calc-answer')?.classList.add('hidden');
+    document.getElementById('calc-keypad')?.classList.add('hidden');
+    document.getElementById('ui-calc-progress')?.classList.add('hidden');
+    document.getElementById('ui-choices')?.classList.remove('hidden');
+    document.getElementById('ui-typing-area')?.classList.add('hidden');
+    document.getElementById('ui-question')?.classList.remove('hidden');
+
+    const uiScoreSpan = document.getElementById('ui-score');
+    if (uiScoreSpan && uiScoreSpan.previousSibling && uiScoreSpan.previousSibling.nodeType === 3) {
+        uiScoreSpan.previousSibling.nodeValue = 'SCORE ';
+    }
+    const uiComboSpan = document.getElementById('ui-combo');
+    if (uiComboSpan && uiComboSpan.previousSibling && uiComboSpan.previousSibling.nodeType === 3) {
+        uiComboSpan.previousSibling.nodeValue = 'COMBO ';
+    }
+
+    const uienemyName = document.getElementById('ui-enemy-name');
+    if (uienemyName) uienemyName.innerText = bossName;
+
+    const enemyIcon = document.getElementById('ui-enemy-icon');
+    if (enemyIcon) {
+        if (isValidImgUrl(iconUrl)) {
+            enemyIcon.innerHTML = renderSafeImg(iconUrl, '👾', '', '', { variant: 'full', eager: true });
+        } else {
+            enemyIcon.innerHTML = iconUrl;
+        }
+        enemyIcon.classList.remove('shake-anim');
+    }
+
+    const enemyBox = document.querySelector('.enemy-visual-box');
+    if (enemyBox) enemyBox.classList.remove('anim-paused', 'fade-out');
+    const hpFrame = document.querySelector('.enemy-hp-frame');
+    if (hpFrame) hpFrame.style.display = '';
+    const enemyRow = document.querySelector('.enemy-stats-row');
+    if (enemyRow) enemyRow.style.display = '';
+    const timerBar = document.getElementById('ui-timer');
+    if (timerBar) timerBar.style.width = '100%';
+    const timerText = document.getElementById('ui-timer-text');
+    if (timerText) timerText.innerText = gameState.maxTime.toFixed(1);
+
+    updateUI();
+    startCountdown();
+    return true;
+}
+
+function resumeFromMazeBattle(enemy, fallbackX, fallbackY, result = {}) {
+    if (!mzState.active) return;
+    document.getElementById('game-screen')?.classList.add('hidden');
+    document.getElementById('result-overlay')?.classList.add('hidden');
+    document.getElementById('mz-screen')?.classList.remove('hidden');
+
+    const answered = Math.max(0, Number(result.answeredCount) || 0);
+    const correct = Math.max(0, Number(result.correctCount) || 0);
+    mzState.quizTotal += answered;
+    mzState.quizCorrect += correct;
+
+    if (result.isWin) {
+        enemy.defeated = true;
+        const gained = Math.max(0, Number(result.earnedXp) || 0);
+        mzState.xp += gained;
+        addParticles(enemy.x, enemy.y, '#ef4444', 22);
+        const charLabel = enemy.charData?.name || '番人';
+        const recruitMsg = result.recruitedChar ? `・🎉[${result.recruitedChar.rarity}]仲間GET!` : '';
+        setBanner(`⚔️ ${charLabel} を撃破！（+${gained} XP${recruitMsg}）`);
+    } else {
+        if (typeof fallbackX === 'number' && typeof fallbackY === 'number') {
             mzState.player.x = fallbackX;
             mzState.player.y = fallbackY;
-            mzState.player.invincibleUntil = performance.now() + 2600;
-            setBanner('💦 番人に押し戻された！（少しの間むてきだよ）');
+            mzState.player.rx = fallbackX;
+            mzState.player.ry = fallbackY;
         }
-    });
+        mzState.player.invincibleUntil = performance.now() + 2600;
+        setBanner(result.retreated
+            ? '🏃 番人戦から撤退した！（少しの間むてきだよ）'
+            : '💦 番人に敗れて押し戻された！（少しの間むてきだよ）');
+    }
+
+    mzState.inBattle = false;
+    mzState.paused = false;
+    mzState.lastFrameTs = performance.now();
+    updateMazeHud();
+    updateMazeMuteIcon();
+    playBGM('explore');
+
+    if (mzState.active && mzState.rafId === null && typeof requestAnimationFrame === 'function') {
+        mzState.rafId = requestAnimationFrame(mazeLoop);
+    }
 }
 
 function grantRandomMazeItem() {
@@ -1574,14 +1756,30 @@ function drawMazeCanvas(now) {
         if (w.cfg.fog && distP > visR + 0.5) return;
         const cx = (e.rx + 0.5) * tile;
         const cy = (e.ry + 0.5) * tile;
-        ctx.fillStyle = 'rgba(239,68,68,0.28)';
+        const r = tile * 0.4;
+        ctx.fillStyle = 'rgba(239,68,68,0.34)';
         ctx.beginPath();
-        ctx.arc(cx, cy, tile * 0.38, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.font = `${Math.max(12, Math.floor(tile * 0.62))}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('👾', cx, cy);
+        if (e._thumbImg && e._thumbImg.complete && e._thumbImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2);
+            ctx.clip();
+            const d = r * 1.76;
+            ctx.drawImage(e._thumbImg, cx - d / 2, cy - d / 2, d, d);
+            ctx.restore();
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = Math.max(1.5, tile * 0.06);
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
+            ctx.stroke();
+        } else {
+            ctx.font = `${Math.max(12, Math.floor(tile * 0.62))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('👾', cx, cy);
+        }
     });
 
     // オトモ
@@ -1628,7 +1826,10 @@ function drawMazeCanvas(now) {
 }
 
 function mazeLoop(now) {
-    if (!mzState.active) return;
+    if (!mzState.active || mzState.inBattle) {
+        mzState.rafId = null;
+        return;
+    }
     const dt = Math.min(0.05, Math.max(0, (now - mzState.lastFrameTs) / 1000));
     mzState.lastFrameTs = now;
 
@@ -1654,7 +1855,7 @@ function mazeLoop(now) {
         }
 
         for (const e of mzState.world.enemies) {
-            if (e.defeated) continue;
+            if (e.defeated || mzState.inBattle) continue;
             e.rx += (e.x - e.rx) * (lerp * 0.6);
             e.ry += (e.y - e.ry) * (lerp * 0.6);
             e.moveAcc += dt;
@@ -1699,7 +1900,11 @@ function mazeLoop(now) {
     }
 
     drawMazeCanvas(now);
-    mzState.rafId = requestAnimationFrame(mazeLoop);
+    if (mzState.active && !mzState.inBattle) {
+        mzState.rafId = requestAnimationFrame(mazeLoop);
+    } else {
+        mzState.rafId = null;
+    }
 }
 
 export function initMazeEngine() {
@@ -1713,5 +1918,7 @@ export const MazeEngine = {
     openSetup: openMazeSetup,
     closeSetup: closeMazeSetup,
     generateWorld: generateMazeWorld,
+    triggerGuardianBattle: triggerMazeGuardianBattle,
+    getState: () => mzState,
     courses: MAZE_COURSES
 };

@@ -12,7 +12,7 @@ import {
     RARITY_CAPS,
     EXP_REQ,
     saveGame
-} from './state.js?v=13.4.0';
+} from './state.js?v=13.4.1';
 
 import {
     getDisplayName,
@@ -25,22 +25,22 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.4.0';
+} from './utils.js?v=13.4.1';
 
 import {
     updateMissionProgress,
     checkTitles
-} from './gacha-shop.js?v=13.4.0';
+} from './gacha-shop.js?v=13.4.1';
 
 import {
     showAppModal,
     showConfirm,
     updateTitleInfo,
     addCalcRecord
-} from './ui-manager.js?v=13.4.0';
+} from './ui-manager.js?v=13.4.1';
 
-import { cloudSync } from './api.js?v=13.4.0';
-import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=13.4.0';
+import { cloudSync } from './api.js?v=13.4.1';
+import { hideQuizImage, hideAllQuizImages } from './quiz-image-overlay.js?v=13.4.1';
 
 export function showCutIn(t, accentColor = '') { 
     const str = String(t ?? '').trim();
@@ -190,6 +190,10 @@ export async function retryGame() {
         await showAppModal("探索モード中はリトライできません。", "alert");
         return;
     }
+    if (playData.mazeBattle && playData.mazeBattle.active) {
+        await showAppModal("めいろの番人戦中はリトライできません。", "alert");
+        return;
+    }
     if (!(await showConfirm("やり直しますか？"))) return; 
     hideAllQuizImages();
     runtimeState.isGameActive = false; 
@@ -249,6 +253,31 @@ export async function retryGame() {
 }
 
 export async function backToTitleFromPause() { 
+    if (playData.mazeBattle && playData.mazeBattle.active) {
+        if (!(await showConfirm("番人戦から撤退して迷宮に戻りますか？"))) return;
+        hideAllQuizImages();
+        runtimeState.isGameActive = false;
+        runtimeState.isPaused = false;
+        if (runtimeState.countdownTimer) clearInterval(runtimeState.countdownTimer);
+        clearInterval(gameState.timer);
+        stopBGM();
+        document.getElementById('pause-overlay')?.classList.add('hidden');
+        document.getElementById('game-screen')?.classList.add('hidden');
+        const mb = playData.mazeBattle;
+        playData.mazeBattle = null;
+        gameState.lives = 3;
+        if (typeof mb.onComplete === 'function') {
+            mb.onComplete({
+                isWin: false,
+                retreated: true,
+                earnedXp: 0,
+                recruitedChar: null,
+                answeredCount: mb.answeredCount || 0,
+                correctCount: mb.correctCount || 0
+            });
+        }
+        return;
+    }
     if (!(await showConfirm("戻りますか？"))) return; 
     runtimeState.isGameActive = false; 
     clearInterval(gameState.timer); 
@@ -776,6 +805,61 @@ export function finishGame(isClear) {
         }
         if (resXpLabel) resXpLabel.innerText = "獲得一時XP";
         if (resXpSpan) resXpSpan.innerHTML = `+${earned}`;
+    } else if (playData.mazeBattle && playData.mazeBattle.active) {
+        const stats = getCharaStats();
+        const mb = playData.mazeBattle;
+        if (isClear) {
+            playSE('win');
+            const scale = Number(mb.courseScale) || 1.0;
+            const gained = Math.floor(500 * scale * stats.exp);
+            earned = gained;
+            mb.earnedXp = gained;
+
+            const enemyChar = mb.enemyChar;
+            if (enemyChar && enemyChar.id) {
+                const charId = String(enemyChar.id);
+                const cMaster = rawData.characters ? rawData.characters.find(c => String(c.id) === charId) : enemyChar;
+                const r = cMaster ? cMaster.rarity : (enemyChar.rarity || 'N');
+                if (!gameState.charaInventory[charId]) {
+                    gameState.charaInventory[charId] = { level: 1, count: 1, exp: 0, currentRarity: r };
+                } else {
+                    if (typeof gameState.charaInventory[charId].level !== 'number' || gameState.charaInventory[charId].level < 1) {
+                        gameState.charaInventory[charId].level = 1;
+                    }
+                    gameState.charaInventory[charId].count = (gameState.charaInventory[charId].count || 0) + 1;
+                }
+                const cName = cMaster ? cMaster.name : (enemyChar.name || '仲間');
+                dropInfo = { count: 1, icon: '📦', name: cName, rarity: r, isRogueChar: true };
+                mb.recruitedChar = { id: charId, name: cName, rarity: r };
+            } else {
+                dropInfo = { count: 0, icon: '', isRogueChar: false };
+            }
+
+            gameState.stats.totalKill = (gameState.stats.totalKill || 0) + 1;
+            if (typeof updateMissionProgress === 'function') {
+                updateMissionProgress('kill', 1);
+            }
+        } else {
+            playSE('lose');
+            document.getElementById('game-screen')?.classList.add('hidden');
+            playData.mazeBattle = null;
+            gameState.lives = 3;
+            saveGame();
+            if (cloudSync) cloudSync.requestSync();
+            if (typeof mb.onComplete === 'function') {
+                mb.onComplete({
+                    isWin: false,
+                    retreated: false,
+                    earnedXp: 0,
+                    recruitedChar: null,
+                    answeredCount: mb.answeredCount || 0,
+                    correctCount: mb.correctCount || 0
+                });
+            }
+            return;
+        }
+        if (resXpLabel) resXpLabel.innerText = "獲得一時XP";
+        if (resXpSpan) resXpSpan.innerHTML = `+${earned}`;
     } else if (playData.isSurvival) {
         const correctCount = gameState.score; 
         let oathMultiplier = 1;
@@ -1023,8 +1107,10 @@ export function finishGame(isClear) {
     }
     if(resScoreSpan) resScoreSpan.innerText = playData.isCalculation ? playData.calcQIndex : gameState.score; 
     
+    const isRogueActive = Boolean(typeof rogueData !== 'undefined' && rogueData.active);
+    const isMazeBattleActive = Boolean(playData.mazeBattle && playData.mazeBattle.active);
     if (resDrop) resDrop.style.display = '';
-    if (typeof rogueData !== 'undefined' && rogueData.active) {
+    if (isRogueActive || isMazeBattleActive) {
         if (dropInfo.isRogueChar) {
             if (resDrop) resDrop.innerHTML = `仲間になった！: <span style="font-size:1.2em;">📦</span> [${dropInfo.rarity}] <b>${dropInfo.name}</b> (+1)`;
         } else {
@@ -1037,14 +1123,14 @@ export function finishGame(isClear) {
     
     const resDetails = document.getElementById('res-details');
     if (!playData.isSurvival) {
-        if (typeof rogueData !== 'undefined' && rogueData.active) {
+        if (isRogueActive || isMazeBattleActive) {
             if (resXpLabel) resXpLabel.innerText = "獲得一時XP";
             if (resXpSpan) resXpSpan.innerHTML = `+${earned}`;
             if (resDetails) {
                 if (dropInfo.isRogueChar) {
                     resDetails.innerHTML = `<div style="font-size: 1.0em; font-weight: bold; color: #27ae60;">🎉 [${dropInfo.rarity}] ${dropInfo.name} を仲間にしました！</div>`;
                 } else {
-                    resDetails.innerHTML = `<div style="font-size: 0.9em; color: #7f8c8d;">ダンジョン攻略中...</div>`;
+                    resDetails.innerHTML = `<div style="font-size: 0.9em; color: #7f8c8d;">${isMazeBattleActive ? '迷宮探索中...' : 'ダンジョン攻略中...'}</div>`;
                 }
             }
         } else if (playData.isCalculation) {
@@ -1073,7 +1159,7 @@ export function finishGame(isClear) {
         }
     }
     
-    const isRogueMidBattle = Boolean(typeof rogueData !== 'undefined' && rogueData.active);
+    const isRogueMidBattle = Boolean(isRogueActive || isMazeBattleActive);
     const resultMode = playData.isCalculation ? 'calc'
         : (playData.isRevenge ? 'revenge'
         : (playData.isTyping ? 'typing'
@@ -1121,6 +1207,21 @@ export function handleResultClose() {
             }
         }
         playBGM();
+    } else if (playData.mazeBattle && playData.mazeBattle.active) {
+        document.getElementById('result-overlay')?.classList.add('hidden');
+        const mb = playData.mazeBattle;
+        playData.mazeBattle = null;
+        gameState.lives = 3;
+        if (typeof mb.onComplete === 'function') {
+            mb.onComplete({
+                isWin: true,
+                retreated: false,
+                earnedXp: mb.earnedXp || 0,
+                recruitedChar: mb.recruitedChar || null,
+                answeredCount: mb.answeredCount || 0,
+                correctCount: mb.correctCount || 0
+            });
+        }
     } else {
         backToTitle();
     }
@@ -1136,6 +1237,7 @@ export function backToTitle() {
     document.getElementById('field-screen')?.classList.add('hidden');
     document.getElementById('rogue-shop-overlay')?.classList.add('hidden');
     if (typeof rogueData !== 'undefined') rogueData.active = false;
+    playData.mazeBattle = null;
     if (runtimeState.countdownTimer) clearInterval(runtimeState.countdownTimer);
     clearInterval(gameState.timer); 
     runtimeState.isGameActive = false; 
