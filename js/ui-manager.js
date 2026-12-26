@@ -10,7 +10,7 @@ import {
     GUIDE_DATA,
     RARITY_ORDER,
     saveGame
-} from './state.js?v=13.4.3';
+} from './state.js?v=13.4.4';
 
 import {
     getDisplayName,
@@ -20,7 +20,7 @@ import {
     isGradeMatch,
     isValidImgUrl,
     renderSafeImg
-} from './utils.js?v=13.4.3';
+} from './utils.js?v=13.4.4';
 
 import {
     cloudSync,
@@ -30,8 +30,8 @@ import {
     parseTransferQrPayload,
     downloadData,
     promptPendingSyncConflictIfReady
-} from './api.js?v=13.4.3';
-import { generateAvatarSvg, AVATAR_PARTS_CATALOG, AVATAR_PARTS_DEF } from './avatar-engine.js?v=13.4.3';
+} from './api.js?v=13.4.4';
+import { generateAvatarSvg, AVATAR_PARTS_CATALOG, AVATAR_PARTS_DEF } from './avatar-engine.js?v=13.4.4';
 import {
     THEME_CATALOG,
     THEME_CLASS_LIST,
@@ -39,9 +39,9 @@ import {
     isThemeUnlocked,
     resolveValidThemeId,
     buildThemePreviewHtml
-} from './theme-catalog.js?v=13.4.3';
-import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.4.3';
-import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.4.3';
+} from './theme-catalog.js?v=13.4.4';
+import { encodeQrMatrix } from './lib/qr-encoder.js?v=13.4.4';
+import { escapeHtml as escapeGiftHtml } from './core/dom-utils.js?v=13.4.4';
 
 const SUBJECT_ORDER = [
     '国語', '算数', '数学', '理科', '社会', '英語', '情報',

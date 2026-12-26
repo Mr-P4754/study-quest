@@ -229,3 +229,32 @@ export function bumpPoemMastery(masteryStr, poemId, fastGrab = false) {
     const updated = base.slice(0, idx) + String(next) + base.slice(idx + 1);
     return { mastery: updated, prev, next };
 }
+
+/**
+ * 取り札用の歴史的仮名遣い3列分割ヘルパー（[右列, 中列, 左列]）
+ * ・14文字（88首）→ 5・5・4（例: ころもほす / てふあまの / かぐやま）
+ * ・15文字（11首）→ 5・5・5
+ * ・16文字（No.21）→ 5・5・6（ありあけの / つきをまち / いでつるかな）
+ * ・13文字以下 → 均等3分割
+ */
+export function splitTorifudaColumns(text) {
+    const clean = String(text || '').replace(/\s+/g, '');
+    const chars = Array.from(clean);
+    const n = chars.length;
+    if (n === 0) return ['', '', ''];
+    if (n >= 14) {
+        return [
+            chars.slice(0, 5).join(''),
+            chars.slice(5, 10).join(''),
+            chars.slice(10).join('')
+        ];
+    }
+    const c1 = Math.ceil(n / 3);
+    const c2 = Math.ceil((n - c1) / 2);
+    return [
+        chars.slice(0, c1).join(''),
+        chars.slice(c1, c1 + c2).join(''),
+        chars.slice(c1 + c2).join('')
+    ];
+}
+

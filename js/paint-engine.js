@@ -9,8 +9,8 @@ import {
     runtimeState,
     saveGame,
     getDefaultPaintState
-} from './state.js?v=13.4.3';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.3';
+} from './state.js?v=13.4.4';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.4';
 
 import {
     playSE,
@@ -20,7 +20,7 @@ import {
     getGradeMultiplier,
     getCharaBaseValue,
     parseSkillTypes
-} from './utils.js?v=13.4.3';
+} from './utils.js?v=13.4.4';
 
 import {
     closeAllCategoryModals,
@@ -28,9 +28,9 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=13.4.3';
+} from './ui-manager.js?v=13.4.4';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.3';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.4.4';
 
 import {
     loadQuestionPool,
@@ -53,21 +53,21 @@ import {
     renderCharaVisualHtml,
     formatJaNumber,
     ADVENTURE_RARITY_MULT
-} from './quiz-adapter.js?v=13.4.3';
+} from './quiz-adapter.js?v=13.4.4';
 
 import {
     openQrShareModal,
     registerShareHandler,
     packAvatarCode,
     unpackAvatarCode
-} from './qr-share-core.js?v=13.4.3';
+} from './qr-share-core.js?v=13.4.4';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.3';
+} from './adventure-tutorial.js?v=13.4.4';
 
 // ==========================================
 // 定数・ブキ定義・難易度設定・仮助っ人定義

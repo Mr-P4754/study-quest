@@ -144,21 +144,23 @@
 
 .kr-assist-row {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
 }
 
 .kr-assist-btn {
+    box-sizing: border-box;
     min-height: 36px;
-    padding: 4px 8px;
+    padding: 4px 3px;
     border-radius: 8px;
     border: 1.5px solid #cbd5e1;
     background: #ffffff;
     color: #1e293b;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     font-weight: 700;
     cursor: pointer;
     text-align: center;
+    white-space: nowrap;
 }
 
 .kr-assist-btn.is-on {
@@ -415,85 +417,194 @@
     align-items: stretch;
 }
 
-.kr-cards-grid.is-12 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (min-width: 560px) {
-    .kr-cards-grid.is-12 {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
+/* 五色百人一首 取り札（淡色和紙ぼかし＋色枠＋歴史的仮名遣い3列天揃え） */
 .kr-fuda-card {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(165deg, #fffdf7 0%, #f6ecd6 100%);
-    color: #1c1917;
-    border-radius: 8px;
-    border-width: 3px;
+    background: #fffdf7;
+    color: #111827;
+    border-radius: 5px;
+    border-width: 3.5px;
     border-style: solid;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(120, 90, 50, 0.16);
-    padding: 8px 6px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    padding: 7px 6px;
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
     cursor: pointer;
     user-select: none;
     touch-action: manipulation;
     transition: transform 0.12s ease, opacity 0.18s ease, box-shadow 0.15s ease;
-    min-height: 118px;
+    min-height: clamp(122px, 16.5dvh, 152px);
 }
 
-.kr-fuda-card.is-horiz {
-    min-height: 80px;
-}
-
-.kr-fuda-card:active:not(:disabled) {
+.kr-fuda-card:active:not(:disabled):not(.is-preview) {
     transform: scale(0.95);
 }
 
-.kr-fuda-blue   { border-color: #2563eb; }
-.kr-fuda-pink   { border-color: #ec4899; }
-.kr-fuda-yellow { border-color: #ca8a04; }
-.kr-fuda-green  { border-color: #16a34a; }
-.kr-fuda-orange { border-color: #ea580c; }
-
-.kr-fuda-corner {
-    position: absolute;
-    top: 3px;
-    left: 5px;
-    font-size: 0.68rem;
-    font-weight: 900;
-    opacity: 0.62;
-    z-index: 1;
+.kr-fuda-blue {
+    border-color: #38bdf8;
+    background:
+        radial-gradient(circle at 18% 82%, rgba(250, 204, 21, 0.42) 0 4px, transparent 8px),
+        radial-gradient(circle at 86% 24%, rgba(250, 204, 21, 0.36) 0 3px, transparent 7px),
+        radial-gradient(ellipse 80% 65% at 75% 22%, rgba(125, 211, 252, 0.58) 0%, transparent 72%),
+        radial-gradient(ellipse 85% 60% at 32% 85%, rgba(56, 189, 248, 0.36) 0%, transparent 74%),
+        linear-gradient(160deg, #eff8ff 0%, #dbeafe 100%);
 }
 
-.kr-fuda-vertical {
+.kr-fuda-pink {
+    border-color: #e11d74;
+    background:
+        radial-gradient(circle at 18% 82%, rgba(250, 204, 21, 0.45) 0 4px, transparent 8px),
+        radial-gradient(circle at 86% 24%, rgba(250, 204, 21, 0.36) 0 3px, transparent 7px),
+        radial-gradient(ellipse 80% 62% at 74% 24%, rgba(249, 168, 212, 0.55) 0%, transparent 72%),
+        radial-gradient(ellipse 82% 58% at 30% 86%, rgba(187, 212, 185, 0.42) 0%, transparent 74%),
+        linear-gradient(160deg, #fff5f9 0%, #fce7f3 100%);
+}
+
+.kr-fuda-yellow {
+    border-color: #eab308;
+    background:
+        radial-gradient(circle at 18% 82%, rgba(234, 179, 8, 0.52) 0 4px, transparent 8px),
+        radial-gradient(circle at 86% 24%, rgba(234, 179, 8, 0.42) 0 3px, transparent 7px),
+        radial-gradient(ellipse 78% 62% at 72% 24%, rgba(254, 240, 138, 0.62) 0%, transparent 72%),
+        radial-gradient(ellipse 82% 58% at 32% 86%, rgba(163, 217, 165, 0.44) 0%, transparent 74%),
+        linear-gradient(160deg, #fefce8 0%, #fef9c3 100%);
+}
+
+.kr-fuda-green {
+    border-color: #16a34a;
+    background:
+        radial-gradient(circle at 18% 82%, rgba(250, 204, 21, 0.46) 0 4px, transparent 8px),
+        radial-gradient(circle at 86% 24%, rgba(250, 204, 21, 0.38) 0 3px, transparent 7px),
+        radial-gradient(ellipse 80% 64% at 75% 22%, rgba(134, 239, 172, 0.52) 0%, transparent 72%),
+        radial-gradient(ellipse 85% 60% at 30% 86%, rgba(74, 222, 128, 0.36) 0%, transparent 74%),
+        linear-gradient(160deg, #f2fdf5 0%, #dcfce7 100%);
+}
+
+.kr-fuda-orange {
+    border-color: #ea580c;
+    background:
+        radial-gradient(circle at 18% 82%, rgba(250, 204, 21, 0.48) 0 4px, transparent 8px),
+        radial-gradient(circle at 86% 24%, rgba(250, 204, 21, 0.38) 0 3px, transparent 7px),
+        radial-gradient(ellipse 78% 62% at 74% 24%, rgba(253, 186, 116, 0.56) 0%, transparent 72%),
+        radial-gradient(ellipse 82% 58% at 32% 86%, rgba(187, 212, 165, 0.44) 0%, transparent 74%),
+        linear-gradient(160deg, #fff8f1 0%, #ffedd5 100%);
+}
+
+/* 3列縦書き配列（DOM順 右→中→左 を row-reverse で右から配置・全ブラウザ天揃え統一） */
+.kr-fuda-cols {
     position: relative;
     z-index: 1;
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    line-height: 1.42;
-    letter-spacing: 0.05em;
-    font-weight: 800;
-    font-size: clamp(0.78rem, 2.8vw, 0.96rem);
-    font-family: "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", Georgia, serif;
-    max-height: 126px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 2px;
+    font-family: "BIZ UDPGothic", "Hiragino Maru Gothic ProN", "Yu Gothic", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-weight: 700;
+    color: #111827;
+    font-size: clamp(1rem, 4.1vw, 1.32rem);
+}
+
+.kr-fuda-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+}
+
+.kr-fuda-cols.is-6row {
+    font-size: clamp(0.86rem, 3.5vw, 1.12rem);
+}
+
+.kr-fuda-cols.is-6row .kr-fuda-col {
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+
+.kr-fuda-char {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* 図鑑詳細モーダル：歌テキスト＋実物3列取り札プレビュー */
+.kr-pd-hero {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    background: #fffdf7;
+    color: #1c1917;
+    border: 2px solid #d6c5a3;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+}
+
+.kr-pd-text {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
 }
 
-.kr-fuda-horizontal {
-    position: relative;
-    z-index: 1;
-    writing-mode: horizontal-tb;
-    line-height: 1.45;
+.kr-pd-label {
+    font-size: 0.7rem;
     font-weight: 800;
-    font-size: clamp(0.78rem, 2.7vw, 0.92rem);
-    text-align: center;
-    padding-top: 8px;
+    color: #78716c;
+}
+
+.kr-pd-main {
+    font-size: 0.92rem;
+    font-weight: 900;
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+.kr-pd-sub {
+    font-size: 0.78rem;
+    color: #57534e;
+    line-height: 1.35;
+}
+
+.kr-pd-preview-wrap {
+    width: 106px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.kr-fuda-card.is-preview {
+    width: 104px;
+    min-height: 132px;
+    height: 132px;
+    padding: 7px 5px;
+    cursor: default;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.kr-fuda-card.is-preview .kr-fuda-cols {
+    font-size: 1.05rem;
+}
+
+.kr-fuda-card.is-preview .kr-fuda-cols.is-6row {
+    font-size: 0.9rem;
+}
+
+.kr-pd-preview-caption {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #78716c;
 }
 
 @keyframes krTakenPop {

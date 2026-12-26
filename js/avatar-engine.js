@@ -6,9 +6,9 @@
 // ・常設 / 期間限定（LimitedShop） / ギフトコード配布の統一カタログ管理
 // ============================================================================
 
-import { gameState, saveGame } from './state.js?v=13.4.3';
-import { closeAllCategoryModals, returnToCurrentCategory, showAlert, updateTitleInfo, updateCategoryBadges } from './ui-manager.js?v=13.4.3';
-import { playSE } from './utils.js?v=13.4.3';
+import { gameState, saveGame } from './state.js?v=13.4.4';
+import { closeAllCategoryModals, returnToCurrentCategory, showAlert, updateTitleInfo, updateCategoryBadges } from './ui-manager.js?v=13.4.4';
+import { playSE } from './utils.js?v=13.4.4';
 
 export const AVATAR_MESSAGES = [
     "よろしくお願いします！",

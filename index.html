@@ -17,24 +17,24 @@
     <link rel="icon" href="./icons/icon-192.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.svg">
     <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base.css?v=13.4.3">
-    <link rel="stylesheet" href="css/layout.css?v=13.4.3">
-    <link rel="stylesheet" href="css/components.css?v=13.4.3">
-    <link rel="stylesheet" href="css/quests.css?v=13.4.3">
-    <link rel="stylesheet" href="css/quiz-image.css?v=13.4.3">
-    <link rel="stylesheet" href="css/special-quest.css?v=13.4.3">
-    <link rel="stylesheet" href="css/studyel.css?v=13.4.3">
-    <link rel="stylesheet" href="css/adventure-common.css?v=13.4.3">
-    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.4.3">
-    <link rel="stylesheet" href="css/paint.css?v=13.4.3">
-    <link rel="stylesheet" href="css/defense.css?v=13.4.3">
-    <link rel="stylesheet" href="css/tycoon.css?v=13.4.3">
-    <link rel="stylesheet" href="css/pocket.css?v=13.4.3">
-    <link rel="stylesheet" href="css/craft-survival.css?v=13.4.3">
-    <link rel="stylesheet" href="css/maze.css?v=13.4.3">
-    <link rel="stylesheet" href="css/karuta.css?v=13.4.3">
-    <link rel="stylesheet" href="css/themes.css?v=13.4.3">
-    <link rel="stylesheet" href="css/onboarding.css?v=13.4.3">
+    <link rel="stylesheet" href="css/base.css?v=13.4.4">
+    <link rel="stylesheet" href="css/layout.css?v=13.4.4">
+    <link rel="stylesheet" href="css/components.css?v=13.4.4">
+    <link rel="stylesheet" href="css/quests.css?v=13.4.4">
+    <link rel="stylesheet" href="css/quiz-image.css?v=13.4.4">
+    <link rel="stylesheet" href="css/special-quest.css?v=13.4.4">
+    <link rel="stylesheet" href="css/studyel.css?v=13.4.4">
+    <link rel="stylesheet" href="css/adventure-common.css?v=13.4.4">
+    <link rel="stylesheet" href="css/adventure-tutorial.css?v=13.4.4">
+    <link rel="stylesheet" href="css/paint.css?v=13.4.4">
+    <link rel="stylesheet" href="css/defense.css?v=13.4.4">
+    <link rel="stylesheet" href="css/tycoon.css?v=13.4.4">
+    <link rel="stylesheet" href="css/pocket.css?v=13.4.4">
+    <link rel="stylesheet" href="css/craft-survival.css?v=13.4.4">
+    <link rel="stylesheet" href="css/maze.css?v=13.4.4">
+    <link rel="stylesheet" href="css/karuta.css?v=13.4.4">
+    <link rel="stylesheet" href="css/themes.css?v=13.4.4">
+    <link rel="stylesheet" href="css/onboarding.css?v=13.4.4">
     <script>
         // 起動時のテーマ即時判定（フラッシュ防止・マルチテーマ対応）
         try {
@@ -53,7 +53,7 @@
             });
         } catch(e) {}
     </script>
-    <script src="js/lib/jsQR.min.js?v=13.4.3"></script>
+    <script src="js/lib/jsQR.min.js?v=13.4.4"></script>
     <script>
         window.addEventListener('error', function(e) {
             console.error('[Window Error]', e.message, e.filename, e.lineno);
@@ -82,7 +82,7 @@
         <div id="campaign-text" class="campaign-text"></div>
     </div>
     <div class="title-logo">STUDY QUEST</div>
-    <div class="version-text" onclick="openVersionHistory()">Ver 13.4.3</div>
+    <div class="version-text" onclick="openVersionHistory()">Ver 13.4.4</div>
     
     <div id="title-news-banner" class="title-news-banner hidden" onclick="openCategory('special')">
         <span id="title-news-badge" class="title-news-badge">NEW!</span>
@@ -1463,7 +1463,12 @@
     <div class="modal modal-w500">
         <h2 class="text-blue mt-0">📋 更新履歴</h2>
         <div class="version-list version-list-box">
-            <h4>Ver 13.4.3（最新：カルタ残時間＆9枚統一調整・めいろ＆カルタQR対戦撤去）</h4>
+            <h4>Ver 13.4.4（最新：カルタクエスト 取り札「歴史的仮名遣い3列配列」＆五色和紙デザイン刷新）</h4>
+            <ul>
+                <li>🎴 <b>本物の五色百人一首スタイル「3列縦配列」取り札へ刷新</b>: 取り札の表示を従来の2列から、本物の五色百人一首と同じ<b>歴史的仮名遣いひらがな・右から3列の天揃え配列</b>（14文字＝5・5・4／15文字＝5・5・5／16文字＝5・5・6）へ刷新しました。1列あたりの文字数が減ったことで文字が大きく見やすくなり、5色それぞれの淡い和紙ぼかし背景＋色枠で視認性も向上しています。</li>
+                <li>📖 <b>図鑑の歌詳細に3列取り札プレビューを追加＆設定スッキリ化</b>: 五色百人一首図鑑の詳細画面にも実物そのままの3列取り札プレビューを表示し、読み上げを聴きながら取り札の形まで一緒に覚えられるようになりました。取り札の3列固定に伴い、設定画面の縦書き/横書きボタンを整理しています（仮名／漢字切替は読み札字幕に適用）。</li>
+            </ul>
+            <h4>Ver 13.4.3（カルタ残時間＆9枚統一調整・めいろ＆カルタQR対戦撤去）</h4>
             <ul>
                 <li>⏱️ <b>カルタクエストの表示枚数9枚統一＆残時間による難易度調整</b>: みならい・だんい・めいじんの表示札枚数をすべて見やすい<b>9枚（3×3）</b>に統一し、残時間で難易度を調整する設計へ変更しました。初心者（みならい）では下の句をすべて読み終わってからさらにじっくり探せる十分な時間（読み上げ完了保証付き）を確保し、だんい→めいじんへと段階的にスピード勝負になります。</li>
                 <li>🧹 <b>めいろ・カルタのQR対戦機能を撤去</b>: 『🗺️ めいろクエスト』『🎴 カルタクエスト』の開始前画面・結果画面からQR対戦／挑戦状QR共有ボタンを撤去し、ソロプレイ中心のよりシンプルな構成へ整理しました（他モードのQR共有・ID引き継ぎQRは従来通り利用できます）。</li>
@@ -1929,7 +1934,7 @@
 <!-- 新規5アドベンチャーモード＆統一QRモーダル動的マウント領域 -->
 <div id="adventure-modes-root"></div>
 
-<script type="module" src="js/main.js?v=13.4.3"></script>
+<script type="module" src="js/main.js?v=13.4.4"></script>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

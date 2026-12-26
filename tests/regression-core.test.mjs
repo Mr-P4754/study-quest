@@ -2633,6 +2633,92 @@ describe('Ver 13.4.1: めいろ＆カルタ UXスッキリ化・番人キャラ�
             globalThis.SpeechSynthesisUtterance = origUtt;
         }
     });
+
+    it('[REQ-1344-01] カルタ取り札が全100首で歴史的仮名遣い3列配列(5・5・4 / 5・5・5 / No.21は5・5・6)＆五色和紙描画＆図鑑3列プレビューになること', async () => {
+        // 1. splitTorifudaColumns の全100首完全検証
+        assert.equal(typeof karutaDefsMod.splitTorifudaColumns, 'function');
+        const expectedSamples = [
+            [2,  ['ころもほす', 'てふあまの', 'かぐやま']],
+            [3,  ['ながながし', 'よをひとり', 'かもねむ']],
+            [8,  ['よをうぢや', 'まとひとは', 'いふなり']],
+            [20, ['みをつくし', 'てもあはむ', 'とぞおもふ']],
+            [21, ['ありあけの', 'つきをまち', 'いでつるかな']],
+            [52, ['なほうらめ', 'しきあさぼ', 'らけかな']],
+            [86, ['かこちがほ', 'なるわがな', 'みだかな']]
+        ];
+        for (const [id, expected] of expectedSamples) {
+            const p = karutaDefsMod.KARUTA_POEMS.find(x => x.id === id);
+            assert.deepEqual(karutaDefsMod.splitTorifudaColumns(p.shimoKana), expected, `No.${id} が所定3列配列であること`);
+        }
+        for (const p of karutaDefsMod.KARUTA_POEMS) {
+            const clean = p.shimoKana.replace(/\s+/g, '');
+            const cols = karutaDefsMod.splitTorifudaColumns(p.shimoKana);
+            assert.equal(cols.length, 3, `No.${p.id} が3列配列であること`);
+            assert.equal(cols.join(''), clean, `No.${p.id} で文字欠落がないこと`);
+            assert.equal(Array.from(cols[0]).length, 5, `No.${p.id} 右列が5文字であること`);
+            assert.equal(Array.from(cols[1]).length, 5, `No.${p.id} 中列が5文字であること`);
+            assert.ok(Array.from(cols[2]).length >= 4 && Array.from(cols[2]).length <= 6, `No.${p.id} 左列が4〜6文字であること`);
+        }
+
+        // 2. 方針A・案1チェック（縦書き/横書きボタン撤去・左上A〜E記号撤去・5色和紙グラデーション定義・重なり順＆セレクト幅修正）
+        const krSrc = fs.readFileSync(path.join(ROOT, 'js/karuta-engine.js'), 'utf-8');
+        const krCss = fs.readFileSync(path.join(ROOT, 'css/karuta.css'), 'utf-8');
+        const advCommonCss = fs.readFileSync(path.join(ROOT, 'css/adventure-common.css'), 'utf-8');
+        assert.equal(krSrc.includes('id="kr-pref-vertical"'), false, '縦書き/横書き切替ボタンが廃止されていること');
+        assert.equal(krSrc.includes('kr-fuda-corner'), false, '左上A〜E記号(.kr-fuda-corner)が撤去されていること');
+        assert.ok(krSrc.includes('id="kr-pd-torifuda-preview"'), '図鑑詳細モーダルに3列取り札プレビュー枠があること');
+        assert.ok(krSrc.includes('overlay overlay-z280 hidden'), '歌詳細モーダルが図鑑(z260)より手前のoverlay-z280で表示されること');
+        assert.ok(advCommonCss.includes('box-sizing: border-box;'), '.adv-select に box-sizing: border-box が指定されていること');
+        assert.ok(krCss.includes('.kr-fuda-cols') && krCss.includes('flex-direction: row-reverse'), '3列右→左配列CSSが存在すること');
+        assert.ok(krCss.includes('grid-template-rows: repeat(5, minmax(0, 1fr))') && krCss.includes('.kr-fuda-cols.is-6row'), '5段/6段天揃えグリッドCSSが存在すること');
+        assert.ok(krCss.includes('.kr-pd-hero') && krCss.includes('.kr-fuda-card.is-preview'), '図鑑3列プレビューCSSが存在すること');
+
+        // 3. プレイ中取り札DOM描画（漢字設定 prefs.kana=false でも取り札は歴史的仮名遣いひらがな3列固定）
+        const origSpeech = globalThis.window.speechSynthesis;
+        const origUtt = globalThis.SpeechSynthesisUtterance;
+        globalThis.SpeechSynthesisUtterance = class MockU { constructor(t) { this.text = t; } };
+        globalThis.window.speechSynthesis = { cancel() {}, speak() {} };
+        try {
+            makeEl('kr-setup-overlay').classList.add('hidden');
+            makeEl('kr-screen').classList.add('hidden');
+            makeEl('kr-zukan-overlay').classList.add('hidden');
+            const krGrid = makeEl('kr-cards-grid');
+            krGrid.children = [];
+            makeEl('kr-timer-fill');
+            makeEl('kr-timer-sec');
+            makeEl('kr-yomi-kami');
+            makeEl('kr-yomi-shimo');
+
+            stateMod.gameState.tutorialSeen = stateMod.normalizeTutorialSeenState({ karuta: { slides: true, tour: true } });
+            stateMod.gameState.karuta = stateMod.getDefaultKarutaState();
+            stateMod.gameState.karuta.prefs.kana = false; // 読み札のみ漢字設定
+
+            await karutaEngineMod.KarutaEngine.startMatch();
+            assert.equal(krGrid.children.length, 9);
+            const firstCardHtml = krGrid.children[0].innerHTML;
+            assert.ok(firstCardHtml.includes('kr-fuda-cols'), '取り札が3列コンテナで描画されていること');
+            assert.ok(firstCardHtml.includes('data-col="0"') && firstCardHtml.includes('data-col="1"') && firstCardHtml.includes('data-col="2"'), '3列(右・中・左)のカラム要素が出力されていること');
+            assert.equal(firstCardHtml.includes('kr-fuda-corner'), false, '左上記号が出力されていないこと');
+            // 取り札内の全文字がひらがなであること（漢字まじり設定でも取り札はひらがな固定）
+            const extractedChars = [...firstCardHtml.matchAll(/<span class="kr-fuda-char">([^<]+)<\/span>/g)].map(m => m[1]).join('');
+            assert.ok(/^[ぁ-ん]+$/.test(extractedChars) && extractedChars.length >= 14, `取り札が歴史的仮名遣いひらがなのみで構成されていること (${extractedChars})`);
+
+            // 4. 図鑑詳細モーダル（案2）に3列プレビュー（No.21の6段クラス含む）が描画されること
+            const pdOverlay = makeEl('kr-poem-detail-overlay');
+            pdOverlay.classList.add('hidden');
+            const pdPreview = makeEl('kr-pd-torifuda-preview');
+            const poem21 = karutaDefsMod.KARUTA_POEMS.find(x => x.id === 21);
+            karutaEngineMod.KarutaEngine.openPoemDetail(poem21);
+            assert.equal(pdOverlay.classList.contains('hidden'), false);
+            assert.ok(pdPreview.className.includes('kr-fuda-orange') && pdPreview.className.includes('is-preview'));
+            assert.ok(pdPreview.innerHTML.includes('kr-fuda-cols is-6row'), 'No.21(16文字)の図鑑プレビューに6段クラス(is-6row)が付与されること');
+            assert.ok(pdPreview.innerHTML.includes('data-col="2"'));
+        } finally {
+            karutaEngineMod.KarutaEngine.exitPlay(false);
+            globalThis.window.speechSynthesis = origSpeech;
+            globalThis.SpeechSynthesisUtterance = origUtt;
+        }
+    });
 });
 
 

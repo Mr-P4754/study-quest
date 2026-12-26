@@ -10,7 +10,7 @@ import {
     saveGame,
     getDefaultDefenseState,
     normalizeDefenseState
-} from './state.js?v=13.4.3';
+} from './state.js?v=13.4.4';
 
 import {
     playSE,
@@ -20,7 +20,7 @@ import {
     getGradeMultiplier,
     resolveCharaSkills,
     toggleMute
-} from './utils.js?v=13.4.3';
+} from './utils.js?v=13.4.4';
 
 import {
     closeAllCategoryModals,
@@ -28,7 +28,7 @@ import {
     showAlert,
     showConfirm,
     GuideModule
-} from './ui-manager.js?v=13.4.3';
+} from './ui-manager.js?v=13.4.4';
 
 import {
     ADVENTURE_RARITY_COST,
@@ -55,25 +55,25 @@ import {
     renderCharaVisualHtml,
     loadCharaCanvasImage,
     formatJaNumber
-} from './quiz-adapter.js?v=13.4.3';
+} from './quiz-adapter.js?v=13.4.4';
 
 import {
     packAvatarCode,
     unpackAvatarCode,
     registerShareHandler,
     openQrShareModal
-} from './qr-share-core.js?v=13.4.3';
+} from './qr-share-core.js?v=13.4.4';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.3';
-import { showCutIn, showSkillCutIn } from './battle-core.js?v=13.4.3';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.4.4';
+import { showCutIn, showSkillCutIn } from './battle-core.js?v=13.4.4';
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     startAdventureSpotlightTour,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.3';
+} from './adventure-tutorial.js?v=13.4.4';
 
-import { escapeHtml } from './core/dom-utils.js?v=13.4.3';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.4';
 import {
     WORLD_W,
     WORLD_H,
@@ -91,7 +91,7 @@ import {
     STAGES,
     ENDLESS_STAGE_META,
     FRIEND_STAGE_META
-} from './adventure/defense-defs.js?v=13.4.3';
+} from './adventure/defense-defs.js?v=13.4.4';
 
 // ==========================================
 // モジュール内部状態

@@ -2,7 +2,7 @@
 // js/karuta-engine.js
 // Ver 13.4.0: 『🎴 カルタクエスト（百人一首）』メインエンジン
 // ・小倉百人一首 全100首・公式五色20首分類（A青/Bピンク/C黄/D緑/Eオレンジ）
-// ・読み札・取り札は歴史的仮名遣い表記（ひらがな/漢字・縦書き/横書き切替）
+// ・読み札は歴史的仮名遣い（仮名/漢字切替）、取り札は本物準拠の歴史的仮名遣いひらがな3列縦配列（5・5・4等）
 // ・上の句と下の句の間に正確な2秒間合い（字幕＆Web Speech API音声双方）
 // ・既存アドベンチャー共通タイム残量バー（.adv-timer-track / .adv-timer-fill）を流用
 // ・スタディエル（文系）・キャラファーム・タイクーンBC・国語成績表連動
@@ -14,30 +14,30 @@ import {
     saveGame,
     getDefaultKarutaState,
     normalizeKarutaState
-} from './state.js?v=13.4.3';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.3';
+} from './state.js?v=13.4.4';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.4';
 
 import {
     playSE,
     stopBGM
-} from './utils.js?v=13.4.3';
+} from './utils.js?v=13.4.4';
 
 import {
     closeAllCategoryModals,
     returnToCurrentCategory,
     showConfirm
-} from './ui-manager.js?v=13.4.3';
+} from './ui-manager.js?v=13.4.4';
 
 import {
     recordAnswerResult,
     finalizeAdventurePlay
-} from './quiz-adapter.js?v=13.4.3';
+} from './quiz-adapter.js?v=13.4.4';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.3';
+} from './adventure-tutorial.js?v=13.4.4';
 
 import {
     KARUTA_KAMI_SHIMO_GAP_MS,
@@ -52,10 +52,11 @@ import {
     getKarutaPoemsBySet,
     computeKarutaKimarijiMap,
     getPoemMasteryLevel,
-    bumpPoemMastery
-} from './adventure/karuta-defs.js?v=13.4.3';
+    bumpPoemMastery,
+    splitTorifudaColumns
+} from './adventure/karuta-defs.js?v=13.4.4';
 
-import { createMazeRng } from './adventure/maze-defs.js?v=13.4.3';
+import { createMazeRng } from './adventure/maze-defs.js?v=13.4.4';
 
 let _initialized = false;
 let _domMounted = false;
@@ -313,7 +314,7 @@ function ensureDomMounted() {
             <details id="kr-advanced-details" class="kr-advanced-details">
                 <summary class="kr-advanced-summary">
                     <span>⚙️ 表示・読み上げ設定</span>
-                    <span id="kr-adv-summary" class="kr-adv-summary-tag">音声ON・縦・仮名</span>
+                    <span id="kr-adv-summary" class="kr-adv-summary-tag">音声ON・読み札仮名</span>
                 </summary>
                 <div class="kr-advanced-body">
                     <div class="adv-form-row">
@@ -325,10 +326,9 @@ function ensureDomMounted() {
                         </select>
                     </div>
                     <div class="kr-assist-row">
-                        <button type="button" id="kr-pref-voice" class="kr-assist-btn">🗣️ 音声: ON</button>
-                        <button type="button" id="kr-pref-kana" class="kr-assist-btn">あ 仮名</button>
-                        <button type="button" id="kr-pref-vertical" class="kr-assist-btn">🀄 縦書き</button>
-                        <button type="button" id="kr-pref-hint" class="kr-assist-btn">✨ 決まり字: ON</button>
+                        <button type="button" id="kr-pref-voice" class="kr-assist-btn">🗣️ 音声ON</button>
+                        <button type="button" id="kr-pref-kana" class="kr-assist-btn">あ 読み札:仮名</button>
+                        <button type="button" id="kr-pref-hint" class="kr-assist-btn">✨ 決まり字ON</button>
                     </div>
                 </div>
             </details>
@@ -375,7 +375,7 @@ function ensureDomMounted() {
                 <div id="kr-yomi-shimo" class="kr-yomi-shimo"></div>
             </section>
 
-            <!-- 畳ボード（和紙取り札：自分＝半透明オレンジ／CPU＝半透明ブルー） -->
+            <!-- 畳ボード（五色和紙の3列取り札：自分＝半透明オレンジ／CPU＝半透明ブルー） -->
             <section class="kr-tatami-board">
                 <div id="kr-otetsuki-toast" class="kr-otetsuki-toast hidden">💦 お手つき！</div>
                 <div id="kr-cards-grid" class="kr-cards-grid"></div>
@@ -429,23 +429,29 @@ function ensureDomMounted() {
     `;
     root.appendChild(zukanOverlay);
 
-    // 5. 歌詳細モーダル (#kr-poem-detail-overlay)
+    // 5. 歌詳細モーダル (#kr-poem-detail-overlay) — 実物準拠3列取り札プレビュー付き（z280で図鑑z260より最前面表示）
     const detailOverlay = document.createElement('div');
     detailOverlay.id = 'kr-poem-detail-overlay';
-    detailOverlay.className = 'overlay overlay-z270 hidden';
+    detailOverlay.className = 'overlay overlay-z280 hidden';
     detailOverlay.innerHTML = `
         <div class="modal modal-w450" style="text-align:left;">
             <div class="kr-setup-header">
                 <span id="kr-pd-badge" style="font-size:0.78rem;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;"></span>
                 <button type="button" id="kr-pd-close-x" class="modal-close-icon" aria-label="閉じる">✕</button>
             </div>
-            <div style="background:#fffdf7;color:#1c1917;border:2px solid #d6c5a3;border-radius:10px;padding:10px 12px;margin-bottom:8px;">
-                <div style="font-size:0.72rem;font-weight:800;color:#78716c;">上の句（歴史的仮名遣い）</div>
-                <div id="kr-pd-kami" style="font-size:0.96rem;font-weight:900;margin-top:2px;"></div>
-                <div id="kr-pd-kami-kana" style="font-size:0.82rem;color:#57534e;margin-bottom:8px;"></div>
-                <div style="font-size:0.72rem;font-weight:800;color:#78716c;">下の句（取り札・歴史的仮名遣い）</div>
-                <div id="kr-pd-shimo" style="font-size:0.96rem;font-weight:900;margin-top:2px;"></div>
-                <div id="kr-pd-shimo-kana" style="font-size:0.82rem;color:#57534e;"></div>
+            <div class="kr-pd-hero">
+                <div class="kr-pd-text">
+                    <div class="kr-pd-label">上の句（歴史的仮名遣い）</div>
+                    <div id="kr-pd-kami" class="kr-pd-main"></div>
+                    <div id="kr-pd-kami-kana" class="kr-pd-sub"></div>
+                    <div class="kr-pd-label" style="margin-top:7px;">下の句（歴史的仮名遣い）</div>
+                    <div id="kr-pd-shimo" class="kr-pd-main"></div>
+                    <div id="kr-pd-shimo-kana" class="kr-pd-sub"></div>
+                </div>
+                <div class="kr-pd-preview-wrap">
+                    <div id="kr-pd-torifuda-preview" class="kr-fuda-card is-preview" aria-label="取り札プレビュー"></div>
+                    <div class="kr-pd-preview-caption">取り札（3列）</div>
+                </div>
             </div>
             <div class="mz-result-grid">
                 <div class="mz-result-cell">色内決まり字 (20首)<b id="kr-pd-km-color" style="color:#d97706;"></b></div>
@@ -523,13 +529,11 @@ function bindKarutaDomEvents() {
         renderKarutaSetup();
         updateKarutaVoiceIcon();
         if (krState.playing) {
-            renderKarutaBoard();
             renderYomiDisplay();
         }
     };
 
     document.getElementById('kr-pref-kana')?.addEventListener('click', () => togglePref('kana'));
-    document.getElementById('kr-pref-vertical')?.addEventListener('click', () => togglePref('vertical'));
     document.getElementById('kr-pref-hint')?.addEventListener('click', () => togglePref('kimarijiHint'));
     document.getElementById('kr-pref-voice')?.addEventListener('click', () => togglePref('voice'));
     document.getElementById('kr-btn-voice-toggle')?.addEventListener('click', () => togglePref('voice'));
@@ -612,29 +616,24 @@ function renderKarutaSetup() {
     if (spdSel) spdSel.value = prefs.speed;
 
     const pK = document.getElementById('kr-pref-kana');
-    const pV = document.getElementById('kr-pref-vertical');
     const pH = document.getElementById('kr-pref-hint');
     const pVo = document.getElementById('kr-pref-voice');
     if (pVo) {
-        pVo.textContent = prefs.voice ? '🗣️ 音声: ON' : '🔇 音声: OFF';
+        pVo.textContent = prefs.voice ? '🗣️ 音声ON' : '🔇 音声OFF';
         pVo.classList.toggle('is-on', prefs.voice);
     }
     if (pK) {
-        pK.textContent = prefs.kana ? 'あ 仮名' : '漢 漢字まじり';
+        pK.textContent = prefs.kana ? 'あ 読み札:仮名' : '漢 読み札:漢字';
         pK.classList.toggle('is-on', prefs.kana);
     }
-    if (pV) {
-        pV.textContent = prefs.vertical ? '🀄 縦書き' : '📄 横書き';
-        pV.classList.toggle('is-on', prefs.vertical);
-    }
     if (pH) {
-        pH.textContent = prefs.kimarijiHint ? '✨ 決まり字: ON' : '✨ 決まり字: OFF';
+        pH.textContent = prefs.kimarijiHint ? '✨ 決まり字ON' : '✨ 決まり字OFF';
         pH.classList.toggle('is-on', prefs.kimarijiHint);
     }
 
     const advSum = document.getElementById('kr-adv-summary');
     if (advSum) {
-        advSum.textContent = `${prefs.voice ? '音声ON' : '音声OFF'}・${prefs.vertical ? '縦' : '横'}・${prefs.kana ? '仮名' : '漢字'}`;
+        advSum.textContent = `${prefs.voice ? '音声ON' : '音声OFF'}・読み札${prefs.kana ? '仮名' : '漢字'}`;
     }
 }
 
@@ -1098,11 +1097,23 @@ function startNextKarutaRound() {
     }, 50);
 }
 
+function buildTorifudaColsHtml(poem) {
+    const cols = splitTorifudaColumns(poem?.shimoKana || '');
+    const maxRows = Math.max(5, ...cols.map(c => Array.from(c).length));
+    const sixCls = maxRows >= 6 ? ' is-6row' : '';
+    const colsHtml = cols.map((colStr, colIdx) => {
+        const charsHtml = Array.from(colStr)
+            .map(ch => `<span class="kr-fuda-char">${escapeHtml(ch)}</span>`)
+            .join('');
+        return `<span class="kr-fuda-col" data-col="${colIdx}">${charsHtml}</span>`;
+    }).join('');
+    return `<div class="kr-fuda-cols${sixCls}">${colsHtml}</div>`;
+}
+
 function renderKarutaBoard() {
     const grid = document.getElementById('kr-cards-grid');
     if (!grid) return;
-    const prefs = getPrefs();
-    grid.className = `kr-cards-grid ${krState.boardCards.length >= 12 ? 'is-12' : ''}`;
+    grid.className = 'kr-cards-grid';
     grid.innerHTML = '';
 
     krState.boardCards.forEach((entry, idx) => {
@@ -1113,25 +1124,18 @@ function renderKarutaBoard() {
         const statusCls = entry.status === 'player'
             ? 'is-taken-player'
             : (entry.status === 'cpu' ? 'is-taken-cpu' : '');
-        const orientCls = prefs.vertical ? '' : 'is-horiz';
 
-        btn.className = `kr-fuda-card ${cMeta.borderClass} ${statusCls} ${orientCls}`.trim();
+        btn.className = `kr-fuda-card ${cMeta.borderClass} ${statusCls}`.trim();
+        btn.setAttribute('aria-label', p.shimoKana);
 
-        // 取り札は常に歴史的仮名遣い（shimoKana または shimo）
-        const text = prefs.kana ? p.shimoKana : p.shimo;
-        const phrases = text.split(' ').map(s => escapeHtml(s));
-        const corner = `<span class="kr-fuda-corner" style="color:${cMeta.hex}">${cMeta.code}</span>`;
+        // 取り札は常に本物の五色百人一首準拠（歴史的仮名遣いひらがな・3列縦配列）
         const badgeHtml = entry.status === 'player'
             ? '<span class="kr-taken-badge is-player">自分</span>'
             : (entry.status === 'cpu'
                 ? `<span class="kr-taken-badge is-cpu">${krState.mode === 'versus' ? 'CPU' : '時間切れ'}</span>`
                 : '');
 
-        if (prefs.vertical) {
-            btn.innerHTML = `${corner}<div class="kr-fuda-vertical">${phrases.map(line => `<span>${line}</span>`).join('')}</div>${badgeHtml}`;
-        } else {
-            btn.innerHTML = `${corner}<div class="kr-fuda-horizontal">${phrases.join('<br>')}</div>${badgeHtml}`;
-        }
+        btn.innerHTML = `${buildTorifudaColsHtml(p)}${badgeHtml}`;
 
         btn.addEventListener('click', () => handleCardTap(idx, btn));
         grid.appendChild(btn);
@@ -1466,6 +1470,12 @@ function openPoemDetailModal(p) {
     setText('kr-pd-poet', p.poet);
     setText('kr-pd-meaning', p.meaning);
 
+    const previewEl = document.getElementById('kr-pd-torifuda-preview');
+    if (previewEl) {
+        previewEl.className = `kr-fuda-card ${cMeta.borderClass} is-preview`;
+        previewEl.innerHTML = buildTorifudaColsHtml(p);
+    }
+
     document.getElementById('kr-poem-detail-overlay')?.classList.remove('hidden');
 }
 
@@ -1484,6 +1494,8 @@ export const KarutaEngine = {
     openSetup: openKarutaSetup,
     closeSetup: closeKarutaSetup,
     openZukan: openKarutaZukan,
+    openPoemDetail: openPoemDetailModal,
+    buildTorifudaColsHtml,
     startMatch: startKarutaMatch,
     exitPlay: exitKarutaPlay,
     handleCardTap,

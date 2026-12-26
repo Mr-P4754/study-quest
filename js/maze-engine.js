@@ -14,8 +14,8 @@ import {
     saveGame,
     getDefaultMazeState,
     normalizeMazeState
-} from './state.js?v=13.4.3';
-import { escapeHtml } from './core/dom-utils.js?v=13.4.3';
+} from './state.js?v=13.4.4';
+import { escapeHtml } from './core/dom-utils.js?v=13.4.4';
 
 import {
     playSE,
@@ -25,7 +25,7 @@ import {
     isValidImgUrl,
     getOptimizedImgUrl,
     renderSafeImg
-} from './utils.js?v=13.4.3';
+} from './utils.js?v=13.4.4';
 
 import {
     updateUI,
@@ -33,21 +33,21 @@ import {
     getCharaStats,
     applyBattleStartHeldItemBuffs,
     showCutIn
-} from './battle-core.js?v=13.4.3';
+} from './battle-core.js?v=13.4.4';
 
 import {
     getRogueEnemyChar,
     getOtomoPassive
-} from './quest-explore.js?v=13.4.3';
+} from './quest-explore.js?v=13.4.4';
 
 import {
     closeAllCategoryModals,
     returnToCurrentCategory,
     showAlert,
     showConfirm
-} from './ui-manager.js?v=13.4.3';
+} from './ui-manager.js?v=13.4.4';
 
-import { generateAvatarSvg } from './avatar-engine.js?v=13.4.3';
+import { generateAvatarSvg } from './avatar-engine.js?v=13.4.4';
 
 import {
     loadQuestionPool,
@@ -61,13 +61,13 @@ import {
     getCharaMaster,
     getCharaPrimaryAttr,
     getAttrEmoji
-} from './quiz-adapter.js?v=13.4.3';
+} from './quiz-adapter.js?v=13.4.4';
 
 import {
     openAdventureTutorial,
     maybeShowFirstTimeTutorial,
     maybeRunFirstTimeSpotlight
-} from './adventure-tutorial.js?v=13.4.3';
+} from './adventure-tutorial.js?v=13.4.4';
 
 import {
     MAZE_TILE,
@@ -78,7 +78,7 @@ import {
     bfsMazeDistances,
     reconstructMazePath,
     generateMazeWorld
-} from './adventure/maze-defs.js?v=13.4.3';
+} from './adventure/maze-defs.js?v=13.4.4';
 
 let _initialized = false;
 let _domMounted = false;

@@ -253,6 +253,7 @@
 
 .adv-select {
     width: 100%;
+    box-sizing: border-box;
     min-height: 40px;
     padding: 6px 10px;
     border-radius: 8px;
